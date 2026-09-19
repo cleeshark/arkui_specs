@@ -547,7 +547,7 @@
 | Feat-04 | Drag preview overlay animation and visual effects | [Feat-04-drag-preview-overlay-animation-visual-effects-spec.md](03-engine-framework/04-event-framework/02-drag-framework/Feat-04-drag-preview-overlay-animation-visual-effects-spec.md) | Baselined |
 | Feat-05 | Drag hover detection | [Feat-05-drag-spring-loading-specialized-modes-spec.md](03-engine-framework/04-event-framework/02-drag-framework/Feat-05-drag-spring-loading-specialized-modes-spec.md) | Baselined |
 | Feat-06 | Drag multi-display device and container integration | [Feat-06-drag-multi-display-device-container-integration-spec.md](03-engine-framework/04-event-framework/02-drag-framework/Feat-06-drag-multi-display-device-container-integration-spec.md) | Baselined |
-| Feat-07 | DragEvent GetSummary file suffix NDK C API | *待补充* | Draft |
+| Feat-07 | DragEvent GetSummary file suffix NDK C API | [Feat-07-drag-summary-file-suffix-capi-spec.md](03-engine-framework/04-event-framework/02-drag-framework/Feat-07-drag-summary-file-suffix-capi-spec.md) | Draft |
 
 ### 03-05-01 窗口机制
 

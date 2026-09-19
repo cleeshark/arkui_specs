@@ -9,7 +9,7 @@
 | Design ID | DESIGN-Func-03-04-02 |
 | 关联需求 | 已有能力补录（无独立 requirement.md） |
 | 关联 Epic | 03-engine-framework / 04-event-framework / 02-drag-framework |
-| 目标 Feature | Feat-01 拖拽发起与预拖拽状态机，Feat-02 拖拽源目标路由与生命周期派发，Feat-06 拖拽多显示设备与容器集成 |
+| 目标 Feature | Feat-01 拖拽发起与预拖拽状态机，Feat-02 拖拽源目标路由与生命周期派发，Feat-06 拖拽多显示设备与容器集成，Feat-07 DragEvent GetSummary 文件后缀名获取 NDK C API |
 | 复杂度 | 关键 |
 | 目标版本 | 存量实现；外部 API 版本差异覆盖 10/12/18/20/23 |
 | Owner | ArkUI SIG |
