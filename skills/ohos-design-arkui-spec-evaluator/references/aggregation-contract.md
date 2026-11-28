@@ -85,8 +85,11 @@ automated Finding Ledger active findings. Emit exactly one `history_dispositions
 - `pending` — explicitly defer disposal.
 
 History context is reference input, never Evidence, and never a human baseline; it contains no
-confirmed Review data. `resolved` is service-owned and never model output. When no history context
-is injected, emit an empty `history_dispositions` list.
+confirmed Review data. A historical finding may already be fixed in the current revision: judge
+only from current evidence and never fabricate a finding to match history. If the issue appears
+fixed, dispose it as `pending` — the service resolves it authoritatively. `resolved` is
+service-owned and never model output. When no history context is injected, emit an empty
+`history_dispositions` list.
 
 ## Output ownership
 
