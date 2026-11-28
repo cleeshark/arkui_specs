@@ -59,10 +59,10 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
-|----|----------|----------|----------|------|
-| AC-1.1~AC-1.3 | R-1~R-3 | 已有实现 | GN 输出清单 | `sdk/BUILD.gn:47-65,415-461` |
-| AC-2.1~AC-2.3 | R-4~R-6 | 已有实现 | 模块/库目录检查 | `sdk/BUILD.gn:73-132,134-390` |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
+|--------|----------|-----------|----------|------|
+| AC-1.1, AC-1.2, AC-1.3 | R-1, R-2, R-3 | 已有实现 | GN 输出清单、源码审查 | `adapter/preview/sdk/BUILD.gn:47-65`（`get_system_resource`/`extra_system_resource` action）；`adapter/preview/sdk/BUILD.gn:421-461`（`copy_system_resource_standard`/`copy_system_resource`/`copy_system_resource_wearable` 条件复制） |
+| AC-2.1, AC-2.2, AC-2.3 | R-4, R-5, R-6 | 已有实现 | 模块/库目录检查、源码审查 | `adapter/preview/sdk/BUILD.gn:73-132`（`copy_napi_${module.prefix}libs` 按 prefix 复制）；`adapter/preview/sdk/BUILD.gn:134-390`（ABC/组件模块与共享库复制）；`adapter/preview/sdk/BUILD.gn:413`（`copy_preview_curl_cacert` Windows 条件）；`interfaces/napi/kits/napi_lib.gni:17-53`（`common_napi_libs` 模块清单） |
 
 ## 规则定义
 
@@ -79,8 +79,8 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~AC-1.3 | GN action 输出检查 | 资源来源和目录 |
-| VM-2 | AC-2.1~AC-2.3 | 预览器目录清单 | 模块、ABC、库和条件文件 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3 | GN action 输出检查、源码审查 | 资源来源和目录。可执行检查：`gn ls` 解析 `//foundation/arkui/ace_engine/adapter/preview/sdk:get_system_resource` 与 `:extra_system_resource`；断言：`sdk/BUILD.gn:47-65` 声明两 action 的 inputs/outputs；`sdk/BUILD.gn:421-461` 标准系统输出 `previewer/common`、非标准系统按 mac（预置 rich resources）/其他（提取资源）分支输出 `tv_resources`/`wearable_resources`。 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3 | 预览器目录清单、源码审查 | 模块、ABC、库和条件文件。断言：`sdk/BUILD.gn:73-104` 遍历 `napi_modules` 按 prefix 复制动态库（与 requireNapi 基路径一致）；`sdk/BUILD.gn:134-390` 覆盖 ABC/组件模块与共享库（含 ICU/Skia 配置）；`sdk/BUILD.gn:413` Windows 条件复制 curl cacert。 |
 
 ## API 变更分析
 

@@ -70,6 +70,17 @@
 | ADR-3 | 渲染后端 | 保留 Rosen/Flutter 分支 | 只描述 Rosen | 入口和事件调度均有编译分支 | 双路径测试 |
 | ADR-4 | 打包产物 | 将资源、NAPI、ABC 分 Feat-03 管理 | 仅记录一处输出目录 | BUILD.gn 包含多条件复制规则 | 输出路径与条件可追溯 |
 
+### ADR 验证入口
+
+> 每个 ADR 对应一个可重复执行或可静态复核的验证入口，预期结果即该 ADR 的成立条件。本设计为已有实现补录，不重复记录执行结果。
+
+| 决策 ID | 验证入口 | 预期结果 | 关联 AC |
+|---------|----------|----------|---------|
+| ADR-1 | 读取 `adapter/preview/build/config.gni:14-24` 与 `platform.gni:17-48`，按 OS/CPU 组合矩阵核对 `platforms` 追加结果。 | 仅 mingw_x86_64、linux x64/arm64、mac x64/arm64 产生对应平台，其余组合无 preview target。 | Feat-01 AC-1.1 至 AC-1.3 |
+| ADR-2 | 读取 `adapter/preview/build/preview_common.gni:16-55`、`preview_common.gni:121-124`。 | preview 默认开关与宏（ENABLE_ROSEN_BACKEND 等）与规格声明一致，默认关闭能力无支持宏。 | Feat-01 AC-2.1, AC-2.2 |
+| ADR-3 | 读取 `adapter/preview/entrance/ace_view_preview.cpp:83-101` 的编译分支。 | `ENABLE_ROSEN_BACKEND` 定义时走 RS draw delegate，未定义时保留 Flutter scene fallback。 | Feat-02 AC-1.4 |
+| ADR-4 | 读取 `adapter/preview/sdk/BUILD.gn:47-65`（资源 action）与 `sdk/BUILD.gn:73-461`（模块/ABC/共享库/条件资源复制）。 | 资源、NAPI、ABC 按各自条件输出到 `previewer/common` 及设备分支目录，清单与规格一致。 | Feat-03 AC-1.1 至 AC-1.3, AC-2.1 至 AC-2.3 |
+
 ## 设计骨架
 
 ### 骨架范围
@@ -167,7 +178,7 @@ sequenceDiagram
 
 ### 平台与运行时边界
 
-`platform.gni` 仅在 Windows mingw x86_64、Linux x64/arm64、macOS x64/arm64 追加平台（`adapter/preview/build/config.gni:15-26`、`platform.gni:17-43`）。公共配置启用 preview、Rosen 与检查器事件上报，并选择 entrance/external/inspector/osal 依赖（`preview_common.gni:16-55,121-124`）。运行入口将表面和鼠标/轴/触摸事件交给回调；Rosen 与 Flutter 绘制路径由编译宏区分（`entrance/ace_view_preview.cpp:23-101`）。
+`platform.gni` 仅在 Windows mingw x86_64、Linux x64/arm64、macOS x64/arm64 追加平台（`adapter/preview/build/config.gni:14-24`、`platform.gni:17-48`）。公共配置启用 preview、Rosen 与检查器事件上报，并选择 entrance/external/inspector/osal 依赖（`preview_common.gni:16-55,121-124`）。运行入口将表面和鼠标/轴/触摸事件交给回调（`adapter/preview/entrance/event_dispatcher.cpp:344-367`）；Rosen 与 Flutter 绘制路径由编译宏区分（`adapter/preview/entrance/ace_view_preview.cpp:72-101`）。
 
 ### 资源和模块输出
 
