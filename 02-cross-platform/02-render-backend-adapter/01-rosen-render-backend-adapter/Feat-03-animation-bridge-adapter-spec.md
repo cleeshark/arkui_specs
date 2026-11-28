@@ -19,14 +19,16 @@
 
 ## 输入文档
 
-- 源码路径：`frameworks/core/animation/` + `frameworks/core/animation/rosen_animation_utils.cpp` + `frameworks/core/animation/fake_animation_utils.cpp`
-- 设计文档：`02-cross-platform/02-render-backend-adapter/01-rosen-render-backend-adapter/design.md`
+- 源码路径：`frameworks/core/components_ng/render/animation_utils.h` + `frameworks/core/components_ng/render/adapter/rosen_animation_utils.cpp` + `frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp`
+- 设计文档：`02-cross-platform/02-render-backend-frameworks/core/components_ng/render/adapter/01-rosen-render-backend-frameworks/core/components_ng/render/adapter/design.md`
 
 ## 用户故事
 
 ### US-1: AnimationUtils 编译时双实现选择
 
-作为一个 ACE 引擎开发者，我希望 AnimationUtils 通过编译宏选择 rosen_animation_utils（真实实现）或 fake_animation_utils（空操作 stub），使 NG 动画层能在有无 Rosen 后端时分别正常编译链接。
+**作为** ACE 引擎开发者
+**我想要** AnimationUtils 通过编译宏选择 rosen_animation_utils（真实实现）或 fake_animation_utils（空操作 stub）
+**以便** NG 动画层能在有无 Rosen 后端时分别正常编译链接
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -39,7 +41,9 @@
 
 ### US-2: AnimationUtils 核心方法适配
 
-作为一个 ACE 引擎开发者，我希望 AnimationUtils 的 Open/CloseImplicitAnimation、StartAnimation、Animate/AnimateWithCurrentOptions/AnimateWithCurrentCallback 等核心方法（源码方法名；对外概念名分别为 AnimateTo/AnimateToWithCurrent）在 Rosen 后端下适配为 RS 层的对应 API，使 NG 动画指令能映射到 RS 动画管线。
+**作为** ACE 引擎开发者
+**我想要** AnimationUtils 的 Open/CloseImplicitAnimation、StartAnimation、Animate/AnimateWithCurrentOptions/AnimateWithCurrentCallback/CloseImplicitCancelAnimation 等核心方法（源码方法名；对外概念名分别为 AnimateTo/AnimateToWithCurrent）在 Rosen 后端下适配为 RS 层的对应 API
+**以便** NG 动画指令能映射到 RS 动画管线
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -49,14 +53,14 @@
 | AC-2.4 | WHEN Animate(option, finishCallback) THEN 启动动画并注册 finishCallback（源码方法名 Animate；对外概念名 AnimateTo） | 正常 |
 | AC-2.5 | WHEN AnimateWithCurrentOptions(option, finishCallback) THEN 以当前值作为起点启动动画（源码方法名 AnimateWithCurrentOptions；对外概念名 AnimateToWithCurrent） | 正常 |
 | AC-2.6 | WHEN AnimateWithCurrentCallback(option, finishCallback) THEN 以当前值起点 + 回调启动动画（源码方法名 AnimateWithCurrentCallback；无对应对外概念名） | 正常 |
-| AC-2.7 | WHEN AnimateFrom(option, finishCallback) THEN 从指定值启动动画 | 正常 |
+| AC-2.7 | WHEN 需要取消隐式动画 THEN CloseImplicitCancelAnimation 返回取消状态（rosen 实现委托 `RSNode::CloseImplicitCancelAnimation`，fake 实现固定返回 CancelAnimationStatus::SUCCESS） | 正常 |
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
-|----|----------|-----------|----------|------|
-| AC-1.1~1.6 | R-1~6 | TASK-F03-01 | 编译检查 | rosen_animation_utils.cpp, fake_animation_utils.cpp |
-| AC-2.1~2.7 | R-7~13 | TASK-F03-02 | 单测 | animation_utils.cpp |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
+|--------|----------|-----------|----------|------|
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 | R-1, R-2, R-3, R-4, R-5, R-6 | TASK-F03-01 | 编译检查 | `frameworks/core/components_ng/render/adapter/rosen_animation_utils.cpp`（真实实现，131/143 处委托 `RSNode::Open/CloseImplicitAnimation`）；`frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:24-40`（空操作，CloseImplicitAnimation 返回 false）、`:125-138`（StartAnimation 返回 nullptr）；`frameworks/core/components_ng/render/BUILD.gn:34-36,78-84`（宏选择源文件） |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7 | R-7, R-8, R-9, R-10, R-11, R-12, R-13 | TASK-F03-02 | 单测 | `frameworks/core/components_ng/render/animation_utils.h:59-79`（方法声明）；`frameworks/core/components_ng/render/adapter/rosen_animation_utils.cpp:131`（RSNode::OpenImplicitAnimation）、`:143`（CloseImplicitAnimation）、`:200`（RSNode::Animate）、`:219`（AnimateWithCurrentOptions）、`:232`（AnimateWithCurrentCallback）、`:160-172`（CloseImplicitCancelAnimation 系）、`frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:42-60`（取消系返回 SUCCESS） |
 
 ## 规则定义
 
@@ -74,14 +78,14 @@
 | R-10 | 行为 | Animate | 启动动画 + finishCallback | 源码方法名；对外概念名 AnimateTo | AC-2.4 |
 | R-11 | 行为 | AnimateWithCurrentOptions | 当前值起点 + finishCallback | 源码方法名；对外概念名 AnimateToWithCurrent | AC-2.5 |
 | R-12 | 行为 | AnimateWithCurrentCallback | 当前值起点 + 回调 | 源码方法名；无对应对外概念名 | AC-2.6 |
-| R-13 | 行为 | AnimateFrom | 从指定值启动 + finishCallback | 动画指令 | AC-2.7 |
+| R-13 | 行为 | CloseImplicitCancelAnimation | 取消隐式动画并返回取消状态（rosen 委托 RSNode，fake 返回 SUCCESS） | 动画取消指令 | AC-2.7 |
 
 ## 验证映射
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~1.6 编译时双实现 | 编译检查 | 宏选择、空操作 fallback |
-| VM-2 | AC-2.1~2.7 核心方法适配 | 单测 | RS 层 API 映射、finishCallback 注册、Animate 三方法源码名 vs 对外概念名 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 | 编译检查 | 宏选择、空操作 fallback。断言：`render/BUILD.gn:34-36` fake 源列表与 `:78-84` rosen 源列表按 `ENABLE_ROSEN_BACKEND` 切换；`frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:32-40` 返回 false、`:125-138` 返回 nullptr；`frameworks/core/components_ng/render/adapter/rosen_animation_utils.cpp:131,143` 委托 RSNode 隐式动画 API。 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7 | 单测 | RS 层 API 映射、finishCallback 注册、Animate 三方法源码名 vs 对外概念名。断言：`frameworks/core/components_ng/render/adapter/rosen_animation_utils.cpp:200/219/232` 分别委托 `RSNode::Animate/AnimateWithCurrentOptions/AnimateWithCurrentCallback`；`:279-291` StartAnimation 返回 `shared_ptr<AnimationUtils::Animation>`；取消系见 `:160-172`（rosen）与 `frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:42-60`（SUCCESS）。 |
 
 ## API 变更分析
 
@@ -103,15 +107,15 @@ N/A，简单复杂度，框架内部动画桥接层，无新增接口规格。
 
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
-| 编译时双实现 | rosen/fake_animation_utils 通过宏编译时选择 | AC-1.1~1.4 |
-| 空操作 Stub | fake_animation_utils 所有方法为空操作，无后端时链接不失败 | AC-1.3~1.4 |
-| RS 层映射 | Rosen 实现将 NG AnimationUtils 指令映射到 RS Animation API | AC-2.1~2.6 |
+| 编译时双实现 | rosen/fake_animation_utils 通过宏编译时选择 | AC-1.1, AC-1.2 |
+| 空操作 Stub | fake_animation_utils 所有方法为空操作，无后端时链接不失败 | AC-1.3, AC-1.4 |
+| RS 层映射 | Rosen 实现将 NG AnimationUtils 指令映射到 RS Animation API | AC-1.5, AC-1.6, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7 |
 
 ## 非功能性需求
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | AnimationUtils::StartAnimation ≤1ms | 单测计时 | rosen_animation_utils.cpp |
+| 性能 | AnimationUtils::StartAnimation ≤1ms | 单测计时 | `frameworks/core/components_ng/render/adapter/rosen_animation_utils.cpp` |
 | 可测试性 | fake_animation_utils 可在 ACE_UNITTEST 下替代真实实现 | 单测覆盖率 | UT 报告 |
 
 ## 多设备适配声明
@@ -148,4 +152,4 @@ context-queries:
     query: "AnimationUtils 核心方法 Open/CloseImplicitAnimation, StartAnimation, Animate（对外概念名 AnimateTo）的 RS 层映射"
 ```
 
-**关键文档：** ace_engine `frameworks/core/animation/`
+**关键文档：** ace_engine `frameworks/core/components_ng/render/animation_utils.h` + `frameworks/core/components_ng/render/adapter/`
