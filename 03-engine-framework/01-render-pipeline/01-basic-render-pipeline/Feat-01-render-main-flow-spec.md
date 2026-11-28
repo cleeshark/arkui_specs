@@ -404,16 +404,16 @@
 
 ## context-references
 
-- `frameworks/core/pipeline_ng/pipeline_context.cpp:475-597`（AddDirty* 入口）
+- `frameworks/core/pipeline_ng/pipeline_context.cpp:809-852`（AddDirty* 入口）
 - `frameworks/core/pipeline_ng/pipeline_context.cpp:1014-1070`（FlushDirtyNodeUpdate）
-- `frameworks/core/pipeline_ng/pipeline_context.cpp:742-753`（AddScheduleTask）
-- `frameworks/core/pipeline_ng/pipeline_context.cpp:1290-1125`（FlushVsync 主体）
-- `frameworks/core/pipeline_ng/pipeline_context.cpp:1335-1343`（FlushAnimation）
+- `frameworks/core/pipeline_ng/pipeline_context.cpp:853-880`（AddScheduleTask）
+- `frameworks/core/pipeline_ng/pipeline_context.cpp:1290-1502`（FlushVsync 主体）
+- `frameworks/core/pipeline_ng/pipeline_context.cpp:1714-1720`（FlushAnimation）
 - `frameworks/core/pipeline_ng/pipeline_context.cpp:1442,1448,1792`（FlushMessages）
-- `frameworks/core/pipeline_ng/pipeline_context.cpp:1433-1457`（FlushUITasks / FlushUITaskWithSingleDirtyNode）
-- `frameworks/core/pipeline_ng/pipeline_context.cpp:1681-1731`（FlushPipelineImmediately / FlushFrameRate）
+- `frameworks/core/pipeline_ng/pipeline_context.cpp:1471-1480`（FlushUITasks / FlushUITaskWithSingleDirtyNode）
+- `frameworks/core/pipeline_ng/pipeline_context.cpp:2069-2131`（FlushPipelineImmediately / FlushFrameRate）
 - `frameworks/core/pipeline_ng/pipeline_context.cpp:2133-2171`（FlushBuild）
-- `frameworks/core/pipeline_ng/pipeline_context.cpp:7466-7477`（FlushModifierAnimation）
+- `frameworks/core/pipeline_ng/pipeline_context.cpp:8246`（FlushModifierAnimation）
 - `frameworks/core/pipeline_ng/ui_task_scheduler.cpp:31`（ENDORSE_LAYOUT_COUNT=2）
 - `frameworks/core/pipeline_ng/ui_task_scheduler.cpp:99-185`（AddDirty*、FlushLayoutTask）
 - `frameworks/core/pipeline_ng/ui_task_scheduler.cpp:230-266`（FlushRenderTask）
