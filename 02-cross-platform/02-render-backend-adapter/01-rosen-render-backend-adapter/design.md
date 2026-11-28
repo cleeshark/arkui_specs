@@ -95,11 +95,14 @@
 
 | 决策 ID | 验证入口 | 预期结果 | 关联 AC |
 |---------|----------|----------|---------|
-| ADR-1/ADR-2（三层可插拔） | 读取 `frameworks/core/components_ng/render/render_context.h:196-208` 与 `frameworks/core/components_ng/render/render_context_creator.cpp`。 | ContextType 枚举完整；双层工厂按编译宏+运行时标志选择 RosenRenderContext。 | Feat-01 AC-1.1 至 AC-1.4 |
-| ADR-3/ADR-4（Drawing 替换层） | 统计 `frameworks/core/components_ng/render/drawing.h`/`drawing_forward.h`/`drawing_mock.h` 的 `using RS` 行数。 | 104/22/84 与规格声明一致；`frameworks/core/components_ng/render/drawing_mock.h:62` RSCanvas→TestingCanvas。 | Feat-01 AC-1.6, AC-3.1 至 AC-3.5 |
-| ADR-5/ADR-6（混合子列表与延迟销毁） | 读取 `frameworks/core/components_ng/render/adapter/rosen_mixed_render_child_list.h` 与 `frameworks/core/components_ng/render/detached_rs_node_manager.h`。 | 双类型混合管理、弱引用降级、PreFreeze 冲刷入口存在。 | Feat-01 AC-4.1 至 AC-4.6 |
-| ADR-7（Surface 双路径） | 读取 `frameworks/core/components_ng/render/render_surface_creator.cpp:16-30` 条件编译。 | OHOS/Texture/跨平台三路径与声明一致。 | Feat-01 AC-5.1 至 AC-5.4 |
-| ADR-8（空操作 Stub 策略） | 读取 `frameworks/core/components_ng/render/BUILD.gn:34-36,78-84` 与 `frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:24-60`。 | 宏切换源文件列表；fake 全空操作、CloseImplicitAnimation 返回 false、StartAnimation 返回 nullptr。 | Feat-01 AC-6.1 至 AC-6.4, Feat-03 AC-1.1 至 AC-1.4 |
+| ADR-1 | 读取 `frameworks/core/components_ng/render/render_context.h:196-208` 的 ContextType 枚举与 300+ 默认 no-op 虚方法。 | 枚举完整，基类可实例化且无渲染副作用。 | Feat-01 AC-1.1, AC-1.4 |
+| ADR-2 | 读取 `frameworks/core/components_ng/render/render_context_creator.cpp` 的双层选择逻辑。 | 编译宏守卫 + 运行时标志共同决定 RosenRenderContext。 | Feat-01 AC-1.2, AC-1.3 |
+| ADR-3 | 统计 `frameworks/core/components_ng/render/drawing.h`/`drawing_forward.h`/`drawing_mock.h` 的 `using RS` 行数。 | 104/22/84 与规格声明一致。 | Feat-01 AC-3.3, AC-3.4, AC-3.5 |
+| ADR-4 | 读取 `frameworks/core/components_ng/render/drawing_mock.h:62` 与 `#ifdef ACE_UNITTEST` 引用关系。 | RSCanvas→TestingCanvas，编译时零运行时开销。 | Feat-01 AC-3.2 |
+| ADR-5 | 读取 `frameworks/core/components_ng/render/adapter/rosen_mixed_render_child_list.h`。 | 双类型混合管理、弱引用降级、BuildTargetRSNodes 按插入顺序组装。 | Feat-01 AC-4.1, AC-4.2, AC-4.3, AC-4.4 |
+| ADR-6 | 读取 `frameworks/core/components_ng/render/detached_rs_node_manager.h` 与 `frameworks/core/components_ng/render/adapter/detached_rs_node_manager.cpp`。 | 脱离集合 + PreFreeze 冲刷入口存在。 | Feat-01 AC-4.5, AC-4.6 |
+| ADR-7 | 读取 `frameworks/core/components_ng/render/render_surface_creator.cpp:16-30` 条件编译。 | OHOS/Texture/跨平台三路径与声明一致。 | Feat-01 AC-5.1, AC-5.2, AC-5.3, AC-5.4 |
+| ADR-8 | 读取 `frameworks/core/components_ng/render/BUILD.gn:34-36,78-84` 与 `frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:24-60`。 | 宏切换源文件列表；fake 全空操作、CloseImplicitAnimation 返回 false、StartAnimation 返回 nullptr。 | Feat-01 AC-6.1, AC-6.2, AC-6.3, AC-6.4 与 Feat-03 AC-1.1, AC-1.2, AC-1.3, AC-1.4 |
 
 ## 设计骨架
 
