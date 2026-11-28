@@ -86,7 +86,7 @@
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|------------------|----------|------|
 | ADR-1 | 一帧内 Flush 子阶段如何排序 | 在 FlushVsync 中固定 Animation → ModifierAnimation → Touch/Drag → CAPI Callbacks → Build → taskScheduler.FlushTask(Layout+Render) → AfterLayout → Modifier/FrameRate → AfterModifier → Messages → AfterRender → FlushVsync → A11y 的硬序列 | 拆为多个独立 PipelineStage 接口、动态依赖图 | 硬序列可读且可观测，且与 RS 协议契合；动态图增加调试复杂度，无收益 | frameworks/core/pipeline_ng/pipeline_context.cpp:1290-1502；任何插入新子阶段必须显式定位 |
-| ADR-2 | Layout 与 Render 是否各自暴露 Flush 接口 | 由同一个 UITaskScheduler::FlushTask（do-while 循环，ENDORSE_LAYOUT_COUNT=2）统一驱动 FlushLayoutTask 与 FlushRenderTask | PipelineContext 各暴露 FlushLayout/FlushRender | 统一驱动保证 Layout 完毕后立刻 Render，且支持 geometryTransition 二次布局 | frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340-340 |
+| ADR-2 | Layout 与 Render 是否各自暴露 Flush 接口 | 由同一个 UITaskScheduler::FlushTask（do-while 循环，ENDORSE_LAYOUT_COUNT=2）统一驱动 FlushLayoutTask 与 FlushRenderTask | PipelineContext 各暴露 FlushLayout/FlushRender | 统一驱动保证 Layout 完毕后立刻 Render，且支持 geometryTransition 二次布局 | frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340-340-340 |
 | ADR-3 | 一帧内重复请求 VSync 如何合并 | RosenWindow::RequestFrame 用 isRequestVsync_ 自合并，且 !forceVsync_ && !onShow_ 时整体跳过；Window::callbacks_ 多容器扇出；ForceFlushVsync 使用 frameCount=UINT64_MAX 哨兵作为 500ms 兜底 | 每次都调用 RS，依赖 RS 端去重 | 客户端合并降低 IPC 频次；后台不绘制；哨兵让 DFX 恢复路径不污染 DisplaySync | frameworks/core/components_ng/render/adapter/rosen_window.cpp:257-336 |
 | ADR-4 | dirty 节点如何分级收集 | 分为 dirtyPropertyNodes_（NodeAPI diff，先排）、dirtyNodes_（CustomNode 重建，maxFlushTimes=3）、taskScheduler_.dirtyLayoutNodes_、taskScheduler_.dirtyRenderNodes_ 四条队列 | 单一 dirty 列表 + 多标志位 | 分级队列让 Build 与 Layout/Render 阶段可独立排空与去重；isLayoutDirtyMarked_/isRenderDirtyMarked_ 单帧幂等 | frameworks/core/pipeline_ng/pipeline_context.cpp:809-852, 666-708；frameworks/core/components_ng/base/frame_node.cpp:3321-3499 |
 | ADR-5 | Paint 阶段是否统一接口 | PaintWrapper::FlushRender 先更新 Content/Overlay/Foreground Modifier，再无条件调用 StartRecording；每类 Modifier 仅抑制同类型 Draw，未覆盖的 Draw 经 DrawOnNode 独立录制，最后由 StopRecordingIfNeeded 收口；free RenderContext 延迟到挂载主树后执行，其他情况仅对 CanvasNode 生效并委托 FinishRecording | 全部走 Draw 或全部改为 Modifier | Modifier 路径支持属性独立动画，同时允许未迁移的绘制类型继续使用 Draw；Start/Stop 维护主 recording 生命周期，不等同于把三类 Draw 录制到同一个 canvas | `frameworks/core/components_ng/render/paint_wrapper.cpp:152-240`；`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:564-575,5150-5218`；跨仓 graphic_2d 的 RSCanvasNode 实现（BeginRecording / FinishRecording / DrawOnNode） |
@@ -102,7 +102,7 @@
 | 决策 ID | 验证入口 | 预期结果 | 关联 AC |
 |---------|----------|----------|---------|
 | ADR-1 | 读取 `frameworks/core/pipeline_ng/pipeline_context.cpp:1290-1502` 的 FlushVsync 子阶段调用序列。 | 阶段顺序与 ADR-1 硬序列一致，新阶段必须显式定位插入。 | Feat-01 AC-2.1, AC-2.2, AC-2.3 |
-| ADR-2 | 读取 `frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340` 的 do-while 主循环与 `:31` 的 ENDORSE_LAYOUT_COUNT。 | Layout/Render 由同一 FlushTask 驱动，最多 2 轮二次布局。 | Feat-01 AC-4.1 至 AC-4.5 |
+| ADR-2 | 读取 `frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340-340` 的 do-while 主循环与 `:31` 的 ENDORSE_LAYOUT_COUNT。 | Layout/Render 由同一 FlushTask 驱动，最多 2 轮二次布局。 | Feat-01 AC-4.1 至 AC-4.5 |
 | ADR-3 | 读取 `frameworks/core/components_ng/render/adapter/rosen_window.cpp:293-336`（RequestFrame）与 `:257-263`（ForceFlushVsync 哨兵）。 | isRequestVsync_ 合并；三条件门控含后台配额例外；哨兵帧跳过 DispatchDisplaySync。 | Feat-01 AC-1.3, AC-7.1 至 AC-7.4 |
 | ADR-4 | 读取 `frameworks/core/pipeline_ng/pipeline_context.cpp:1014-1070`（FlushDirtyNodeUpdate）与 `:809-852`（AddDirty* 入口）。 | 四条 dirty 队列独立排空，maxFlushTimes=3 轮次上限。 | Feat-01 AC-3.1 至 AC-3.4 |
 | ADR-5 | 读取 `frameworks/core/components_ng/render/paint_wrapper.cpp:152-240`。 | Modifier 抑制同类型 Draw；StartRecording 无条件；StopRecordingIfNeeded 收口。 | Feat-01 AC-5.1, AC-5.2 |
@@ -264,11 +264,11 @@ graph TD
 |------|--------|----------|-----------|------|
 | 1 | RS | RosenWindow::vsyncCallback_->onCallback | (timeStampNanos, frameCount) | frameworks/core/components_ng/render/adapter/rosen_window.cpp:63-106 |
 | 2 | RosenWindow | Window::OnVsync → 注册回调列表 | 多容器扇出 | frameworks/core/common/window.cpp:51-62-58 |
-| 3 | Window 回调 | PipelineBase::OnVsyncEvent | nanoTimestamp、frameCount_ | frameworks/core/pipeline/pipeline_base.cpp:806-783 |
+| 3 | Window 回调 | PipelineBase::OnVsyncEvent | nanoTimestamp、frameCount_ | frameworks/core/pipeline/pipeline_base.cpp:806-846 |
 | 4 | PipelineBase | PipelineContext::FlushVsync | 编排入口 | frameworks/core/pipeline_ng/pipeline_context.cpp:1290 |
 | 5 | FlushVsync | FlushAnimation / FlushModifierAnimation | scheduleTasks_、RS modifier 动画 | frameworks/core/pipeline_ng/pipeline_context.cpp:976-978 |
 | 6 | FlushVsync | FlushBuild → FlushDirtyNodeUpdate | dirtyPropertyNodes_ / dirtyNodes_ | frameworks/core/pipeline_ng/pipeline_context.cpp:1380、:1014 |
-| 7 | FlushVsync | taskScheduler_->FlushTask | dirtyLayoutNodes_、dirtyRenderNodes_ | frameworks/core/pipeline_ng/pipeline_context.cpp:1020；frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340 |
+| 7 | FlushVsync | taskScheduler_->FlushTask | dirtyLayoutNodes_、dirtyRenderNodes_ | frameworks/core/pipeline_ng/pipeline_context.cpp:1020；frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340-340 |
 | 8 | FlushTask | FrameNode::CreateLayoutTask | Measure→Layout | frameworks/core/components_ng/base/frame_node.cpp:3513 |
 | 9 | FlushTask | FrameNode::CreateRenderTask → PaintWrapper::FlushRender | Modifier / Draw | frameworks/core/components_ng/base/frame_node.cpp:3560；frameworks/core/components_ng/render/paint_wrapper.cpp:125 |
 | 10 | FlushVsync | window_->FlushModifier / FlushFrameRate | RSNode 属性回写 | frameworks/core/pipeline_ng/pipeline_context.cpp:1046-1047 |
@@ -424,7 +424,7 @@ FlushVsync(nano, frameCount):
   FlushBuild()                                              # :1006 → :1745
   ReloadNodesResource()                                    # :1007
   taskScheduler_->StartRecordFrameInfo                     # :1019
-  taskScheduler_->FlushTask()                              # :1020  → frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340
+  taskScheduler_->FlushTask()                              # :1020  → frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340-340
   FlushPersistAfterLayoutTask                              # :1027
   FlushNodeChangeFlag                                      # :1029
   FlushAnimationClosure                                    # :1030
@@ -476,7 +476,7 @@ dirty 入队（`frame_node.cpp`）：
 
 ### Layout 阶段
 
-入口：`UITaskScheduler::FlushTask`（`frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340`）。do-while 主循环（ADR-2）：
+入口：`UITaskScheduler::FlushTask`（`frameworks/core/pipeline_ng/ui_task_scheduler.cpp:300-340-340`）。do-while 主循环（ADR-2）：
 
 ```text
 multiLayoutCount_ = 1
@@ -496,7 +496,7 @@ FlushRenderTask                                     # :337
 
 ### Render 阶段
 
-入口：`UITaskScheduler::FlushRenderTask`（`frameworks/core/pipeline_ng/ui_task_scheduler.cpp:230-266`）。
+入口：`UITaskScheduler::FlushRenderTask`（`frameworks/core/pipeline_ng/ui_task_scheduler.cpp:230-266-266`）。
 - 移动 `dirtyRenderNodes_` 到局部 → 逐个 `node->CreateRenderTask(force)`（`frameworks/core/components_ng/base/frame_node.cpp:3560`）。
 - `CreateRenderTask` 通过 `CreatePaintWrapper` 构建 PaintWrapper：调用 `pattern_->BeforeCreatePaintWrapper`，清 `isRenderDirtyMarked_`（`:3078`），由 pattern 的 `CreateNodePaintMethod` 返回绘制方法或默认实现。
 - `PaintWrapper::FlushRender`（`frameworks/core/components_ng/render/paint_wrapper.cpp:152-240`）：先更新 Content/Overlay/Foreground Modifier，再无条件调用 `StartRecording`；每类 Modifier 仅跳过同类型 Draw，未被覆盖的 Draw 按 Content → Foreground → Overlay 经 `FlushXxxDrawFunction → RSNode::DrawOnNode` 独立录制，最后调用 `StopRecordingIfNeeded`。free RenderContext 通过 `FREE_RS_CONTEXT_CHECK` 延迟到挂载主树后执行；其他情况仅对 CanvasNode 生效并委托 `RSCanvasNode::FinishRecording`，无活动录制或空 command list 不产生新的 recording 更新（ADR-5）。
