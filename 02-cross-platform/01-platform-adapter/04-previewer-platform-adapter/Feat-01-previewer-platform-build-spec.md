@@ -58,10 +58,10 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
-|----|----------|----------|----------|------|
-| AC-1.1~AC-1.3 | R-1~R-3 | 已有实现 | GN args 矩阵 | `config.gni:15-26`; `platform.gni:17-43` |
-| AC-2.1~AC-2.3 | R-4~R-6 | 已有实现 | GN target 审查 | `preview_common.gni:16-55,121-124` |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
+|--------|----------|-----------|----------|------|
+| AC-1.1, AC-1.2, AC-1.3 | R-1, R-2, R-3 | 已有实现 | GN args 矩阵、源码审查 | `adapter/preview/build/config.gni:14-24`（OS/CPU 判定）；`adapter/preview/build/platform.gni:17-48`（windows/mac/linux 追加） |
+| AC-2.1, AC-2.2, AC-2.3 | R-4, R-5, R-6 | 已有实现 | GN target 审查、源码审查 | `adapter/preview/build/preview_common.gni:16-55`（feature flags/platform_deps）；`adapter/preview/build/preview_common.gni:121-124`（ENABLE_ROSEN_BACKEND）；`adapter/preview/entrance/BUILD.gn`（四个 preview source set 依赖） |
 
 ## 规则定义
 
@@ -78,8 +78,8 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~AC-1.3 | GN args 矩阵 | OS/CPU 平台发现 |
-| VM-2 | AC-2.1~AC-2.3 | target graph 审查 | flags、宏与依赖 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3 | GN args 矩阵、源码审查 | OS/CPU 平台发现。断言：`config.gni:14-24` 判定 `mingw_x86_64`/linux/mac 组合；`platform.gni:19-28`（windows）、`platform.gni:30-39`（mac）、`platform.gni:41-50`（linux）分别仅在对应条件追加平台；非支持组合 `platforms` 不含该预览 target。 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3 | target graph 审查、源码审查 | flags、宏与依赖。断言：`preview_common.gni:24-31` 为 preview 默认开关（Rosen 开、Inspector 事件上报/自动填充开），`preview_common.gni:121-124` 定义 `ENABLE_ROSEN_BACKEND`；`entrance/BUILD.gn` 依赖 entrance/external/inspector/osal 四个 preview source set；默认关闭能力（Web/Video/Plugin 等）无对应支持宏。 |
 
 ## API 变更分析
 
