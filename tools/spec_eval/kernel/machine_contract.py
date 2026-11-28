@@ -396,8 +396,12 @@ def build_aggregation_machine_contract(
             "out_of_scope require non-empty evidence_ids drawn from the "
             "current Criterion evidence catalog. History is reference input, "
             "never Evidence and never a human baseline; it contains no "
-            "confirmed human Review data. resolved is service-owned and never "
-            "model output."
+            "confirmed human Review data. A historical finding may already be "
+            "fixed in the current revision: judge only from current evidence "
+            "and never fabricate a finding to match history; if the issue "
+            "appears fixed, dispose it as pending — the service resolves it "
+            "authoritatively. resolved is service-owned and never model "
+            "output."
         ),
         "policy_basis_criterion_ids": list(K.POLICY_BASIS_CRITERION_IDS),
         "policy_basis_order_rule": (

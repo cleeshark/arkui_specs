@@ -2602,6 +2602,9 @@ class MachineContractTest(unittest.TestCase):
         )
         self.assertIn("resolved", contract["history_disposition_rule"])
         self.assertIn("pending", contract["history_disposition_rule"])
+        # Anti-anchoring guidance: fixed findings resolve via the service.
+        self.assertIn("may already be fixed", contract["history_disposition_rule"])
+        self.assertIn("never fabricate a finding", contract["history_disposition_rule"])
 
 
 class PurgeTest(unittest.TestCase):
