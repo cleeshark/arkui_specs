@@ -126,7 +126,7 @@ N/A
 无新增 BUILD.gn 变更。所有文件已有实现，仅在 ENABLE_ROSEN_BACKEND 编译宏下启用。
 
 关键构建文件位置：
-- `frameworks/core/components_ng/render/BUILD.gn` — NG render source_set，编译 Rosen 适配层源码（如 `adapter/rosen_render_context.cpp`，见 `frameworks/core/components_ng/render/BUILD.gn:86-87`）
+- `frameworks/core/components_ng/render/BUILD.gn` — NG render source_set，编译 Rosen 适配层源码（如 `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp`，见 `frameworks/core/components_ng/render/BUILD.gn:86-87`）
 - `adapter/ohos/build/common.gni:195-197` — ENABLE_ROSEN_BACKEND 宏定义
 - `adapter/ohos/entrance/BUILD.gn:18-30`、`adapter/ohos/entrance/BUILD.gn:243` — entrance source_set 模板与 `ace_ohos_standard_entrance_<platform>` 实例化
 
