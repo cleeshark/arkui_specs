@@ -1,4 +1,4 @@
-"""Typed validation errors for evaluator protocol 0.2.0.
+"""Typed validation errors for evaluator protocol 0.2.1.
 
 Errors are data, not prose: every failure carries a stable code, a JSON path,
 the entity it belongs to and a closed ``repairability`` classification. The
@@ -163,6 +163,13 @@ ERROR_REGISTRY: dict[str, str] = _register({
     "POLICY_BASIS_INVALID": MODEL_CORRECTION,
     "CONTRADICTION_BASIS_INVALID": MODEL_CORRECTION,
     "CROSS_FEAT_NOT_REVIEWED": MODEL_CORRECTION,
+    # 0.2.1 history disposition (design D5): prior-run Finding disposal over
+    # history-context.json. Citing an unknown ref or refuting/superseding
+    # without evidence is semantic — route to the bounded correction turn;
+    # missing coverage is completeness-only.
+    "HISTORY_DISPOSITION_UNKNOWN_REF": MODEL_CORRECTION,
+    "HISTORY_DISPOSITION_EVIDENCE_REQUIRED": MODEL_CORRECTION,
+    "HISTORY_DISPOSITION_COVERAGE_MISSING": MODEL_CORRECTION,
     # --- rubric constraint violations (model-owned) -------------------------
     # The validator provides one exact severity floor and identifies the
     # Finding. Raising a lower value to that floor is deterministic and does
@@ -232,6 +239,12 @@ CONFIDENCE_LAYERS: dict[str, str] = {
     "MODELING_BASIS_MISSING": LAYER_MAJOR,
     "MODELING_BASIS_INVALID": LAYER_MAJOR,
     "UNIT_CLAIM_OUTCOME_CONFLICT": LAYER_MAJOR,
+    # 0.2.1 history disposition: unknown refs / unevidenced exits violate a
+    # core invariant of the prior-run ledger contract; missing coverage is
+    # completeness-only (the ledger keeps unmentioned findings active).
+    "HISTORY_DISPOSITION_UNKNOWN_REF": LAYER_MAJOR,
+    "HISTORY_DISPOSITION_EVIDENCE_REQUIRED": LAYER_MAJOR,
+    "HISTORY_DISPOSITION_COVERAGE_MISSING": LAYER_MINOR,
     # MINOR: completeness / consistency
     "MAPPING_CLAIM_UNMAPPED": LAYER_MINOR,
     "CRITERION_EVIDENCE_UNKNOWN": LAYER_MINOR,

@@ -312,7 +312,7 @@ class ClaudeExecutorTest(unittest.TestCase):
             "aggregation": {
                 "cross_feat_contracts_reviewed", "contradiction_bases",
                 "defect_ownership", "outcome_policy_bases",
-                "criterion_results", "notes",
+                "criterion_results", "history_dispositions", "notes",
             },
             "correction": {"patches", "notes"},
         }

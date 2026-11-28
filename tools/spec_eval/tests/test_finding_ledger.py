@@ -99,6 +99,122 @@ class FindingLedgerRepositoryTest(unittest.TestCase):
         self.assertEqual(len(self.ledger.get_active("99-99-99")), 0)
 
 
+class FindingDispositionTest(unittest.TestCase):
+    """0.2.1 S4: model history dispositions applied to the Ledger."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.settings = ServiceSettings.discover(data_root=Path(self.tmp.name))
+        self.store = SqliteStore(self.settings)
+        self.ledger = FindingLedgerRepository(self.store)
+        self.ledger.upsert_finding(
+            finding_id="SEM-abc123", func_id="01-01-01",
+            criterion_id="C1", severity="Major", message="f1",
+            run_id="run-1", executor="claude",
+        )
+
+    def tearDown(self) -> None:
+        self.store.close()
+        self.tmp.cleanup()
+
+    def test_refuted_moves_finding_out_of_active(self):
+        applied = self.ledger.apply_disposition(
+            finding_id="SEM-abc123", action="refuted",
+            run_id="run-2", basis="Evidence contradicts the claim.",
+        )
+        self.assertTrue(applied)
+        self.assertEqual(self.ledger.get_active("01-01-01"), [])
+        row = self.ledger.get_all("01-01-01")[0]
+        self.assertEqual(row["status"], "refuted")
+        history = json.loads(row["disposition_history"])
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["run_id"], "run-2")
+        self.assertEqual(history[0]["action"], "refuted")
+        self.assertIn("basis", history[0])
+
+    def test_superseded_and_out_of_scope_exit_too(self):
+        self.ledger.upsert_finding(
+            finding_id="SEM-old", func_id="01-01-01",
+            criterion_id="C2", severity="Minor", message="old",
+            run_id="run-1", executor="claude",
+        )
+        self.ledger.apply_disposition(
+            finding_id="SEM-old", action="superseded",
+            run_id="run-2", basis="replaced by a stricter contract",
+        )
+        self.ledger.apply_disposition(
+            finding_id="SEM-abc123", action="out_of_scope",
+            run_id="run-2", basis="not part of this FuncID",
+        )
+        statuses = {
+            row["finding_id"]: row["status"]
+            for row in self.ledger.get_all("01-01-01")
+        }
+        self.assertEqual(
+            statuses, {"SEM-old": "superseded", "SEM-abc123": "out_of_scope"}
+        )
+
+    def test_confirmed_and_pending_only_record_audit(self):
+        self.assertTrue(self.ledger.apply_disposition(
+            finding_id="SEM-abc123", action="confirmed",
+            run_id="run-2", basis="re-found in this run",
+        ))
+        self.assertTrue(self.ledger.apply_disposition(
+            finding_id="SEM-abc123", action="pending",
+            run_id="run-2", basis="deferred",
+        ))
+        active = self.ledger.get_active("01-01-01")
+        self.assertEqual(len(active), 1)
+        history = json.loads(active[0]["disposition_history"])
+        self.assertEqual(
+            [entry["action"] for entry in history], ["confirmed", "pending"]
+        )
+
+    def test_same_run_action_is_idempotent(self):
+        self.assertTrue(self.ledger.apply_disposition(
+            finding_id="SEM-abc123", action="refuted",
+            run_id="run-2", basis="first",
+        ))
+        self.assertFalse(self.ledger.apply_disposition(
+            finding_id="SEM-abc123", action="refuted",
+            run_id="run-2", basis="projection retry",
+        ))
+        row = self.ledger.get_all("01-01-01")[0]
+        self.assertEqual(len(json.loads(row["disposition_history"])), 1)
+
+    def test_unknown_finding_returns_false(self):
+        self.assertFalse(self.ledger.apply_disposition(
+            finding_id="SEM-missing", action="refuted",
+            run_id="run-2", basis="n/a",
+        ))
+
+    def test_upsert_resurrects_refuted_finding(self):
+        self.ledger.apply_disposition(
+            finding_id="SEM-abc123", action="refuted",
+            run_id="run-2", basis="contradicted",
+        )
+        # A later run re-discovers the defect: the row returns to active.
+        self.ledger.upsert_finding(
+            finding_id="SEM-abc123", func_id="01-01-01",
+            criterion_id="C1", severity="Major", message="f1",
+            run_id="run-3", executor="codex",
+        )
+        active = self.ledger.get_active("01-01-01")
+        self.assertEqual(len(active), 1)
+        self.assertEqual(active[0]["confirmation_count"], 2)
+
+    def test_upsert_same_run_does_not_double_count(self):
+        # Projection retries re-run the same selected run.
+        self.ledger.upsert_finding(
+            finding_id="SEM-abc123", func_id="01-01-01",
+            criterion_id="C1", severity="Major", message="f1",
+            run_id="run-1", executor="claude",
+        )
+        active = self.ledger.get_active("01-01-01")
+        self.assertEqual(active[0]["confirmation_count"], 1)
+        self.assertEqual(active[0]["last_confirmed_run_id"], "run-1")
+
+
 class ConvergenceMetricsTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -171,6 +287,29 @@ class ConvergenceMetricsTest(unittest.TestCase):
         )
         self.assertIn("d91b4e4", result["epoch"])
         self.assertIn("0.3.0", result["epoch"])
+
+    def test_disposition_exits_are_counted(self):
+        self.ledger.upsert_finding(
+            finding_id="SEM-1", func_id="01-01-01",
+            criterion_id="C1", severity="Major", message="f",
+            run_id="run-1", executor="claude",
+        )
+        self.ledger.upsert_finding(
+            finding_id="SEM-2", func_id="01-01-01",
+            criterion_id="C1", severity="Minor", message="g",
+            run_id="run-1", executor="claude",
+        )
+        self.ledger.apply_disposition(
+            finding_id="SEM-2", action="refuted",
+            run_id="run-2", basis="contradicted",
+        )
+        result = compute_convergence(
+            self.store, func_id="01-01-01", run_id="run-2",
+            evaluator_version="0.2.1", rubric_version="0.3.0",
+            source_revision="abc123",
+        )
+        self.assertEqual(result["finding_summary"]["active"], 1)
+        self.assertEqual(result["finding_summary"]["refuted"], 1)
 
 
 if __name__ == "__main__":

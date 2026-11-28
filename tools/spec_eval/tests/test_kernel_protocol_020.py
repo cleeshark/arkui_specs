@@ -275,12 +275,34 @@ class SchemaGenerationTest(unittest.TestCase):
             agg["$defs"]["criterionJudgment"]["properties"]["conclusion"]["enum"],
             list(K.SEMANTIC_CONCLUSIONS),
         )
+        self.assertEqual(
+            agg["$defs"]["historyDisposition"]["properties"]["disposition"]["enum"],
+            list(K.HISTORY_DISPOSITION_ACTIONS),
+        )
         policy_ids = agg["$defs"]["policyBasis"]["properties"]["criterion_id"]
         self.assertEqual(policy_ids["enum"], list(K.POLICY_BASIS_CRITERION_IDS))
         policy_rows = agg["$defs"]["aggregationPayload"]["properties"][
             "outcome_policy_bases"
         ]
         self.assertEqual(policy_rows["minItems"], 6)
+
+    def test_history_disposition_schema_shape(self) -> None:
+        agg = build_envelope_schema("aggregation")
+        defs = agg["$defs"]
+        self.assertNotIn("historyDisposition", build_envelope_schema("observation")["$defs"])
+        disposition = defs["historyDisposition"]
+        self.assertEqual(
+            disposition["properties"]["finding_ref"]["pattern"],
+            K.SEM_FINDING_ID_PATTERN,
+        )
+        self.assertEqual(disposition["required"], list(K.HISTORY_DISPOSITION_FIELDS))
+        self.assertFalse(disposition["additionalProperties"])
+        payload_prop = defs["aggregationPayload"]["properties"]["history_dispositions"]
+        self.assertEqual(payload_prop["type"], ["array", "null"])
+        self.assertEqual(payload_prop["items"]["$ref"], "#/$defs/historyDisposition")
+        self.assertEqual(
+            validate_strict_output_schema(agg), []
+        )
 
     def test_observation_schema_constrains_run_local_criterion_ids(self) -> None:
         schema = build_envelope_schema(
@@ -1438,6 +1460,7 @@ class NormalizeAggregationTest(unittest.TestCase):
                     for criterion_id in CRITERIA[1:]
                 ],
             ],
+            "history_dispositions": [],
             "notes": [],
         }
 
@@ -2373,6 +2396,129 @@ class NormalizeAggregationTest(unittest.TestCase):
         )
 
 
+class HistoryDispositionContractTest(unittest.TestCase):
+    """0.2.1 S4: history_dispositions transport contract and typed checks."""
+
+    def setUp(self) -> None:
+        self.norm = NormalizeAggregationTest()
+        result = self.norm._normalize()
+        self.assertEqual(result.fatal, [])
+        self.assertEqual(result.errors, [])
+        self.document = result.document
+        self.context = _compact_context(self.norm._aggregation_context())
+        baseline = validate_aggregation_document(
+            self.document,
+            criterion_order=list(CRITERIA),
+            aggregation_context=self.context,
+        )
+        self.assertEqual(
+            [e.code for e in baseline if e.code.startswith("HISTORY")], []
+        )
+
+    def _validate(self, document=None, history_context=None):
+        return validate_aggregation_document(
+            self.document if document is None else document,
+            criterion_order=list(CRITERIA),
+            aggregation_context=self.context,
+            history_context=history_context,
+        )
+
+    def test_normalize_keeps_transport_field(self) -> None:
+        judgment = self.norm._judgment()
+        judgment["history_dispositions"] = [{
+            "finding_ref": "SEM-" + "a" * 24,
+            "disposition": "confirmed",
+            "basis": "Re-found in this run.",
+            "evidence_ids": [],
+        }]
+        result = self.norm._normalize(judgment)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(
+            result.document["history_dispositions"], judgment["history_dispositions"]
+        )
+
+    def test_assemble_semantic_result_stays_frozen(self) -> None:
+        # The frozen published shape must not grow the transport-only field
+        # even though the validated aggregation document carries it.
+        semantic_template = {"schema_version": 2, "func_id": "05-01-02"}
+        candidate = assemble_semantic_result(semantic_template, self.document)
+        self.assertNotIn("history_dispositions", candidate)
+
+    def test_validate_without_history_rejects_emitted_rows(self) -> None:
+        document = copy.deepcopy(self.document)
+        document["history_dispositions"] = [{
+            "finding_ref": "SEM-" + "b" * 24,
+            "disposition": "confirmed",
+            "basis": "no history was injected",
+            "evidence_ids": [],
+        }]
+        errors = self._validate(document, history_context=None)
+        self.assertEqual(
+            [e.code for e in errors if e.code.startswith("HISTORY")],
+            ["HISTORY_DISPOSITION_UNKNOWN_REF"],
+        )
+        self.assertFalse(has_hard_errors(errors))
+
+    def test_empty_history_accepts_empty_dispositions(self) -> None:
+        errors = self._validate(history_context={"active_findings": []})
+        self.assertEqual(
+            [e.code for e in errors if e.code.startswith("HISTORY")], []
+        )
+
+    def test_unknown_ref_and_missing_coverage(self) -> None:
+        history = {"active_findings": [
+            {"finding_id": "SEM-" + "c" * 24},
+            {"finding_id": "SEM-" + "d" * 24},
+        ]}
+        document = copy.deepcopy(self.document)
+        document["history_dispositions"] = [
+            {
+                "finding_ref": "SEM-" + "e" * 24,  # unknown ref
+                "disposition": "confirmed",
+                "basis": "not in the injected context",
+                "evidence_ids": [],
+            },
+            {
+                "finding_ref": "SEM-" + "c" * 24,
+                "disposition": "pending",
+                "basis": "deferred",
+                "evidence_ids": [],
+            },
+            # SEM-d... is never disposed: coverage violation
+        ]
+        errors = self._validate(document, history_context=history)
+        codes = [e.code for e in errors]
+        self.assertIn("HISTORY_DISPOSITION_UNKNOWN_REF", codes)
+        self.assertIn("HISTORY_DISPOSITION_COVERAGE_MISSING", codes)
+        coverage = next(
+            e for e in errors
+            if e.code == "HISTORY_DISPOSITION_COVERAGE_MISSING"
+        )
+        self.assertIn("SEM-" + "d" * 24, coverage.actual)
+
+    def test_exit_actions_require_catalog_evidence(self) -> None:
+        history = {"active_findings": [{"finding_id": "SEM-" + "f" * 24}]}
+        known_id = sorted(self.context["evidence_catalog"])[0]
+        document = copy.deepcopy(self.document)
+        document["history_dispositions"] = [{
+            "finding_ref": "SEM-" + "f" * 24,
+            "disposition": "refuted",
+            "basis": "Mapped evidence contradicts the prior claim.",
+            "evidence_ids": [known_id],
+        }]
+        errors = self._validate(document, history_context=history)
+        self.assertEqual(
+            [e.code for e in errors if e.code.startswith("HISTORY")], []
+        )
+        document["history_dispositions"][0]["evidence_ids"] = []
+        errors = self._validate(document, history_context=history)
+        self.assertEqual(
+            [e.code for e in errors if e.code.startswith("HISTORY")],
+            ["HISTORY_DISPOSITION_EVIDENCE_REQUIRED"],
+        )
+        self.assertFalse(has_hard_errors(errors))
+
+
 class MachineContractTest(unittest.TestCase):
     def test_observation_contract_carries_reference_spaces(self) -> None:
         contract = build_observation_machine_contract(
@@ -2434,6 +2580,28 @@ class MachineContractTest(unittest.TestCase):
             list(K.POLICY_BASIS_CRITERION_IDS),
         )
         self.assertIn("exactly", contract["policy_basis_order_rule"])
+        self.assertIsNone(contract["history_context_path"])
+        self.assertEqual(
+            contract["history_disposition_actions"],
+            list(K.HISTORY_DISPOSITION_ACTIONS),
+        )
+        self.assertEqual(
+            contract["history_disposition_fields"],
+            list(K.HISTORY_DISPOSITION_FIELDS),
+        )
+        self.assertIn("history-context.json", contract["history_disposition_rule"])
+        self.assertIn("history_context", contract["input_authority"])
+
+    def test_aggregation_contract_carries_history_context_path(self) -> None:
+        contract = build_aggregation_machine_contract(
+            valid_criterion_ids=CRITERIA,
+            history_context_path="/tmp/run/history-context.json",
+        )
+        self.assertEqual(
+            contract["history_context_path"], "/tmp/run/history-context.json"
+        )
+        self.assertIn("resolved", contract["history_disposition_rule"])
+        self.assertIn("pending", contract["history_disposition_rule"])
 
 
 class PurgeTest(unittest.TestCase):

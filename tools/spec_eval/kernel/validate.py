@@ -649,8 +649,9 @@ def validate_aggregation_document(
     *,
     criterion_order: list[str],
     aggregation_context: dict[str, Any] | None = None,
+    history_context: dict[str, Any] | None = None,
 ) -> list[TypedError]:
-    """Validate one published aggregation document against protocol 0.2.0."""
+    """Validate one published aggregation document against protocol 0.2.1."""
     errors: list[TypedError] = []
     label = "aggregation"
     results = _rows(document.get("criterion_results"))
@@ -1179,5 +1180,99 @@ def validate_aggregation_document(
                 criterion for criterion in contradicted_criteria
                 if criterion in covered_contradicted
             ]),
+        ))
+
+    errors.extend(_validate_history_dispositions(
+        document, label, history_context=history_context,
+        aggregation_context=aggregation_context,
+    ))
+    return errors
+
+
+def _validate_history_dispositions(
+    document: dict[str, Any],
+    label: str,
+    *,
+    history_context: dict[str, Any] | None,
+    aggregation_context: dict[str, Any] | None,
+) -> list[TypedError]:
+    """Validate ``history_dispositions`` against the injected history context.
+
+    0.2.1 history disposition (design D5): every active prior-run Finding
+    surfaced in ``history-context.json`` must be disposed of, and exits from
+    the active set (refuted/superseded/out_of_scope) require an evidence-backed
+    basis drawn from the current run's Criterion evidence catalog. ``resolved``
+    is intentionally not model-emittable — the service infers it from the
+    source diff (0.2.1 §4.6). When no history context was injected the field
+    is not validated (legacy payloads keep passing).
+    """
+    active_ids: set[str] = set()
+    if isinstance(history_context, dict):
+        for row in _rows(history_context.get("active_findings")):
+            finding_id = row.get("finding_id")
+            if isinstance(finding_id, str) and finding_id.startswith("SEM-"):
+                active_ids.add(finding_id)
+    rows = _rows(document.get("history_dispositions"))
+    if not active_ids:
+        # Nothing injected: the model must not invent prior findings.
+        if rows:
+            return [
+                _err(
+                    "HISTORY_DISPOSITION_UNKNOWN_REF",
+                    f"{label}.history_dispositions[0].finding_ref",
+                    entity_type="history_disposition",
+                    entity_id=str(rows[0].get("finding_ref") or ""),
+                    expected="no history dispositions without injected history",
+                    actual=str(rows[0].get("finding_ref") or ""),
+                ),
+            ]
+        return []
+    errors: list[TypedError] = []
+    known_evidence: set[str] = set()
+    raw_catalog = (aggregation_context or {}).get("evidence_catalog", {})
+    if isinstance(raw_catalog, dict):
+        for evidence_id, row in raw_catalog.items():
+            if isinstance(evidence_id, str):
+                known_evidence.add(evidence_id)
+            if isinstance(row, dict) and isinstance(row.get("evidence_id"), str):
+                known_evidence.add(row["evidence_id"])
+    referenced: set[str] = set()
+    for index, row in enumerate(rows):
+        row_label = f"{label}.history_dispositions[{index}]"
+        finding_ref = row.get("finding_ref")
+        if finding_ref in active_ids:
+            referenced.add(finding_ref)
+        else:
+            errors.append(_err(
+                "HISTORY_DISPOSITION_UNKNOWN_REF", f"{row_label}.finding_ref",
+                entity_type="history_disposition",
+                entity_id=str(finding_ref or ""),
+                expected=f"active history finding ID {sorted(active_ids)}",
+                actual=str(finding_ref or ""),
+            ))
+        disposition = row.get("disposition")
+        evidence_ids = _strings(row.get("evidence_ids"))
+        if disposition in K.HISTORY_DISPOSITION_EXIT_ACTIONS and (
+            not evidence_ids or not set(evidence_ids) <= known_evidence
+        ):
+            errors.append(_err(
+                "HISTORY_DISPOSITION_EVIDENCE_REQUIRED",
+                f"{row_label}.evidence_ids",
+                entity_type="history_disposition",
+                entity_id=str(finding_ref or ""),
+                expected=(
+                    "non-empty evidence_ids drawn from the current Criterion "
+                    "evidence catalog"
+                ),
+                actual=str(sorted(set(evidence_ids) - known_evidence))
+                if evidence_ids else str(evidence_ids),
+            ))
+    missing = sorted(active_ids - referenced)
+    if missing:
+        errors.append(_err(
+            "HISTORY_DISPOSITION_COVERAGE_MISSING", f"{label}.history_dispositions",
+            entity_type="document",
+            expected="every active history finding disposed or explicitly pending",
+            actual=str(missing),
         ))
     return errors

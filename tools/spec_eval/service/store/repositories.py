@@ -1815,6 +1815,10 @@ class ReportDeltaRepository:
 class FindingLedgerRepository:
     """Per-FuncID Finding lifecycle tracking (0.2.1 S3)."""
 
+    # Mirrors kernel.contracts.HISTORY_DISPOSITION_EXIT_ACTIONS; the store
+    # layer intentionally stays free of kernel imports.
+    EXIT_ACTIONS = frozenset({"refuted", "superseded", "out_of_scope"})
+
     def __init__(self, store: SqliteStore) -> None:
         self._store = store
         self._conn = store._conn
@@ -1870,21 +1874,94 @@ class FindingLedgerRepository:
                 executor_set = json.loads(existing["executor_set"] or "[]")
                 if executor not in executor_set:
                     executor_set.append(executor)
+                # Projection retries re-run the same selected run; without this
+                # guard a retried projection would double-count confirmations.
+                if existing["last_confirmed_run_id"] == run_id:
+                    self._conn.execute(
+                        "UPDATE finding_ledger SET "
+                        "  executor_set = ?, "
+                        "  status = 'active', "
+                        "  severity = ?, "
+                        "  message = ? "
+                        "WHERE finding_id = ?",
+                        (
+                            json.dumps(executor_set),
+                            severity, message, finding_id,
+                        ),
+                    )
+                else:
+                    self._conn.execute(
+                        "UPDATE finding_ledger SET "
+                        "  last_confirmed_run_id = ?, "
+                        "  last_confirmed_at = ?, "
+                        "  confirmation_count = confirmation_count + 1, "
+                        "  executor_set = ?, "
+                        "  status = 'active', "
+                        "  severity = ?, "
+                        "  message = ? "
+                        "WHERE finding_id = ?",
+                        (
+                            run_id, now, json.dumps(executor_set),
+                            severity, message, finding_id,
+                        ),
+                    )
+
+    def apply_disposition(
+        self,
+        *,
+        finding_id: str,
+        action: str,
+        run_id: str,
+        basis: str = "",
+    ) -> bool:
+        """Apply one model history disposition to a ledger row (0.2.1 S4).
+
+        Exit actions (``refuted`` / ``superseded`` / ``out_of_scope``) move the
+        row out of the active set; ``confirmed`` / ``pending`` only append the
+        audit entry. Every action lands in ``disposition_history`` so the
+        convergence metrics can observe flips. Re-projecting the same run does
+        not duplicate entries. Returns True when a row was updated.
+        """
+        now = utc_now()
+        exit_actions = self.EXIT_ACTIONS
+        with self._store._tx(immediate=True):
+            existing = self._conn.execute(
+                "SELECT * FROM finding_ledger WHERE finding_id = ?",
+                (finding_id,),
+            ).fetchone()
+            if existing is None:
+                return False
+            try:
+                history = json.loads(existing["disposition_history"] or "[]")
+            except json.JSONDecodeError:
+                history = []
+            if any(
+                isinstance(entry, dict)
+                and entry.get("run_id") == run_id
+                and entry.get("action") == action
+                for entry in history
+            ):
+                return False
+            entry = {
+                "run_id": run_id, "action": action, "basis": basis, "at": now,
+            }
+            if action in exit_actions:
+                self._conn.execute(
+                    "UPDATE finding_ledger SET status = ?, "
+                    "disposition_history = json_insert(disposition_history, "
+                    "'$[#]', json(?)) "
+                    "WHERE finding_id = ?",
+                    (action, json.dumps(entry), finding_id),
+                )
+            else:
                 self._conn.execute(
                     "UPDATE finding_ledger SET "
-                    "  last_confirmed_run_id = ?, "
-                    "  last_confirmed_at = ?, "
-                    "  confirmation_count = confirmation_count + 1, "
-                    "  executor_set = ?, "
-                    "  status = 'active', "
-                    "  severity = ?, "
-                    "  message = ? "
+                    "disposition_history = json_insert(disposition_history, "
+                    "'$[#]', json(?)) "
                     "WHERE finding_id = ?",
-                    (
-                        run_id, now, json.dumps(executor_set),
-                        severity, message, finding_id,
-                    ),
+                    (json.dumps(entry), finding_id),
                 )
+            return True
 
     def mark_resolved(self, func_id: str, active_finding_ids: set[str], run_id: str) -> int:
         """Mark active findings NOT in the current run as resolved. Returns count."""
@@ -1903,7 +1980,8 @@ class FindingLedgerRepository:
                     })
                     self._conn.execute(
                         "UPDATE finding_ledger SET status = 'resolved', "
-                        "disposition_history = json_insert(disposition_history, '$[#]', ?) "
+                        "disposition_history = json_insert(disposition_history, "
+                        "'$[#]', json(?)) "
                         "WHERE finding_id = ?",
                         (disposition, row["finding_id"]),
                     )

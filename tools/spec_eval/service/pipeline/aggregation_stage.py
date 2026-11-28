@@ -1,4 +1,4 @@
-"""Aggregation stage (protocol 0.2.0): produce a validated ``semantic-result.json``.
+"""Aggregation stage (protocol 0.2.1): produce a validated ``semantic-result.json``.
 
 After all observation work items are validated, this stage asks the executor
 for one aggregation judgment payload (envelope v3, strict schema), expands it
@@ -9,6 +9,14 @@ validates the ``final`` stage. Evidence or semantic correction uses one bounded
 JSON Patch turn; only unambiguous field/enum/ownership normalization remains
 service-handled. Semantic Criterion/Claim mapping errors are delegated to the
 model with the other correction errors.
+
+0.2.1 history injection (design D5): when a Finding Ledger is supplied, the
+active prior-run findings are regenerated from the ledger into
+``run_dir/history-context.json`` and injected as an aggregation input; the
+model disposes them via ``history_dispositions`` and the validated rows are
+persisted to ``run_dir/history-dispositions.json`` for the projector's ledger
+merge. Observation layers stay blind to history; human confirmed Review data
+never enters the context.
 
 Anti-fake-completion: a missing/invalid aggregation body, a structural assemble
 failure, or a failed final validator all fail the job — ``semantic-result.json``
@@ -34,6 +42,7 @@ from ..executors.base import SemanticExecutor
 from ..store.repositories import (
     AttemptRepository,
     EventRepository,
+    FindingLedgerRepository,
     JobRepository,
     JobStatisticsRepository,
 )
@@ -41,6 +50,11 @@ from ..store.sqlite_store import utc_now
 from ._subprocess import Runner, default_runner
 from .context import RunContext
 from .confidence_warnings import load_post_correction_warnings
+from .history_context import (
+    HISTORY_CONTEXT_FILENAME,
+    HISTORY_DISPOSITIONS_FILENAME,
+    write_history_context,
+)
 from .judgment_flow import JudgmentFlow, input_fingerprint
 from .result_payload import (
     load_template,
@@ -57,12 +71,13 @@ def run_aggregation(
     jobs: JobRepository,
     attempts: AttemptRepository,
     events: EventRepository,
+    ledger: FindingLedgerRepository | None = None,
     statistics: JobStatisticsRepository | None = None,
     invocations: Any = None,
     cancel: Any = None,
     runner: Runner = default_runner,
 ) -> tuple[str, Path | None]:
-    """Complete aggregation + assemble + validate-final (0.2.0 flow).
+    """Complete aggregation + assemble + validate-final (0.2.1 flow).
 
     Returns ``(outcome, semantic_result_path)``.
     """
@@ -132,6 +147,20 @@ def run_aggregation(
     aggregation_context = None
     if aggregation_context_path is not None and aggregation_context_path.is_file():
         aggregation_context = load_template(aggregation_context_path)
+
+    # 0.2.1 S4: regenerate history-context.json from the durable Finding
+    # Ledger into this run's staged dir (archives are immutable and old job
+    # trees are governed away, so the ledger is the only durable source).
+    history_context_path: Path | None = None
+    history_context: dict[str, Any] | None = None
+    if ledger is not None:
+        history_context_path = ctx.run_dir / HISTORY_CONTEXT_FILENAME
+        write_history_context(history_context_path, ledger.get_active(ctx.func_id))
+        if history_context_path.is_file():
+            history_context = load_template(history_context_path)
+            events.append(ctx.job_id, "aggregation_history_context_injected", {
+                "active_findings": len(history_context.get("active_findings", [])),
+            })
     criterion_order = _criterion_order(output_contract)
     valid_criterion_ids = tuple(output_contract.get("valid_criterion_ids", []))
 
@@ -140,11 +169,30 @@ def run_aggregation(
             document,
             criterion_order=criterion_order,
             aggregation_context=aggregation_context,
+            history_context=history_context,
         )
+
+    def _write_history_dispositions_sidecar(document: dict[str, Any]) -> None:
+        """Persist transport-only history_dispositions for the projector (S4).
+
+        Written whenever a document is published (including the reuse path) so
+        the archived sidecar always mirrors the validated aggregation.json.
+        """
+        rows = document.get("history_dispositions")
+        if not isinstance(rows, list):
+            rows = []
+        try:
+            (ctx.run_dir / HISTORY_DISPOSITIONS_FILENAME).write_text(
+                json.dumps(rows, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
 
     final_status: dict[str, Any] = {"ok": True, "errors": [], "confidence": None}
 
     def _publish(document: dict[str, Any]) -> bool:
+        _write_history_dispositions_sidecar(document)
         typed_errors = [
             *_validate_existing(document),
             *load_post_correction_warnings(ctx.run_dir),
@@ -218,7 +266,8 @@ def run_aggregation(
             })
 
     work = _build_aggregation_input(
-        ctx, aggregation_context_path, valid_criterion_ids
+        ctx, aggregation_context_path, valid_criterion_ids,
+        history_context_path=history_context_path,
     )
 
     def _normalize(payload: dict[str, Any]) -> Any:
@@ -242,6 +291,7 @@ def run_aggregation(
             document,
             criterion_order=criterion_order,
             aggregation_context=aggregation_context,
+            history_context=history_context,
         )
 
 
@@ -299,6 +349,7 @@ def _build_aggregation_input(
     ctx: RunContext,
     aggregation_context_path: Path | None,
     valid_criterion_ids: tuple[str, ...] = (),
+    history_context_path: Path | None = None,
 ) -> C.WorkItemInput:
     from spec_eval.kernel.machine_contract import (
         build_aggregation_machine_contract,
@@ -312,6 +363,13 @@ def _build_aggregation_input(
         input_resources.append({
             "path": str(aggregation_context_path),
             "role": "semantic_input",
+            "citable": False,
+        })
+    if history_context_path is not None and history_context_path.is_file():
+        input_paths.append(str(history_context_path))
+        input_resources.append({
+            "path": str(history_context_path),
+            "role": "history_context",
             "citable": False,
         })
     phase_references: list[dict[str, str]] = []
@@ -344,6 +402,11 @@ def _build_aggregation_input(
         aggregation_context_path=(
             str(aggregation_context_path)
             if aggregation_context_path is not None else None
+        ),
+        history_context_path=(
+            str(history_context_path)
+            if history_context_path is not None
+            and history_context_path.is_file() else None
         ),
     )
     prompt_contract = observe_aggregation_prompt_contract(
