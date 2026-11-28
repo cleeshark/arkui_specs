@@ -37,7 +37,7 @@
 | OpenHarmony | `<OH_ROOT>/build.sh` | 定位包含 `.gn` 的源码根，设置 Python/Node/OHPM prebuilts，并调用 `build/hb/main.py build`，见 `<OH_ROOT>/build.sh:47-55`、`<OH_ROOT>/build.sh:100-123`、`<OH_ROOT>/build.sh:208-214`。 | 作为从产品构建命令进入 ace_engine part 构建图的根入口。 |
 | ace_engine | `BUILD.gn` | 提供全局 `ace_config`、`ace_test_config`、`ace_coverage_config`，见 `BUILD.gn:18-158`、`BUILD.gn:160-214`、`BUILD.gn:216-223`。 | 作为各 source_set 和测试目标共享的编译配置。 |
 | ace_engine | `build/BUILD.gn`、`build/ace_lib.gni` | 生成 `libace_static_*`、分离引擎库、`libace_compatible` 和可选 `libace`，见 `build/BUILD.gn:20-85`、`build/ace_lib.gni:20-102`、`build/ace_lib.gni:105-137`。 | 作为主库聚合规则。 |
-| ace_engine | `adapter/ohos/build/platform.gni`、`adapter/ohos/build/config.gni`、`adapter/ohos/build/BUILD.gn` | 声明 `ohos` 和条件性 `ohos_ng` 平台，选择 `libace_target`，并聚合 OHOS `ace_packages` 与 `libarkui_*` 组件库，见 `adapter/ohos/build/platform.gni:17-38`、`adapter/ohos/build/config.gni:25-34`、`adapter/ohos/build/BUILD.gn:18-187`。 | 作为 OpenHarmony 标准系统 adapter 构建边界。 |
+| ace_engine | `adapter/ohos/build/platform.gni`、`adapter/ohos/build/config.gni`、`adapter/ohos/build/BUILD.gn` | 声明 `ohos` 和条件性 `ohos_ng` 平台，选择 `libace_target`，并聚合 OHOS `ace_packages` 与 `libarkui_*` 组件库，见 `adapter/ohos/build/platform.gni:17-38`、`adapter/ohos/build/config.gni:25-34`、`adapter/ohos/build/BUILD.gn:18-165`。 | 作为 OpenHarmony 标准系统 adapter 构建边界。 |
 | ace_engine | `frameworks/base/BUILD.gn` | 以 `ace_base_source_set` 模板生成各平台基础库 source_set，见 `frameworks/base/BUILD.gn:17-45`、`frameworks/base/BUILD.gn:147-149`。 | 作为主库底层依赖。 |
 | ace_engine | `frameworks/core/BUILD.gn` | 分别提供旧框架 `ace_core_source_set` 和 NG `ace_core_ng_source_set` 模板，见 `frameworks/core/BUILD.gn:75-107`、`frameworks/core/BUILD.gn:752-1321`。 | 作为核心框架构建分支。 |
 | ace_engine | `frameworks/bridge/BUILD.gn` | 提供旧框架 bridge 与 NG bridge 模板，按平台实例化，见 `frameworks/bridge/BUILD.gn:18-58`、`frameworks/bridge/BUILD.gn:61-94`、`frameworks/bridge/BUILD.gn:96-116`。 | 作为前端桥接构建分支。 |
@@ -210,7 +210,7 @@ graph TB
 | 5 | ArkUI-X `platform.gni` | ArkUI-X `config.gni` | `android`/`ios` platform scope | Android/iOS 按 `target_os` 注入平台并设置 `cross_platform_support = true`，见 `<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/android/build/platform.gni:18-28`、`<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/ios/build/platform.gni:18-28`。 |
 | 6 | `build/BUILD.gn` | `libace_static` 模板 | `ace_platforms`、`item.config` | 遍历平台生成静态聚合 target，见 `build/BUILD.gn:20-37`。 |
 | 7 | `libace_static` | base/core/bridge target | `platform`、`config` | 按平台和模式选择 NG 或旧框架依赖，见 `build/ace_lib.gni:33-51`。 |
-| 8 | 平台 adapter BUILD.gn | 平台主产物 target | `libace_target`、package deps | OHOS 聚合 `ace_packages`，ArkUI-X Android 输出 `libarkui_android`，iOS 输出 `arkui_ios`/`libarkui_ios.framework`，见 `adapter/ohos/build/BUILD.gn:159-187`、`<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/android/build/BUILD.gn:25-55`、`<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/ios/build/BUILD.gn:26-97`。 |
+| 8 | 平台 adapter BUILD.gn | 平台主产物 target | `libace_target`、package deps | OHOS 聚合 `ace_packages`，ArkUI-X Android 输出 `libarkui_android`，iOS 输出 `arkui_ios`/`libarkui_ios.framework`，见 `adapter/ohos/build/BUILD.gn:137-165`、`<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/android/build/BUILD.gn:25-55`、`<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/ios/build/BUILD.gn:26-97`。 |
 
 ### 时序设计
 <!-- 展开 -->
@@ -398,7 +398,7 @@ ArkUI-X iOS 主产物先由 `ohos_shared_library("arkui_ios")` 依赖 `build:lib
 | 生成链输入输出分散 | 架构 | 中 | declarative JS、Arkoala IDL、static ABC 分布在多个 BUILD.gn；后续修改需同步维护 action inputs/outputs/deps。 | ArkUI SIG |
 | `bundle.json` 与 BUILD.gn 双入口 | 文档 | 中 | 新增包输出必须同时检查 bundle metadata 和 GN target；本 Feature 不新增入口。 | ArkUI SIG |
 | ArkUI-X Android/iOS adapter 不在 OpenHarmony 当前仓内 | 文档 | 中 | 本设计将 ArkUI-X adapter 作为参考证据记录；分析 ArkUI-X 构建时必须查看 `<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/{android,ios}/build`，不能仅依据 OpenHarmony 仓内 adapter 覆盖范围下结论。 | ArkUI SIG |
-| 跨平台组件库产物形态不同 | 兼容性 | 中 | OHOS 使用 `libarkui_*` 共享库，ArkUI-X Android 生成 `arkui_*` shared library，iOS 组合为 `libarkui_*.framework`；发布包核对需要按平台检查对应 adapter BUILD.gn，OHOS 见 `adapter/ohos/build/BUILD.gn:18-187`，Android 见 `<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/android/build/BUILD.gn:140-202`，iOS 见 `<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/ios/build/BUILD.gn:256-320`。 | ArkUI SIG |
+| 跨平台组件库产物形态不同 | 兼容性 | 中 | OHOS 使用 `libarkui_*` 共享库，ArkUI-X Android 生成 `arkui_*` shared library，iOS 组合为 `libarkui_*.framework`；发布包核对需要按平台检查对应 adapter BUILD.gn，OHOS 见 `adapter/ohos/build/BUILD.gn:18-165`，Android 见 `<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/android/build/BUILD.gn:140-202`，iOS 见 `<ARKUI_X_ROOT>/foundation/arkui/ace_engine/adapter/ios/build/BUILD.gn:256-320`。 | ArkUI SIG |
 
 ## 设计审批
 
