@@ -1,4 +1,4 @@
-"""Declarative contracts for evaluator protocol 0.2.0 judgment payloads.
+"""Declarative contracts for evaluator protocol 0.2.1 judgment payloads.
 
 This module is the single source of truth for what the executor model emits.
 The strict structured-output schema (:mod:`.schema_gen`), the machine contract
@@ -19,7 +19,7 @@ from __future__ import annotations
 # The evaluation protocol implemented by this kernel. Executor transport,
 # judgment payload shape and validation semantics change together at this
 # version; no historical compatibility is retained (design D1).
-EVALUATION_PROTOCOL_VERSION = "0.2.0"
+EVALUATION_PROTOCOL_VERSION = "0.2.1"
 # The installed evaluator skill is part of the immutable run identity.  D1
 # intentionally accepts one exact version instead of a compatibility range.
 EVALUATOR_VERSION = "skill:ohos-design-arkui-spec-evaluator@0.3.0"
@@ -27,6 +27,10 @@ EVALUATOR_VERSION = "skill:ohos-design-arkui-spec-evaluator@0.3.0"
 ENVELOPE_SCHEMA_VERSION = 3
 
 DEFECT_KEY_PATTERN = r"^[a-z0-9][a-z0-9._-]*$"
+
+# Stable semantic Finding identity produced by ``semantic_finding_id``; the
+# 0.2.1 history layer (design D5) addresses prior-run findings by this ID.
+SEM_FINDING_ID_PATTERN = r"^SEM-[0-9a-f]{24}$"
 
 LOCAL_OUTCOMES = (
     "SUPPORTED",
@@ -277,6 +281,7 @@ AGGREGATION_JUDGMENT_FIELDS = (
     "defect_ownership",
     "outcome_policy_bases",
     "criterion_results",
+    "history_dispositions",
     "notes",
 )
 CRITERION_JUDGMENT_FIELDS = (
@@ -321,6 +326,27 @@ POLICY_BASIS_FIELDS = (
     "conflict_scope",
     "reason",
 )
+
+# 0.2.1 history disposition (design D5 / 0.2.1 §4.3): the aggregation model
+# disposes every active historical Finding surfaced in history-context.json.
+# ``resolved`` is intentionally absent — the service infers it from the source
+# diff; the model may only acknowledge it implicitly via ``pending``.
+HISTORY_DISPOSITION_FIELDS = (
+    "finding_ref",
+    "disposition",
+    "basis",
+    "evidence_ids",
+)
+HISTORY_DISPOSITION_ACTIONS = (
+    "confirmed",
+    "refuted",
+    "superseded",
+    "out_of_scope",
+    "pending",
+)
+# Dispositions that move a Ledger row out of the active set; each requires an
+# evidence-backed ``basis`` (non-empty ``evidence_ids``), server-validated.
+HISTORY_DISPOSITION_EXIT_ACTIONS = ("refuted", "superseded", "out_of_scope")
 
 # Historical published-document field order preserved by the normalizer.
 PUBLISHED_CLAIM_FIELDS = (

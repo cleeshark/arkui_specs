@@ -73,6 +73,24 @@ For the six Criteria listed in `machine_contract.policy_basis_criterion_ids`, em
 `evidence_status`, and `conflict_scope`; the service derives each conclusion from the fixed
 precedence table. Do not substitute another group of six Criteria.
 
+## History disposition
+
+When `machine_contract.history_context_path` is set, `history-context.json` lists the prior-run
+automated Finding Ledger active findings. Emit exactly one `history_dispositions` row per listed
+`finding_ref`:
+
+- `confirmed` — this run also produced a Finding for the same defect.
+- `refuted` / `superseded` / `out_of_scope` — require a `basis` plus non-empty `evidence_ids`
+  drawn from the current Criterion Evidence allowlist.
+- `pending` — explicitly defer disposal.
+
+History context is reference input, never Evidence, and never a human baseline; it contains no
+confirmed Review data. A historical finding may already be fixed in the current revision: judge
+only from current evidence and never fabricate a finding to match history. If the issue appears
+fixed, dispose it as `pending` — the service resolves it authoritatively. `resolved` is
+service-owned and never model output. When no history context is injected, emit an empty
+`history_dispositions` list.
+
 ## Output ownership
 
 The worker owns only semantic judgments:

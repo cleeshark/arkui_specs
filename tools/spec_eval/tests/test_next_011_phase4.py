@@ -25,7 +25,7 @@ from pathlib import Path
 from spec_eval.service.domain import states as S
 from spec_eval.service.domain.models import Attempt, CreateJobCommand, Job, make_job_id, default_progress
 from spec_eval.service.executors import contract as C
-from spec_eval.service.pipeline import aggregation_stage, archive_stage, report_stage, site_history_stage
+from spec_eval.service.pipeline import aggregation_stage, archive_stage, projector, report_stage, site_history_stage
 from spec_eval.service.pipeline.context import RunContext
 from spec_eval.service.pipeline.semantic_stage import run_job_pipeline
 from spec_eval.service.settings import ServiceSettings
@@ -35,8 +35,10 @@ from spec_eval.service.store.repositories import (
     DependencySnapshotRepository,
     EvaluationReportRepository,
     EventRepository,
+    FindingLedgerRepository,
     FunctionReportHeadRepository,
     JobRepository,
+    ProjectionRepository,
     RefreshTargetRepository,
     ReportDeltaRepository,
 )
@@ -544,6 +546,76 @@ class AggregationStageTest(_DriverTestBase):
             [False, True, True],
         )
 
+    def test_aggregation_input_includes_history_context_file(self) -> None:
+        history_path = self.ctx.run_dir / "history-context.json"
+        history_path.write_text(
+            json.dumps({"active_findings": [], "pending_questions": []}),
+            encoding="utf-8",
+        )
+        work = aggregation_stage._build_aggregation_input(
+            self.ctx,
+            None,
+            (),
+            history_context_path=history_path,
+        )
+        self.assertIn(str(history_path), work.input_paths)
+        resources = work.work_item["input_resources"]
+        history_rows = [
+            resource for resource in resources
+            if resource["role"] == "history_context"
+        ]
+        self.assertEqual(len(history_rows), 1)
+        self.assertFalse(history_rows[0]["citable"])
+        machine_contract = work.prompt_extras["machine_contract"]
+        self.assertEqual(
+            machine_contract["history_context_path"], str(history_path)
+        )
+
+    def test_run_aggregation_injects_ledger_history_and_sidecar(self) -> None:
+        self.jobs.transition_status(self.job.job_id, S.RUNNING, stage=S.STAGE_PREPARING, event_type="x")
+        self.jobs.transition_status(self.job.job_id, S.RUNNING, stage=S.STAGE_EVIDENCE, event_type="x")
+        self.jobs.transition_status(self.job.job_id, S.RUNNING, stage=S.STAGE_OBSERVATION, event_type="x")
+        ledger = FindingLedgerRepository(self.store)
+        prior_id = "SEM-" + "a" * 24
+        ledger.upsert_finding(
+            finding_id=prior_id, func_id=self.ctx.func_id,
+            criterion_id="C1", severity="Major", message="prior finding",
+            run_id="run-0", executor="codex",
+        )
+        executor = _FakeExecutor()
+        outcome, _ = aggregation_stage.run_aggregation(
+            self.ctx, executor, jobs=self.jobs, attempts=self.attempts,
+            events=self.events, ledger=ledger, runner=_FakeScriptRunner([]),
+        )
+        self.assertEqual(outcome, C.STATUS_COMPLETED)
+        history_path = self.ctx.run_dir / "history-context.json"
+        self.assertTrue(history_path.is_file())
+        history = json.loads(history_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            [row["finding_id"] for row in history["active_findings"]], [prior_id]
+        )
+        final_work = next(
+            work for work in executor.works
+            if work.work_item_id == "aggregation:final"
+        )
+        self.assertIn(str(history_path), final_work.input_paths)
+        sidecar = self.ctx.run_dir / "history-dispositions.json"
+        self.assertTrue(sidecar.is_file())
+        self.assertEqual(json.loads(sidecar.read_text(encoding="utf-8")), [])
+        event_types = [e.event_type for e in self.events.list_for_job(self.job.job_id)]
+        self.assertIn("aggregation_history_context_injected", event_types)
+
+    def test_run_aggregation_without_ledger_skips_history_injection(self) -> None:
+        self.jobs.transition_status(self.job.job_id, S.RUNNING, stage=S.STAGE_PREPARING, event_type="x")
+        self.jobs.transition_status(self.job.job_id, S.RUNNING, stage=S.STAGE_EVIDENCE, event_type="x")
+        self.jobs.transition_status(self.job.job_id, S.RUNNING, stage=S.STAGE_OBSERVATION, event_type="x")
+        outcome, _ = aggregation_stage.run_aggregation(
+            self.ctx, _FakeExecutor(), jobs=self.jobs, attempts=self.attempts,
+            events=self.events, runner=_FakeScriptRunner([]),
+        )
+        self.assertEqual(outcome, C.STATUS_COMPLETED)
+        self.assertFalse((self.ctx.run_dir / "history-context.json").is_file())
+
     def test_observation_preflight_rejects_before_executor(self) -> None:
         self.jobs.transition_status(self.job.job_id, S.RUNNING, stage=S.STAGE_PREPARING, event_type="x")
         self.jobs.transition_status(self.job.job_id, S.RUNNING, stage=S.STAGE_EVIDENCE, event_type="x")
@@ -690,6 +762,118 @@ class AggregationStageTest(_DriverTestBase):
         )
         self.assertEqual(outcome, C.STATUS_FAILED)
         self.assertEqual(self.jobs.get_job(self.job.job_id).status, S.FAILED)
+
+
+class FindingLedgerProjectionTest(_DriverTestBase):
+    """0.2.1 S4 end-to-end: projector merges dispositions and regenerates context."""
+
+    PRIOR_ID = "SEM-" + "a" * 24
+    NEW_ID = "SEM-" + "b" * 24
+
+    def _seed_archive(self, *, run_id: str) -> tuple[Path, Path]:
+        aggregate_dir = self.ctx.job_root / "aggregate"
+        archive_dir = self.ctx.job_root / "archive"
+        aggregate_dir.mkdir(parents=True, exist_ok=True)
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        semantic = {
+            "criterion_results": [{
+                "criterion_id": "C1",
+                "findings": [{
+                    "finding_id": self.NEW_ID,
+                    "severity": "Major",
+                    "message": "new finding",
+                }],
+            }],
+        }
+        (archive_dir / f"semantic-result-{run_id}.json").write_text(
+            json.dumps(semantic), encoding="utf-8"
+        )
+        return aggregate_dir, archive_dir
+
+    def _enqueue(self, aggregate_dir: Path, archive_dir: Path, run_id: str) -> None:
+        ProjectionRepository(self.store).enqueue(
+            job_id=self.job.job_id,
+            report_id=f"report-{self.job.job_id}",
+            archive_dir=str(archive_dir),
+            aggregate_dir=str(aggregate_dir),
+            selected_run_id=run_id,
+        )
+
+    def _seed_prior_finding(self) -> FindingLedgerRepository:
+        ledger = FindingLedgerRepository(self.store)
+        ledger.upsert_finding(
+            finding_id=self.PRIOR_ID, func_id=self.ctx.func_id,
+            criterion_id="C1", severity="Major", message="prior finding",
+            run_id="run-0", executor="codex",
+        )
+        return ledger
+
+    def test_projection_applies_dispositions_and_regenerates_history(self) -> None:
+        run_id = "run-1"
+        aggregate_dir, archive_dir = self._seed_archive(run_id=run_id)
+        self._seed_prior_finding()
+        (archive_dir / "history-dispositions.json").write_text(
+            json.dumps([{
+                "finding_ref": self.PRIOR_ID,
+                "disposition": "refuted",
+                "basis": "contradicted by current evidence",
+                "evidence_ids": ["EV-1"],
+            }]),
+            encoding="utf-8",
+        )
+        self._enqueue(aggregate_dir, archive_dir, run_id)
+
+        self.assertTrue(projector.run_projection(
+            self.settings, job=self.job, events=self.events,
+        ))
+
+        ledger = FindingLedgerRepository(self.store)
+        rows = {
+            row["finding_id"]: row for row in ledger.get_all(self.ctx.func_id)
+        }
+        self.assertEqual(rows[self.PRIOR_ID]["status"], "refuted")
+        self.assertEqual(rows[self.NEW_ID]["status"], "active")
+        history = json.loads(
+            (aggregate_dir / "history-context.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            [row["finding_id"] for row in history["active_findings"]],
+            [self.NEW_ID],
+        )
+        events = [
+            event.payload for event in self.events.list_for_job(self.job.job_id)
+            if event.event_type == "finding_ledger_updated"
+        ]
+        self.assertEqual(events[-1]["dispositions_applied"], {"accepted": 1, "rejected": 0})
+
+    def test_projection_rejects_unevidenced_refutation(self) -> None:
+        run_id = "run-1"
+        aggregate_dir, archive_dir = self._seed_archive(run_id=run_id)
+        self._seed_prior_finding()
+        (archive_dir / "history-dispositions.json").write_text(
+            json.dumps([{
+                "finding_ref": self.PRIOR_ID,
+                "disposition": "refuted",
+                "basis": "no evidence cited",
+                "evidence_ids": [],
+            }]),
+            encoding="utf-8",
+        )
+        self._enqueue(aggregate_dir, archive_dir, run_id)
+
+        self.assertTrue(projector.run_projection(
+            self.settings, job=self.job, events=self.events,
+        ))
+
+        ledger = FindingLedgerRepository(self.store)
+        rows = {
+            row["finding_id"]: row for row in ledger.get_all(self.ctx.func_id)
+        }
+        # The deterministic guard rejects the unevidenced refuted status; the
+        # finding is not re-discovered this run, so the server-authoritative
+        # lifecycle resolves it instead of honoring the invalid disposition.
+        self.assertEqual(rows[self.PRIOR_ID]["status"], "resolved")
+        self.assertEqual(rows[self.NEW_ID]["status"], "active")
 
 
 class DriverCompletionTest(_DriverTestBase):

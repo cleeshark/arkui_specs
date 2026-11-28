@@ -240,14 +240,14 @@ class ServiceSettings:
     schemas_root: Path
     # service API version recorded on jobs (design v3 R5: independent from the
     # evaluator contract version and the executor envelope schema version)
-    protocol_version: str = "0.2.0"
+    protocol_version: str = "0.2.1"
     service_version: str = "0.1.0"
     default_executor_config: dict[str, Any] = field(default_factory=_default_executor_config)
 
     def __post_init__(self) -> None:
-        if self.protocol_version != "0.2.0":
+        if self.protocol_version != "0.2.1":
             raise ValueError(
-                "unsupported protocol_version: expected '0.2.0', "
+                "unsupported protocol_version: expected '0.2.1', "
                 f"got {self.protocol_version!r}"
             )
 

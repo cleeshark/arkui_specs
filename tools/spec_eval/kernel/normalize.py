@@ -25,7 +25,7 @@ from .aggregation_context import criteria_by_id, criterion_evidence_catalog, tab
 from .errors import FATAL_INPUT, MODEL_CORRECTION, TypedError
 from .evidence_paths import EvidencePathError, FrozenEvidencePathResolver
 
-SEM_FINDING_ID_RE = re.compile(r"^SEM-[0-9a-f]{24}$")
+SEM_FINDING_ID_RE = re.compile(K.SEM_FINDING_ID_PATTERN)
 
 DEFECT_KEY = re.compile(K.DEFECT_KEY_PATTERN)
 SEMANTIC_FINDING_IDENTITY_VERSION = 1
@@ -1613,6 +1613,16 @@ def normalize_aggregation(
                 f"{raw_pdk!r} -> {norm_pdk!r}"
             )
 
+    # 0.2.1 history disposition (design D5): transport-only passthrough. The
+    # rows ride the validated aggregation document for the service-side
+    # validator, the publish sidecar and the projector's ledger merge; the
+    # frozen semantic-result shape (assemble_semantic_result) never copies it.
+    history_dispositions = [
+        copy.deepcopy(row)
+        for row in (judgment.get("history_dispositions") or [])
+        if isinstance(row, dict)
+    ]
+
     raw_notes = judgment.get("notes")
     notes = [
         copy.deepcopy(note)
@@ -1666,6 +1676,7 @@ def normalize_aggregation(
         "defect_ownership": defect_ownership,
         "outcome_policy_bases": outcome_policy_bases,
         "criterion_results": criterion_results,
+        "history_dispositions": history_dispositions,
         "notes": notes,
     })
     if fatal:

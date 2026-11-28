@@ -372,6 +372,7 @@ def build_aggregation_machine_contract(
     *,
     valid_criterion_ids: Iterable[str],
     aggregation_context_path: str | None = None,
+    history_context_path: str | None = None,
 ) -> dict[str, Any]:
     """Contract for the aggregation work item."""
     return {
@@ -384,6 +385,24 @@ def build_aggregation_machine_contract(
         "defect_ownership_fields": list(K.DEFECT_OWNERSHIP_FIELDS),
         "contradiction_basis_fields": list(K.CONTRADICTION_BASIS_FIELDS),
         "policy_basis_fields": list(K.POLICY_BASIS_FIELDS),
+        "history_disposition_fields": list(K.HISTORY_DISPOSITION_FIELDS),
+        "history_disposition_actions": list(K.HISTORY_DISPOSITION_ACTIONS),
+        "history_context_path": history_context_path,
+        "history_disposition_rule": (
+            "history-context.json lists the prior-run automated Finding Ledger "
+            "active findings. Output one history_dispositions row per active "
+            "finding_ref, choosing confirmed (re-found in this run), refuted, "
+            "superseded, out_of_scope or pending. refuted/superseded/"
+            "out_of_scope require non-empty evidence_ids drawn from the "
+            "current Criterion evidence catalog. History is reference input, "
+            "never Evidence and never a human baseline; it contains no "
+            "confirmed human Review data. A historical finding may already be "
+            "fixed in the current revision: judge only from current evidence "
+            "and never fabricate a finding to match history; if the issue "
+            "appears fixed, dispose it as pending — the service resolves it "
+            "authoritatively. resolved is service-owned and never model "
+            "output."
+        ),
         "policy_basis_criterion_ids": list(K.POLICY_BASIS_CRITERION_IDS),
         "policy_basis_order_rule": (
             "outcome_policy_bases must contain exactly the listed six "
@@ -408,6 +427,7 @@ def build_aggregation_machine_contract(
         "aggregation_context_path": aggregation_context_path,
         "input_authority": {
             "semantic_context": "aggregation-context.json",
+            "history_context": "history-context.json",
             "criterion_mapping_fields": [
                 "criteria[].observation_refs",
                 "criteria[].claim_refs",

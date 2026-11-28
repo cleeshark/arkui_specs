@@ -149,6 +149,7 @@ def build_executor_prompt(
             "This is Aggregation and not a second source-verification pass.",
             "NEVER read SKILL.md, search a skill directory, or load references from their source paths; the two Aggregation references are already embedded above.",
             "Treat aggregation-context.json as the authoritative semantic handoff from validated Observations.",
+            "Treat history-context.json as prior-run automated Finding Ledger context: dispose every listed active finding via history_dispositions (confirmed/refuted/superseded/out_of_scope/pending); refuted, superseded and out_of_scope must cite current-run evidence_ids. History is reference input, never Evidence, and never contains human Review data.",
             "The global evidence_catalog is lookup-only. For each Criterion, criteria[].evidence_ids is the exhaustive Evidence allowlist; never cite an EV- ID merely because it exists globally.",
             "Do not declare Evidence, invent EV- IDs or defect keys, or change inherited Observation outcomes.",
             "Reopen frozen source only for one named ambiguity, conflict, or Evidence gap, starting from that Criterion's allowed Evidence paths; keep the recheck bounded.",
