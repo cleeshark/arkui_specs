@@ -103,7 +103,7 @@ functions:
     id: '02'
     title: 内存优化
   path: 01-architecture/02-architecture-optimization/02-memory-compact/
-  design: null
+  design: 01-architecture/02-architecture-optimization/02-memory-compact/design.md
   status: active
 - id: 02-01-01
   l1:
