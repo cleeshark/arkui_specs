@@ -250,7 +250,6 @@ Historical documents are not perfectly uniform. When maintaining registry entrie
 - Registry paths must match the real file system paths, especially after historical directory renames.
 - YAML may parse unquoted numeric-looking values as numbers. For new two-digit node ids, prefer quotes, for example `'08'`.
 - Preserve existing user changes in unrelated files. This repository can have generated and manual edits in the same working tree.
-- spec-evaluator's HYGIENE-PLACEHOLDER regex (`TODO|TBD|待定|待补充`, IGNORECASE, no `\b`) matches substrings inside function names and identifiers — e.g. `GetBdImage` contains `tBd` which matches `TBD`. This is a known false positive that CI will still report. Run `python3 tools/preflight_spec.py <spec.md> <design.md>` before push to catch substring matches and bare file references early.
 
 ## Minimum Done Criteria
 
@@ -260,7 +259,6 @@ After an add, update, or delete task, make sure all of this is true:
 python3 tools/generate_index.py --check passes
 python3 tools/generate_site.py passes
 python3 tools/validate_specs.py --quiet reports no new errors on the specs you touched
-python3 tools/preflight_spec.py <touched-spec.md> <touched-design.md> reports clean
 Every design.md on disk is registered in functions.yaml
 Every Feat-*.md on disk is registered in features.yaml
 Every registered design/spec path exists on disk
