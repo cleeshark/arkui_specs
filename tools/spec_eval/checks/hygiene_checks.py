@@ -13,7 +13,7 @@ from spec_eval.models.function import FunctionContext
 
 
 class HygieneChecker:
-    PLACEHOLDER_RE = re.compile(r"TODO|TBD|待定|待补充", re.IGNORECASE)
+    PLACEHOLDER_RE = re.compile(r"\bTODO\b|\bTBD\b|待定|待补充", re.IGNORECASE)
     ABSOLUTE_PATH_RE = re.compile(r"(?:/home/[^\s`|，。、)]+|[A-Za-z]:\\\\Users\\\\[^\s`|，。、)]+|file://[^\s)]+)")
     ASCII_DIAGRAM_RE = re.compile(r"[+┌┐└┘├┤┬┴┼][-─]{2,}[+┌┐└┘├┤┬┴┼]")
 
