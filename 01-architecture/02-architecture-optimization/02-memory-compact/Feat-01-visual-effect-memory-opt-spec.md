@@ -109,7 +109,7 @@
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-6.1 | WHEN 调用 `GetOrCreateBdImage()` THEN 若 `propBdImage_` 为空则 `std::make_unique<BorderImageProperty>()` 分配并返回引用，证据为 `frameworks/core/components_ng/render/render_context.cpp:396` | 正常 |
-| AC-6.2 | WHEN 调用 `BdImage 只读访问器（const）` THEN 返回 const 引用不触发分配，未设置时返回 nullptr，证据为 `frameworks/core/components_ng/render/render_context.cpp:404` | 正常 |
+| AC-6.2 | WHEN 调用 `GetBdImage() const` THEN 返回 const 引用不触发分配，未设置时返回 nullptr，证据为 `frameworks/core/components_ng/render/render_context.cpp:404` | 正常 |
 | AC-6.3 | WHEN 检查材质状态标志 THEN `materialSuppressed_`/`materialLimiterUpdating_`/`materialScopeExempt_` 均为普通 `bool` 成员，未用位域（`:1`）或联合体压缩，本特性优化范围不含标志位压缩，证据为 `frameworks/core/components_ng/render/render_context.h:1053-1055` | 边界 |
 | AC-6.4 | WHEN 对已设置渐变的组调用 `colors_.clear()`（清空 stop）THEN 仅清空 vector 内容，组结构体 `propGradient_` 仍常驻；WHEN 调用 `ResetGradient()` THEN `propGradient_.reset()` 释放组结构体内存（含 vector），证据为 `frameworks/core/components_ng/property/property.h:99-102`、`interfaces/inner_api/ace_kit/include/ui/properties/gradient_property.h:521` | 边界 |
 
@@ -168,7 +168,7 @@
 | R-22 | 行为 | 材质色写入 | `UpdateMaterialBackgroundColor` 复用 `propBackgroundColor_` 主存储，不创建独立材质槽 | 见 `frameworks/core/components_ng/render/render_context.h:737-769` | AC-5.4 |
 | R-23 | 行为 | 双访问器范式 | GetOrCreate 写触发分配，Get 只读不触发分配 | 见 `frameworks/core/components_ng/render/render_context.cpp:396`、`frameworks/core/components_ng/render/render_context.cpp:404` | AC-6.1, AC-6.2 |
 | R-24 | 行为 | 调用 GetOrCreateBdImage | 若 propBdImage_ 为空则 make_unique 分配 | 见 `frameworks/core/components_ng/render/render_context.cpp:396` | AC-6.1 |
-| R-25 | 行为 | 调用 BdImage 只读访问器（const） | 返回 const 引用不触发分配，未设置返回 nullptr | 见 `frameworks/core/components_ng/render/render_context.cpp:404` | AC-6.2 |
+| R-25 | 行为 | 调用 GetBdImage const | 返回 const 引用不触发分配，未设置返回 nullptr | 见 `frameworks/core/components_ng/render/render_context.cpp:404` | AC-6.2 |
 | R-26 | 边界 | 检查状态标志存储 | materialSuppressed_ 等为普通 bool，未位域压缩 | 本特性优化范围不含标志位压缩，见 `frameworks/core/components_ng/render/render_context.h:1053-1055` | AC-6.3, AC-6.4 |
 | R-27 | 边界 | 限定优化范围 | 本特性优化范围为属性值组与 RS 对象懒分配，标志位压缩为后续候选 | 见 `frameworks/core/components_ng/render/render_context.h:1053-1055` | AC-6.3 |
 | R-28 | 边界 | 对已设置渐变组调用 colors_.clear() | 仅清空 vector 内容，组结构体 propGradient_ 仍常驻 | vector 见 `interfaces/inner_api/ace_kit/include/ui/properties/gradient_property.h:521` | AC-6.4 |
@@ -195,7 +195,7 @@
 | VM-15 | AC-5.3 | 源码审查 | restore 须同时恢复两处 |
 | VM-16 | AC-5.4 | 源码审查 | MaterialBackgroundColor 复用主存储 |
 | VM-17 | AC-6.1 | 源码审查 | GetOrCreateBdImage 触发分配 |
-| VM-18 | AC-6.2 | 源码审查 | BdImage 只读访问器 不触发分配 |
+| VM-18 | AC-6.2 | 源码审查 | GetBdImage 不触发分配 |
 | VM-19 | AC-6.3 | 源码审查 | bool 标志未位域压缩 |
 | VM-20 | AC-6.4 | 源码审查 | Gradient clear vs reset 区别 |
 
@@ -347,7 +347,7 @@ Feature: 视效属性组懒分配
     Examples:
       | 方法 | 结果 |
       | GetOrCreateBdImage() | propBdImage_ 被分配 |
-      | BdImage 只读访问器（const） | propBdImage_ 仍为 nullptr |
+      | GetBdImage() const | propBdImage_ 仍为 nullptr |
 ```
 
 ## Spec 自审清单
