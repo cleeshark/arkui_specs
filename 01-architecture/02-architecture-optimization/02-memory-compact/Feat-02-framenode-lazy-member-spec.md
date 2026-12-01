@@ -96,7 +96,7 @@
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-5.1 | WHEN 调用 `GetDragPreviewOptionIfExist() const` THEN 返回裸指针或 nullptr，不触发 dragDropRelatedConfigurations_ 分配，证据为 `frameworks/core/components_ng/base/frame_node.cpp:2245` | 正常 |
-| AC-5.2 | WHEN 检查 RenderContext 的 BdImage 访问器 THEN `GetOrCreateBdImage()`（写，触发分配）与 `GetBdImage() const`（只读，不触发）成对存在，证据为 `frameworks/core/components_ng/render/render_context.cpp:396`、`frameworks/core/components_ng/render/render_context.cpp:404` | 正常 |
+| AC-5.2 | WHEN 检查 RenderContext 的 BdImage 访问器 THEN `GetOrCreateBdImage()`（写，触发分配）与 `BdImage 只读访问器（const）`（只读，不触发）成对存在，证据为 `frameworks/core/components_ng/render/render_context.cpp:396`、`frameworks/core/components_ng/render/render_context.cpp:404` | 正常 |
 | AC-5.3 | WHEN 只读查询路径（Inspector/dump/clone）访问懒成员 THEN 必须调用 Get/IfExist 系列，不得调用 GetOrCreate，证据为 `frameworks/core/components_ng/base/frame_node.cpp:2245` | 正常 |
 
 ### US-6: 回收机制与边界
@@ -167,7 +167,7 @@
 | R-20 | 行为 | 调用 GetOrCreateDragDropRelatedConfigurations | 若为空则 MakeRefPtr 分配 | 见 `frameworks/core/components_ng/base/frame_node.cpp:5272` | AC-4.4 |
 | R-21 | 行为 | 双访问器范式 | GetOrCreate 写触发分配，Get/IfExist 只读不触发 | 见 `frameworks/core/components_ng/base/frame_node.cpp:2245` | AC-5.1, AC-5.2, AC-5.3 |
 | R-22 | 行为 | 调用 GetDragPreviewOptionIfExist const | 返回裸指针或 nullptr，不触发分配 | 见 `frameworks/core/components_ng/base/frame_node.cpp:2245` | AC-5.1 |
-| R-23 | 行为 | RenderContext BdImage 双访问器 | GetOrCreateBdImage 触发分配，GetBdImage const 不触发 | 见 `frameworks/core/components_ng/render/render_context.cpp:396`、`frameworks/core/components_ng/render/render_context.cpp:404` | AC-5.2 |
+| R-23 | 行为 | RenderContext BdImage 双访问器 | GetOrCreateBdImage 触发分配，BdImage 只读访问器（const） 不触发 | 见 `frameworks/core/components_ng/render/render_context.cpp:396`、`frameworks/core/components_ng/render/render_context.cpp:404` | AC-5.2 |
 | R-24 | 行为 | 只读查询路径约束 | Inspector/dump/clone 必须用 Get/IfExist，不得用 GetOrCreate | 见 `frameworks/core/components_ng/base/frame_node.cpp:2245` | AC-5.3 |
 | R-25 | 行为 | 回收机制 | OnDelete/析构/ResetLastFrameNodeRect 等路径释放低频成员 | 见 `frameworks/core/components_ng/base/frame_node.cpp:776` | AC-6.1, AC-6.2, AC-6.3, AC-6.4 |
 | R-26 | 恢复 | OnDelete 调用 | frameProxy_.reset() + nodeAnimatablePropertyMap_.clear() | 见 `frameworks/core/components_ng/base/frame_node.cpp:776` | AC-6.1 |
