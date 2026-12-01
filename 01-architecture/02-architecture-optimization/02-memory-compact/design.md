@@ -93,7 +93,7 @@
 | ADR-11 | frameProxy_ 分配时机 | 构造期立即分配，OnDelete 主动 reset | 构造期懒分配；不 reset | FrameProxy 持子节点索引快照，构造期即需要；复用前必须清空避免悬挂 | Feat-02 AC-6.2 |
 | ADR-12 | EventHub 槽位延迟分配架构 | 三级：EventHub 本体（L0）→ 8 回调集/三大子 Hub（L1）→ actuator（L2） | 两级；单级整体分配 | 三级延迟使无事件节点零 EventHub，无回调集节点零槽位 | Feat-03 AC-1.2 |
 | ADR-13 | InputEventHub actuator 分配时机 | 两段式：Set* 暂存到 userFunc_，命中测试时 CreateXxxActuator 物化 | Set* 时立即创建；命中测试时统一创建 | 注册与物化分离，注册后未经历命中测试不创建 actuator；暂存允许命中测试时按需创建 | Feat-03 AC-5.2 |
-| ADR-14 | FocusHub 归属 | 挂 FrameNode（frame_node.h:1968）而非 EventHub，EventHub.GetOrCreateFocusHub 仅转发 | 挂 EventHub；挂 GestureEventHub | 焦点逻辑与事件逻辑解耦，FocusHub 可独立于 EventHub 创建 | Feat-03 AC-2.2 |
+| ADR-14 | FocusHub 归属 | 挂 FrameNode（frameworks/core/components_ng/base/frame_node.h:1968）而非 EventHub，EventHub.GetOrCreateFocusHub 仅转发 | 挂 EventHub；挂 GestureEventHub | 焦点逻辑与事件逻辑解耦，FocusHub 可独立于 EventHub 创建 | Feat-03 AC-2.2 |
 | ADR-15 | FocusCallbackEvents 延迟粒度 | 宏驱动聚合，13 回调共享一对象，全有或全无 | 逐回调延迟；逐字段 optional | 宏减少重复代码，聚合对象减少指针数量；代价是注册任一回调分配全部 13 字段 | Feat-03 AC-6.2 |
 | ADR-16 | Fire* 派发方法分配语义 | null 守卫静默跳过，不触发分配 | 派发时按需创建；派发时报错 | 派发路径零分配，只有 Set*/GetOrCreate*/命中测试触发分配 | Feat-03 AC-6.3 |
 
@@ -231,37 +231,37 @@ graph TB
 
 4. **RS Modifier 第二层懒分配**（`frameworks/core/components_ng/render/adapter/rosen_render_context.h:1033`）：`graphics_` unique_ptr 包 8 个 shared_ptr Modifier，各功能 Modifier 独立 shared_ptr 懒分配。
 
-材质双存储协同：MaterialPreParams 组（`render_context.h:731`）存原属性快照，uiMaterial_（`render_context.h:1043`）存材质本体，suppress 时 savedMaterialForSuppress_（`render_context.h:1052`）持有快照，restore 须同时恢复两处。
+材质双存储协同：MaterialPreParams 组（`frameworks/core/components_ng/render/render_context.h:731`）存原属性快照，uiMaterial_（`frameworks/core/components_ng/render/render_context.h:1043`）存材质本体，suppress 时 savedMaterialForSuppress_（`frameworks/core/components_ng/render/render_context.h:1052`）持有快照，restore 须同时恢复两处。
 
 ### FrameNode 低频成员懒分配
 
 FrameNode 低频成员通过五类载体实现懒分配：
 
-1. **Side-data struct 提取**（`frameworks/core/components_ng/base/frame_node_extension.h:37`）：customPropertyMap/destroyCallbacks/nodeName 等聚合到 FrameNodeExtension，`extensionData_` unique_ptr 懒分配（`frame_node.h:1978`）。
+1. **Side-data struct 提取**（`frameworks/core/components_ng/base/frame_node_extension.h:37`）：customPropertyMap/destroyCallbacks/nodeName 等聚合到 FrameNodeExtension，`extensionData_` unique_ptr 懒分配（`frameworks/core/components_ng/base/frame_node.h:1978`）。
 
 2. **std::function 包 unique_ptr**（`frameworks/core/components_ng/base/frame_node.h:1958`）：ndkColorModeUpdateCallback_/ndkFontUpdateCallback_/measureCallback_ 从裸 function 改为 unique_ptr<function>，未注册时仅 8 字节。
 
 3. **几何快照懒分配与回收**（`frameworks/core/components_ng/base/frame_node.h:1974-1977`）：lastFrameRect_/lastParentOffsetToWindow_ 为 unique_ptr，lastHostParentOffsetToWindow_ 为 shared_ptr，InitLastArea 触发分配，ResetLastFrameNodeRect 释放。
 
-4. **RefPtr 槽位懒分配**（`frameworks/core/components_ng/base/frame_node.h:1966-1968`）：eventHub_/focusHub_/accessibilityProperty_/extensionHandler_/dragDropRelatedConfigurations_ 等构造期 null，GetOrCreate 时创建。accessibilityProperty_ 用 isAccessibilityPropertyInitialized_ 布尔守卫（`frame_node.h:1950`）。
+4. **RefPtr 槽位懒分配**（`frameworks/core/components_ng/base/frame_node.h:1966-1968`）：eventHub_/focusHub_/accessibilityProperty_/extensionHandler_/dragDropRelatedConfigurations_ 等构造期 null，GetOrCreate 时创建。accessibilityProperty_ 用 isAccessibilityPropertyInitialized_ 布尔守卫（`frameworks/core/components_ng/base/frame_node.h:1950`）。
 
 5. **回收机制**（`frameworks/core/components_ng/base/frame_node.cpp:776`）：OnDelete 释放 frameProxy_ 与 nodeAnimatablePropertyMap_，析构释放 extensionData_ 与各槽位。
 
-双访问器范式（`frame_node.cpp:2245`）：GetDragPreviewOptionIfExist 只读不触发分配，GetOrCreateDragDropRelatedConfigurations 写触发分配。
+双访问器范式（`frameworks/core/components_ng/base/frame_node.cpp:2245`）：GetDragPreviewOptionIfExist 只读不触发分配，GetOrCreateDragDropRelatedConfigurations 写触发分配。
 
 ### EventHub 槽位延迟分配
 
 EventHub 三级延迟分配：
 
-1. **Level 0：EventHub 本体**（`frameworks/core/components_ng/event/event_hub.cpp:26`）：EventHub() = default 零初始化，FrameNode 构造期 eventHub_ 为 null，首次事件注册触发 CreateEventHubInner（`frame_node.cpp:826`）。
+1. **Level 0：EventHub 本体**（`frameworks/core/components_ng/event/event_hub.cpp:26`）：EventHub() = default 零初始化，FrameNode 构造期 eventHub_ 为 null，首次事件注册触发 CreateEventHubInner（`frameworks/core/components_ng/base/frame_node.cpp:826`）。
 
-2. **Level 1：8 回调集 + 三大子 Hub**（`frameworks/core/components_ng/event/event_hub.cpp:30-82`）：Appear/Area/Size/AttachDetach/EnabledNdk/KeyboardShortcut/DragDrop/VisibleArea 各自 RefPtr GetOrCreate。GestureEventHub/InputEventHub 由 EventHub 延迟（`event_hub.cpp:808`），FocusHub 由 FrameNode 直接延迟（`frame_node.h:1968`）。
+2. **Level 1：8 回调集 + 三大子 Hub**（`frameworks/core/components_ng/event/event_hub.cpp:30-82`）：Appear/Area/Size/AttachDetach/EnabledNdk/KeyboardShortcut/DragDrop/VisibleArea 各自 RefPtr GetOrCreate。GestureEventHub/InputEventHub 由 EventHub 延迟（`frameworks/core/components_ng/event/event_hub.cpp:808`），FocusHub 由 FrameNode 直接延迟（`frameworks/core/components_ng/base/frame_node.h:1968`）。
 
-3. **Level 2：actuator 槽位**：GestureEventHub 7 actuator（touch/click/parallelClick/longPress/pan/drag/scrollable）在 Set* 时立即创建。InputEventHub 7 actuator（mouse/hover/hoverMove/hoverEffect/axis/coastingAxis/accessibilityHover）两段式：Set* 暂存到 userFunc_，命中测试时 CreateXxxActuator 物化（`input_event_hub.cpp:175`）。
+3. **Level 2：actuator 槽位**：GestureEventHub 7 actuator（touch/click/parallelClick/longPress/pan/drag/scrollable）在 Set* 时立即创建。InputEventHub 7 actuator（mouse/hover/hoverMove/hoverEffect/axis/coastingAxis/accessibilityHover）两段式：Set* 暂存到 userFunc_，命中测试时 CreateXxxActuator 物化（`frameworks/core/components_ng/event/input_event_hub.cpp:175`）。
 
 FocusCallbackEvents 聚合槽位（`frameworks/core/components_ng/event/focus_event_handler.h:27`）：ACE_DEFINE_FOCUS_EVENT 宏为 13 个焦点回调生成 Set/Clear/Get，Set 时 MakeRefPtr 分配整个 FocusCallbackEvents 对象。
 
-Fire* 派发不触发分配（`event_hub.cpp:676`）：所有 Fire* 方法以 null 守卫静默跳过，只有 Set*/GetOrCreate*/命中测试触发分配。
+Fire* 派发不触发分配（`frameworks/core/components_ng/event/event_hub.cpp:676`）：所有 Fire* 方法以 null 守卫静默跳过，只有 Set*/GetOrCreate*/命中测试触发分配。
 
 ## 风险和开放问题
 
