@@ -48,23 +48,23 @@
 
 ### US-1: 隐式属性动画基本使用
 
-**角色**: 应用开发者
-**期望**: 我想要通过 `.animation()` 属性为组件的属性变化添加动画效果
-**价值**: 以便在属性变化时自动产生平滑过渡
+**作为** 应用开发者
+**我想要** 通过 `.animation()` 属性为组件的属性变化添加动画效果
+**以便** 在属性变化时自动产生平滑过渡
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-1.1 | WHEN 在属性设置前调用 `.animation({ duration: 1000, curve: Curve.EaseInOut })` THEN 后续属性变化通过 PropertyAnimation 插值器产生动画过渡 | 正常 |
 | AC-1.2 | WHEN `.animation()` 后设置 `.width(200)` THEN 从当前宽度到 200vp 的变化通过 1000ms EaseInOut 曲线过渡（`property_animation.h:28`，`property_animation.cpp:55`） | 正常 |
 | AC-1.3 | WHEN 动画完成 THEN onFinish 回调被触发一次 | 正常 |
-| AC-1.4 | WHEN 组件首次构建时调用 `.animation()` THEN 不生成动画（`js_view_context.cpp:628-631` CheckTopNodeFirstBuilding 返回 true 时跳过） | 边界 |
-| AC-1.5 | WHEN `.animation()` 参数为 null 或非对象 THEN 调用 closeAnimation 关闭动画（`js_view_context.cpp:648-651`） | 异常 |
+| AC-1.4 | WHEN 组件首次构建时调用 `.animation()` THEN 不生成动画（`js_view_context.cpp:665-668` CheckTopNodeFirstBuilding 返回 true 时跳过） | 边界 |
+| AC-1.5 | WHEN `.animation()` 参数为 null 或非对象 THEN 调用 closeAnimation 关闭动画（`js_view_context.cpp:685-688`） | 异常 |
 
 ### US-2: 可动画属性类型
 
-**角色**: 应用开发者
-**期望**: 我想要知道哪些组件属性可以通过 `.animation()` 产生动画
-**价值**: 以便正确使用属性动画
+**作为** 应用开发者
+**我想要** 知道哪些组件属性可以通过 `.animation()` 产生动画
+**以便** 正确使用属性动画
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -76,9 +76,9 @@
 
 ### US-3: 插值计算
 
-**角色**: 框架开发者
-**期望**: 我想要理解属性动画的插值计算机制
-**价值**: 以便实现自定义可动画类型
+**作为** 框架开发者
+**我想要** 理解属性动画的插值计算机制
+**以便** 实现自定义可动画类型
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -89,54 +89,54 @@
 
 ### US-4: 动画参数配置
 
-**角色**: 应用开发者
-**期望**: 我想要配置动画的时长、速度、曲线、延迟、迭代和播放模式
-**价值**: 以便精确控制动画行为
+**作为** 应用开发者
+**我想要** 配置动画的时长、速度、曲线、延迟、迭代和播放模式
+**以便** 精确控制动画行为
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN 设置 `duration: 2000` THEN 动画在 2000ms 内完成（`common.d.ts:4323`，default 1000） | 正常 |
-| AC-4.2 | WHEN 设置 `tempo: 2.0` THEN 动画以 2 倍速播放（`common.d.ts:4343`，default 1.0） | 正常 |
-| AC-4.3 | WHEN 设置 `curve: Curve.Linear` THEN 动画线性变化（`common.d.ts:4407`，default EaseInOut） | 正常 |
-| AC-4.4 | WHEN 设置 `delay: 500` THEN 动画延迟 500ms 后开始（`common.d.ts:4430`，default 0） | 正常 |
-| AC-4.5 | WHEN 设置 `iterations: 3` THEN 动画播放 3 次（`common.d.ts:4449`，default 1） | 正常 |
-| AC-4.6 | WHEN 设置 `playMode: PlayMode.Alternate` THEN 动画交替正向/反向播放（`common.d.ts:4477`，default Normal） | 正常 |
-| AC-4.7 | WHEN 设置 `tempo: 0` THEN 无动画效果（动画时长为 0）（`common.d.ts:4326`） | 边界 |
+| AC-4.1 | WHEN 设置 `duration: 2000` THEN 动画在 2000ms 内完成（`api/@internal/component/ets/common.d.ts:4236`，default 1000） | 正常 |
+| AC-4.2 | WHEN 设置 `tempo: 2.0` THEN 动画以 2 倍速播放（`api/@internal/component/ets/common.d.ts:4256`，default 1.0） | 正常 |
+| AC-4.3 | WHEN 设置 `curve: Curve.Linear` THEN 动画线性变化（`api/@internal/component/ets/common.d.ts:4320`，default EaseInOut） | 正常 |
+| AC-4.4 | WHEN 设置 `delay: 500` THEN 动画延迟 500ms 后开始（`api/@internal/component/ets/common.d.ts:4343`，default 0） | 正常 |
+| AC-4.5 | WHEN 设置 `iterations: 3` THEN 动画播放 3 次（`api/@internal/component/ets/common.d.ts:4362`，default 1） | 正常 |
+| AC-4.6 | WHEN 设置 `playMode: PlayMode.Alternate` THEN 动画交替正向/反向播放（`api/@internal/component/ets/common.d.ts:4391`，default Normal） | 正常 |
+| AC-4.7 | WHEN 设置 `tempo: 0` THEN 无动画效果（动画时长为 0）（`api/@internal/component/ets/common.d.ts:4239`，`js_view_context.cpp:604-607` Rosen 下置 duration=0） | 边界 |
 
 ### US-5: 卡片动画限制
 
-**角色**: 应用开发者
-**期望**: 我想要在 ArkTS 卡片中使用属性动画
-**价值**: 以便在卡片场景下实现动画效果
+**作为** 应用开发者
+**我想要** 在 ArkTS 卡片中使用属性动画
+**以便** 在卡片场景下实现动画效果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN 在 API 26 以下的卡片中设置 duration > 1000 THEN duration 被截断为 1000ms（`js_view_context.cpp:637-639`，FORM_MAX_DURATION） | 边界 |
-| AC-5.2 | WHEN 在 API 26+ 的卡片中设置 duration > 2000 THEN duration 被截断为 2000ms（`js_view_context.cpp:637-639`，DEFAULT_DURATION） | 边界 |
-| AC-5.3 | WHEN 卡片 finish 回调触发动画时已用时间 + 新动画时长超过限制 THEN 新动画时长被截断为剩余时间（`js_view_context.cpp:673-679`） | 边界 |
+| AC-5.1 | WHEN 在 API 26 以下的卡片中设置 duration > 1000 THEN duration 被截断为 1000ms（`js_view_context.cpp:614-620`，DEFAULT_DURATION） | 边界 |
+| AC-5.2 | WHEN 在 API 26+ 的卡片中设置 duration > 2000 THEN duration 被截断为 2000ms（`js_view_context.cpp:614-620`，FORM_MAX_DURATION） | 边界 |
+| AC-5.3 | WHEN 卡片 finish 回调触发动画时已用时间 + 新动画时长超过限制 THEN 新动画时长被截断为剩余时间（`js_view_context.cpp:710-716`） | 边界 |
 
 ### US-6: 完成回调类型
 
-**角色**: 应用开发者
-**期望**: 我想要控制 onFinish 回调的触发时机
-**价值**: 以便在动画逻辑结束和实际移除时执行不同逻辑
+**作为** 应用开发者
+**我想要** 控制 onFinish 回调的触发时机
+**以便** 在动画逻辑结束和实际移除时执行不同逻辑
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN 设置 `finishCallbackType: FinishCallbackType.REMOVED` THEN onFinish 在动画被移除时触发（`common.d.ts:4227`，default REMOVED） | 正常 |
-| AC-6.2 | WHEN 设置 `finishCallbackType: FinishCallbackType.LOGICALLY` THEN onFinish 在动画逻辑进入收尾状态时触发，可能仍有长尾动画（`common.d.ts:4239`） | 正常 |
-| AC-6.3 | WHEN 未设置 finishCallbackType THEN 默认为 REMOVED（`common.d.ts:4498`） | 正常 |
+| AC-6.1 | WHEN 设置 `finishCallbackType: FinishCallbackType.REMOVED` THEN onFinish 在动画被移除时触发（`api/@internal/component/ets/common.d.ts:4140`） | 正常 |
+| AC-6.2 | WHEN 设置 `finishCallbackType: FinishCallbackType.LOGICALLY` THEN onFinish 在动画逻辑进入收尾状态时触发，可能仍有长尾动画（`api/@internal/component/ets/common.d.ts:4152`） | 正常 |
+| AC-6.3 | WHEN 未设置 finishCallbackType THEN 默认为 REMOVED（`api/@internal/component/ets/common.d.ts:4412`） | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.5 | R-1, R-2, R-3, R-4 | TASK-PROP-ANIM-01 | UT | `test/unittest/core/animation/property_animation_test.cpp` |
-| AC-2.1 ~ AC-2.5 | R-5 | TASK-PROP-ANIM-01 | UT | animatable 属性类型单测 |
-| AC-3.1 ~ AC-3.4 | R-6, R-7, R-8 | TASK-PROP-ANIM-01 | UT | 插值计算单测 |
-| AC-4.1 ~ AC-4.7 | R-9, R-10, R-11 | TASK-PROP-ANIM-01 | UT | AnimateParam 参数单测 |
-| AC-5.1 ~ AC-5.3 | R-12, R-13 | TASK-PROP-ANIM-01 | UT | 卡片动画限制单测 |
-| AC-6.1 ~ AC-6.3 | R-14 | TASK-PROP-ANIM-01 | UT | finishCallbackType 单测 |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 | R-1, R-2, R-3, R-4 | TASK-PROP-ANIM-01 | UT | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp`（.animation 入口） |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5 | R-5 | TASK-PROP-ANIM-01 | UT | animatable 属性类型单测（`frameworks/core/animation/animatable.h`） |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4 | R-6, R-7, R-8 | TASK-PROP-ANIM-01 | UT | 插值计算单测（`frameworks/core/animation/property_animation.cpp`） |
+| AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7 | R-9, R-10, R-11 | TASK-PROP-ANIM-01 | UT | AnimateParam 参数单测（`api/@internal/component/ets/common.d.ts`） |
+| AC-5.1, AC-5.2, AC-5.3 | R-12, R-13 | TASK-PROP-ANIM-01 | UT | 卡片动画限制单测 |
+| AC-6.1, AC-6.2, AC-6.3 | R-14 | TASK-PROP-ANIM-01 | UT | finishCallbackType 单测 |
 
 ## 规则定义
 
@@ -144,23 +144,23 @@
 
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
-| R-1 | 行为 | 调用 `.animation(AnimateParam)` | ViewContextModelNG::openAnimation 设置 ImplicitAnimationOption | 首次构建时跳过（`js_view_context.cpp:628`） | AC-1.1, AC-1.4 |
+| R-1 | 行为 | 调用 `.animation(AnimateParam)` | ViewContextModelNG::openAnimation 设置 ImplicitAnimationOption | 首次构建时跳过（`js_view_context.cpp:665`） | AC-1.1, AC-1.4 |
 | R-2 | 行为 | openAnimation 后设置属性 | 属性 setter 检测到 ImplicitAnimationOption，创建 PropertyAnimation 并加入 Animator | AnimatableType 枚举决定属性类型 | AC-1.2 |
 | R-3 | 行为 | 动画播放完成 | onFinish 回调被触发一次 | iterations=-1 时不触发 | AC-1.3 |
-| R-4 | 异常 | `.animation()` 参数为 null 或非对象 | 调用 closeAnimation 关闭动画 | `js_view_context.cpp:648-651` | AC-1.5 |
-| R-5 | 行为 | 设置可动画属性 | 根据 AnimatableType 枚举创建对应类型 PropertyAnimation | 35 种属性类型（`animatable.h:27-66`） | AC-2.1 ~ AC-2.5 |
+| R-4 | 异常 | `.animation()` 参数为 null 或非对象 | 调用 closeAnimation 关闭动画 | `js_view_context.cpp:685-688` | AC-1.5 |
+| R-5 | 行为 | 设置可动画属性 | 根据 AnimatableType 枚举创建对应类型 PropertyAnimation | 35 种属性类型（`animatable.h:27-66`） | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5 |
 | R-6 | 行为 | Animator 帧回调 | OnNormalizedTimestampChanged(normalized, reverse) 被调用 | normalized ∈ [0.0, 1.0]（`property_animation.cpp:55`） | AC-3.1 |
 | R-7 | 行为 | OnNormalizedTimestampChanged 调用 | Calculate(keyTime) 计算插值，TriggerFrame 执行 | `property_animation.cpp:81, 101` | AC-3.2 |
 | R-8 | 行为 | TriggerFrame 执行 | 调用 Next<T> 模板，使用 AnimatableArithmetic Plus/Minus/Multiply 运算 | `property_animation.cpp:172` | AC-3.3 |
 | R-9 | 行为 | 设置 duration | 动画在指定 ms 内完成 | default 1000，[0, +∞)，浮点向下取整 | AC-4.1 |
 | R-10 | 行为 | 设置 tempo | 动画以 tempo 倍速播放 | default 1.0，[0, +∞)，0 表示无动画 | AC-4.2, AC-4.7 |
 | R-11 | 行为 | 设置 curve | 动画按指定曲线变化 | default EaseInOut，支持 Curve/string/ICurve | AC-4.3 |
-| R-12 | 边界 | 卡片场景 API < 26 且 duration > 1000 | duration 截断为 1000ms | `js_view_context.cpp:637` FORM_MAX_DURATION | AC-5.1 |
-| R-13 | 边界 | 卡片场景 API >= 26 且 duration > 2000 | duration 截断为 2000ms | `js_view_context.cpp:639` DEFAULT_DURATION | AC-5.2 |
-| R-14 | 行为 | 设置 finishCallbackType | REMOVED: 动画移除时触发；LOGICALLY: 逻辑收尾时触发 | default REMOVED（`common.d.ts:4498`） | AC-6.1 ~ AC-6.3 |
+| R-12 | 边界 | 卡片场景 API < 26 且 duration > 1000 | duration 截断为 1000ms | `js_view_context.cpp:614-620` DEFAULT_DURATION | AC-5.1 |
+| R-13 | 边界 | 卡片场景 API >= 26 且 duration > 2000 | duration 截断为 2000ms | `js_view_context.cpp:614-620` FORM_MAX_DURATION | AC-5.2 |
+| R-14 | 行为 | 设置 finishCallbackType | REMOVED: 动画移除时触发；LOGICALLY: 逻辑收尾时触发 | default REMOVED（`api/@internal/component/ets/common.d.ts:4412`） | AC-6.1, AC-6.2, AC-6.3 |
 | R-15 | 边界 | tempo = 0 | 无动画效果 | 动画时长为 0 | AC-4.7 |
 | R-16 | 边界 | duration = 0 | 立即跳到目标属性值 | 无过渡动画 | AC-4.1 |
-| R-17 | 恢复 | UIAbility 转入后台 | 有限迭代动画立即终止并触发 onFinish | `common.d.ts:4481-4482` | AC-1.3 |
+| R-17 | 恢复 | UIAbility 转入后台 | 有限迭代动画立即终止并触发 onFinish | `api/@internal/component/ets/common.d.ts:4394-4396` | AC-1.3 |
 
 ---
 
@@ -168,12 +168,12 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.5 | UT | .animation() 隐式动画机制、首次构建跳过、null 参数处理 |
-| VM-2 | AC-2.1 ~ AC-2.5 | UT | AnimatableType 属性类型映射 |
-| VM-3 | AC-3.1 ~ AC-3.4 | UT | 插值计算链路：OnNormalizedTimestampChanged → Calculate → TriggerFrame → Next<T> |
-| VM-4 | AC-4.1 ~ AC-4.7 | UT | AnimateParam 参数：duration/tempo/curve/delay/iterations/playMode |
-| VM-5 | AC-5.1 ~ AC-5.3 | UT | 卡片动画时长限制（API 版本差异） |
-| VM-6 | AC-6.1 ~ AC-6.3 | UT | finishCallbackType 行为差异 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 | UT | .animation() 隐式动画机制、首次构建跳过、null 参数处理 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5 | UT | AnimatableType 属性类型映射 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 | UT | 插值计算链路：OnNormalizedTimestampChanged → Calculate → TriggerFrame → Next<T> |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7 | UT | AnimateParam 参数：duration/tempo/curve/delay/iterations/playMode |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3 | UT | 卡片动画时长限制（API 版本差异） |
+| VM-6 | AC-6.1, AC-6.2, AC-6.3 | UT | finishCallbackType 行为差异 |
 
 ## API 变更分析
 
