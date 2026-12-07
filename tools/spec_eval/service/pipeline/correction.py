@@ -276,6 +276,44 @@ def apply_deterministic_correction(
                 changes.append(f"claim_reviews[{index}].local_outcome canonicalized")
             continue
 
+        if error.code == "OBSERVATION_OUTCOME_INVALID":
+            # Mirror of the claim handler (issue #111): invented enum values
+            # that normalize to a legal local_outcome / breadth are fixed;
+            # semantic inventions (e.g. "PARTIAL") stay with the bounded
+            # Correction turn, whose contract discloses the value domain.
+            index = _path_index(error.path, "observations")
+            rows = _rows(corrected.get("observations"))
+            if index is None or index >= len(rows):
+                unresolved.append(error)
+                continue
+            row = rows[index]
+            field = error.path.rsplit(".", 1)[-1]
+            raw_value = row.get(field)
+            if field == "local_outcome":
+                canonical = _canonical_outcome(raw_value)
+                if canonical is None:
+                    unresolved.append(error)
+                else:
+                    row["local_outcome"] = canonical
+                    changes.append(
+                        f"observations[{index}].local_outcome canonicalized"
+                    )
+            elif field == "breadth":
+                normalized = (
+                    str(raw_value).strip().lower()
+                    if isinstance(raw_value, str) else None
+                )
+                if normalized in K.BREADTHS and normalized != raw_value:
+                    row["breadth"] = normalized
+                    changes.append(
+                        f"observations[{index}].breadth canonicalized"
+                    )
+                else:
+                    unresolved.append(error)
+            else:
+                unresolved.append(error)
+            continue
+
         if error.code == "OBSERVATION_FIELD_INVALID":
             field = error.path.rsplit(".", 1)[-1]
             row: dict[str, Any] | None = None

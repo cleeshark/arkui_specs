@@ -107,6 +107,11 @@ ERROR_REGISTRY: dict[str, str] = _register({
     # it to the bounded model Correction turn, mirroring MAPPING_CLAIM_UNMAPPED.
     "OBSERVATION_CLAIM_COVERAGE_INCOMPLETE": MODEL_CORRECTION,
     "OBSERVATION_FIELD_INVALID": SERVICE_NORMALIZATION,
+    # An observation row with an invented local_outcome / breadth enum value
+    # (issue #111): canonicalize when the value normalizes to a legal enum,
+    # else fold into the bounded Correction turn with the disclosed value
+    # domain — mirroring the claim-side CLAIM_OUTCOME_INVALID handler.
+    "OBSERVATION_OUTCOME_INVALID": SERVICE_NORMALIZATION,
     "MODELING_BASIS_MISSING": MODEL_CORRECTION,
     "MODELING_BASIS_INVALID": MODEL_CORRECTION,
     # --- evidence semantics (model-owned) ----------------------------------
@@ -258,6 +263,7 @@ CONFIDENCE_LAYERS: dict[str, str] = {
     "QUALITY_OBSERVATION_DENSITY": LAYER_MINOR,
     "NV_MISSING_EVIDENCE_RECOVERED": LAYER_MINOR,
     "UNIT_ROW_INVALID": LAYER_MINOR,
+    "OBSERVATION_OUTCOME_INVALID": LAYER_MAJOR,
 }
 
 
@@ -322,6 +328,13 @@ OBSERVATION_POST_CORRECTION_WARNING_CODES = frozenset({
     # checkpoint errors via the sidecar instead of rejecting the job.
     "EVIDENCE_CARDINALITY_VIOLATED",
     "CHECK_COVERAGE_INCOMPLETE",
+    # Issue #111 (job c3f7b3db): a correction-appended observation whose
+    # local_outcome / breadth is an invented enum value the bounded turn
+    # could not map to a legal one (e.g. "PARTIAL").  The observation's
+    # claims and prose are preserved; publish degraded with the MAJOR
+    # deduction and let the skill preflight downgrade the matching
+    # checkpoint error via the sidecar instead of rejecting the job.
+    "OBSERVATION_OUTCOME_INVALID",
     # A completed Claim or atomic unit whose outcome is not NOT_VERIFIABLE
     # carries no evidence citation (issue #98, job 17a7dab3): the conclusion
     # and its prose reason are preserved and the report stays consumable, so

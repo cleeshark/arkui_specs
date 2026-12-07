@@ -3158,6 +3158,53 @@ class CorrectionRoutingDegradeTest(unittest.TestCase):
                 for n in notes)
         )
 
+    def test_observation_outcome_enum_canonicalized_or_folded(self) -> None:
+        # issue #111: invented enum values that normalize to a legal
+        # local_outcome are fixed deterministically; semantic inventions
+        # (e.g. "PARTIAL") stay with the bounded Correction turn.
+        document = {
+            "observations": [
+                {"observation_id": "OBS-1", "local_outcome": "supported",
+                 "breadth": "FEAT_CORE"},
+                {"observation_id": "OBS-2", "local_outcome": "PARTIAL",
+                 "breadth": "feat_core"},
+            ],
+        }
+        errors = [
+            TypedError(
+                "OBSERVATION_OUTCOME_INVALID",
+                "observation.observations[0].local_outcome",
+                entity_type="observation", entity_id="OBS-1",
+                actual="supported",
+            ),
+            TypedError(
+                "OBSERVATION_OUTCOME_INVALID",
+                "observation.observations[0].breadth",
+                entity_type="observation", entity_id="OBS-1",
+                actual="FEAT_CORE",
+            ),
+            TypedError(
+                "OBSERVATION_OUTCOME_INVALID",
+                "observation.observations[1].local_outcome",
+                entity_type="observation", entity_id="OBS-2",
+                actual="PARTIAL",
+            ),
+        ]
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, errors
+        )
+        self.assertEqual(
+            corrected["observations"][0]["local_outcome"], "SUPPORTED"
+        )
+        self.assertEqual(corrected["observations"][0]["breadth"], "feat_core")
+        # "PARTIAL" is a semantic invention: unresolved for the model turn.
+        self.assertEqual(len(unresolved), 1)
+        self.assertEqual(unresolved[0].entity_id, "OBS-2")
+        self.assertEqual(
+            corrected["observations"][1]["local_outcome"], "PARTIAL"
+        )
+        self.assertEqual(len(changes), 2)
+
     def test_residual_non_hard_error_degrades_only_for_final_report(self) -> None:
         # A non-HARD service error the deterministic repair cannot resolve and
         # whose document-level path does not resolve to a patch target is not
