@@ -45,8 +45,8 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK API | `common.d.ts:22889` `sharedTransition(id, options?)` | ArkTS 属性入口，@since 7 | 无修改（规格补录） |
-| JS Bridge | `frameworks/bridge/declarative/frontend/jsview/js_view_abstract.cpp` | 解析 sharedTransition 属性 → 调用 ViewAbstract::SetSharedTransition | 无修改（规格补录） |
+| SDK API | `api/@internal/component/ets/common.d.ts:24440` `sharedTransition(id, options?)` | ArkTS 属性入口，@since 7 | 无修改（规格补录） |
+| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_abstract.cpp` | 解析 sharedTransition 属性 → 调用 ViewAbstract::SetSharedTransition | 无修改（规格补录） |
 | View Layer | `frameworks/core/components_ng/base/view_abstract.cpp:7130-7140` | SetSharedTransition：设置 RenderContext 的 shareId 和 SharedTransitionOptions | 无修改（规格补录） |
 | Manager | `frameworks/core/components_ng/manager/shared_overlay/shared_overlay_manager.h` | SharedOverlayManager：页面切换时遍历两端页面树，匹配 shareId，创建 Effect，管理 Animator 生命周期 | 无修改（规格补录） |
 | Effect | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h` | SharedTransitionEffect 基类 + Exchange / Static 子类：CreateAnimation / ApplyAnimation / Allow | 无修改（规格补录） |
@@ -112,10 +112,10 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `sharedTransition(id: string, options?: sharedTransitionOptions): T` | Public | `common.d.ts:22889` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `sharedTransitionOptions` (interface) | Public | `common.d.ts:4638` | 无 | 同上 |
-| `SharedTransitionEffectType` (enum: Static / Exchange) | Public | `enums.d.ts:2790` | 无 | 同上 |
-| `MotionPathOptions` (interface) | Public | `common.d.ts:4553` | 无 | 同上 |
+| `sharedTransition(id: string, options?: sharedTransitionOptions): T` | Public | `api/@internal/component/ets/common.d.ts:24440` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `sharedTransitionOptions` (interface) | Public | `api/@internal/component/ets/common.d.ts:4556` | 无 | 同上 |
+| `SharedTransitionEffectType` (enum: Static / Exchange) | Public | `enums.d.ts:2841` | 无 | 同上 |
+| `MotionPathOptions` (interface) | Public | `api/@internal/component/ets/common.d.ts:4470` | 无 | 同上 |
 
 ### 变更/废弃 API
 
@@ -150,7 +150,7 @@ graph TB
 
     subgraph "Bridge / View Layer"
         BRIDGE["js_view_abstract.cpp<br/>属性解析"]
-        VIEW["view_abstract.cpp:7130<br/>SetSharedTransition"]
+        VIEW["frameworks/core/components_ng/base/view_abstract.cpp:7130<br/>SetSharedTransition"]
     end
 
     subgraph "Manager Layer"
@@ -295,7 +295,7 @@ stateDiagram-v2
 
 ### Exchange 动画创建
 
-`SharedTransitionExchange::CreateAnimation()`（`shared_transition_effect.cpp:100-118`）依次创建三个维度动画：
+`SharedTransitionExchange::CreateAnimation()`（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:100-118`）依次创建三个维度动画：
 
 - **CreateTranslateAnimation**（`:121-170`）：
   - 计算 `diff = destOffset - srcOffset`（页面坐标系）
@@ -323,7 +323,7 @@ stateDiagram-v2
 ### 回退动画
 
 `SharedOverlayManager::OnBackPressed()`（`:38`）→ `StopSharedTransition()`（`:37`）：
-- 对每个 effect 调用 `StopPlayingEffect()`（`shared_transition_effect.h:63-69`）：`controller_->Finish()` 使动画跳到终点
+- 对每个 effect 调用 `StopPlayingEffect()`（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:63-69`）：`controller_->Finish()` 使动画跳到终点
 - 然后执行 `GetOffShuttle` 恢复 passenger
 
 ## 风险和开放问题

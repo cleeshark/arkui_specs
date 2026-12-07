@@ -55,9 +55,9 @@
 
 ### US-1: Animator 创建与基本播放
 
-**角色**: 应用开发者
-**期望**: 我想要创建 Animator 实例并播放数值插值动画
-**价值**: 以便驱动非属性绑定的自定义动画（如 Canvas 绘制动画）
+**作为** 应用开发者
+**我想要** 创建 Animator 实例并播放数值插值动画
+**以便** 驱动非属性绑定的自定义动画（如 Canvas 绘制动画）
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -65,13 +65,13 @@
 | AC-1.2 | WHEN 调用 `animatorResult.play()` THEN 动画开始播放，onFrame 回调以 progress 值（[begin, end] 范围）被触发 | 正常 |
 | AC-1.3 | WHEN 动画播放完成 THEN onFinish 回调被触发一次 | 正常 |
 | AC-1.4 | WHEN 设置 `iterations: -1` THEN 动画无限循环播放，onRepeat 每轮触发 | 正常 |
-| AC-1.5 | WHEN 设置 `iterations: 0` THEN play() 调用后不播放动画（`animator.cpp:394` iteration_ == 0 直接返回） | 边界 |
+| AC-1.5 | WHEN 设置 `iterations: 0` THEN play() 调用后不播放动画（`frameworks/core/animation/animator.cpp:394` iteration_ == 0 直接返回） | 边界 |
 
 ### US-2: Scheduler 帧调度
 
-**角色**: 框架开发者
-**期望**: 我想要通过 Scheduler 驱动动画帧回调
-**价值**: 以便动画与 vsync 同步，避免画面撕裂
+**作为** 框架开发者
+**我想要** 通过 Scheduler 驱动动画帧回调
+**以便** 动画与 vsync 同步，避免画面撕裂
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -82,77 +82,77 @@
 
 ### US-3: Motion 物理动画
 
-**角色**: 应用开发者
-**期望**: 我想要使用物理动画（弹簧/摩擦）驱动动画
-**价值**: 以便获得自然的交互体验
+**作为** 应用开发者
+**我想要** 使用物理动画（弹簧/摩擦）驱动动画
+**以便** 获得自然的交互体验
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN 调用 `animator.PlayMotion(motion)` THEN motion_ 被设置，interpolators_ 不被驱动（`animator.h:158`，`animator.cpp:378`） | 正常 |
+| AC-3.1 | WHEN 调用 `animator.PlayMotion(motion)` THEN motion_ 被设置，interpolators_ 不被驱动（`animator.h:158`，`frameworks/core/animation/animator.cpp:378`） | 正常 |
 | AC-3.2 | WHEN Motion 动画运行 THEN 每帧通过 NotifyMotion(playedTime) 驱动，motion->Move(offsetTime) 被调用（`motion.h:38`，`motion.h:41`） | 正常 |
 | AC-3.3 | WHEN motion->IsCompleted() 返回 true THEN 动画自然结束，触发 finish 流程 | 边界 |
-| AC-3.4 | WHEN 设置 Motion 后再调用 Play() THEN motion_ 被清除（`animator.cpp:397` motion_ = nullptr），切换回 Interpolator 模式 | 正常 |
+| AC-3.4 | WHEN 设置 Motion 后再调用 Play() THEN motion_ 被清除（`frameworks/core/animation/animator.cpp:397` motion_ = nullptr），切换回 Interpolator 模式 | 正常 |
 
 ### US-4: 状态管理
 
-**角色**: 应用开发者
-**期望**: 我想要控制动画的播放状态（暂停/恢复/停止/取消）
-**价值**: 以便灵活控制动画生命周期
+**作为** 应用开发者
+**我想要** 控制动画的播放状态（暂停/恢复/停止/取消）
+**以便** 灵活控制动画生命周期
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN 动画运行中调用 pause() THEN status_ 变为 PAUSED，scheduler_->Stop() 停止帧回调（`animator.cpp:436-461`） | 正常 |
-| AC-4.2 | WHEN 动画暂停中调用 resume() THEN status_ 变为 RUNNING，scheduler_->Start() 恢复帧回调（`animator.cpp:463-496`） | 正常 |
-| AC-4.3 | WHEN 动画运行中调用 stop() THEN status_ 变为 STOPPED，elapsedTime_ = 0，不可恢复（`animator.cpp:498-528`） | 正常 |
-| AC-4.4 | WHEN 动画运行中调用 finish() THEN 动画跳到末尾帧并触发 finish 流程（`animator.cpp:530-548`） | 正常 |
-| AC-4.5 | WHEN 动画运行中调用 cancel() THEN status_ 变为 IDLE，elapsedTime_ = 0，触发 onCancel 回调（`animator.cpp:550-569`） | 正常 |
-| AC-4.6 | WHEN 动画已在 PAUSED 状态再次调用 pause() THEN 打印日志 "Already paused" 并直接返回（`animator.cpp:442-444`） | 边界 |
-| AC-4.7 | WHEN 动画已在 IDLE 状态调用 cancel() THEN 打印日志 "Already in idle" 并直接返回（`animator.cpp:556-558`） | 边界 |
+| AC-4.1 | WHEN 动画运行中调用 pause() THEN status_ 变为 PAUSED，scheduler_->Stop() 停止帧回调（`frameworks/core/animation/animator.cpp:436-461`） | 正常 |
+| AC-4.2 | WHEN 动画暂停中调用 resume() THEN status_ 变为 RUNNING，scheduler_->Start() 恢复帧回调（`frameworks/core/animation/animator.cpp:463-496`） | 正常 |
+| AC-4.3 | WHEN 动画运行中调用 stop() THEN status_ 变为 STOPPED，elapsedTime_ = 0，不可恢复（`frameworks/core/animation/animator.cpp:498-528`） | 正常 |
+| AC-4.4 | WHEN 动画运行中调用 finish() THEN 动画跳到末尾帧并触发 finish 流程（`frameworks/core/animation/animator.cpp:530-548`） | 正常 |
+| AC-4.5 | WHEN 动画运行中调用 cancel() THEN status_ 变为 IDLE，elapsedTime_ = 0，触发 onCancel 回调（`frameworks/core/animation/animator.cpp:550-569`） | 正常 |
+| AC-4.6 | WHEN 动画已在 PAUSED 状态再次调用 pause() THEN 打印日志 "Already paused" 并直接返回（`frameworks/core/animation/animator.cpp:442-444`） | 边界 |
+| AC-4.7 | WHEN 动画已在 IDLE 状态调用 cancel() THEN 打印日志 "Already in idle" 并直接返回（`frameworks/core/animation/animator.cpp:556-558`） | 边界 |
 
 ### US-5: 属性配置
 
-**角色**: 应用开发者
-**期望**: 我想要配置动画的时长、延迟、迭代次数、填充模式和方向
-**价值**: 以便精确控制动画行为
+**作为** 应用开发者
+**我想要** 配置动画的时长、延迟、迭代次数、填充模式和方向
+**以便** 精确控制动画行为
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN 设置 `duration: 2000` THEN 动画在 2000ms 内完成播放（`animator.h:125`，`animator.cpp:205`） | 正常 |
+| AC-5.1 | WHEN 设置 `duration: 2000` THEN 动画在 2000ms 内完成播放（`animator.h:125`，`frameworks/core/animation/animator.cpp:205`） | 正常 |
 | AC-5.2 | WHEN 设置 `delay: 500` THEN 动画延迟 500ms 后开始播放（`animator.h:127` SetStartDelay） | 正常 |
-| AC-5.3 | WHEN 设置 `iterations: 3` THEN 动画播放 3 次后触发 onFinish（`animator.h:130`，`animator.cpp:222`） | 正常 |
-| AC-5.4 | WHEN 设置 `fill: 'forwards'` THEN 动画结束后保持末尾帧状态（`animator.h:133` SetFillMode，`animator.cpp:259`） | 正常 |
-| AC-5.5 | WHEN 设置 `direction: 'alternate'` THEN 动画交替正向/反向播放（`animator.h:142` SetAnimationDirection，`animator.cpp:295`） | 正常 |
+| AC-5.3 | WHEN 设置 `iterations: 3` THEN 动画播放 3 次后触发 onFinish（`animator.h:130`，`frameworks/core/animation/animator.cpp:222`） | 正常 |
+| AC-5.4 | WHEN 设置 `fill: 'forwards'` THEN 动画结束后保持末尾帧状态（`animator.h:133` SetFillMode，`frameworks/core/animation/animator.cpp:259`） | 正常 |
+| AC-5.5 | WHEN 设置 `direction: 'alternate'` THEN 动画交替正向/反向播放（`animator.h:142` SetAnimationDirection，`frameworks/core/animation/animator.cpp:295`） | 正常 |
 | AC-5.6 | WHEN 设置 `duration: 0` THEN 动画立即跳到末尾状态 | 边界 |
 
 ### US-6: 全局动画缩放
 
-**角色**: 系统开发者
-**期望**: 我想要通过开发者选项调节全局动画时长
-**价值**: 以便测试和辅助功能使用
+**作为** 系统开发者
+**我想要** 通过开发者选项调节全局动画时长
+**以便** 测试和辅助功能使用
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN 调用 `Animator::SetDurationScale(0.5)` THEN 所有新建/更新的动画 scaledDuration_ = duration_ × 0.5（`animator.h:53`，`animator.cpp:37`） | 正常 |
+| AC-6.1 | WHEN 调用 `Animator::SetDurationScale(0.5)` THEN 所有新建/更新的动画 scaledDuration_ = duration_ × 0.5（`animator.h:53`，`frameworks/core/animation/animator.cpp:37`） | 正常 |
 | AC-6.2 | WHEN 设置 scale_ 为 0.0 THEN 动画时长为 0，立即完成 | 边界 |
 | AC-6.3 | WHEN 设置 scale_ 为负数 THEN 动画行为未定义（已知限制） | 异常 |
 
 ### US-7: 代理控制器
 
-**角色**: 框架开发者
-**期望**: 我想要将一个 Animator 作为另一个 Animator 的代理
-**价值**: 以便实现动画编排
+**作为** 框架开发者
+**我想要** 将一个 Animator 作为另一个 Animator 的代理
+**以便** 实现动画编排
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-7.1 | WHEN 调用 `AddProxyController(proxy)` THEN proxy 加入 proxyControllers_ 列表（`animator.h:114`） | 正常 |
-| AC-7.2 | WHEN 主 Animator Play/Pause/Resume/Stop THEN 所有 proxyControllers_ 中的 Animator 同步执行对应操作（`animator.cpp:458-460, 493-495, 525-527`） | 正常 |
+| AC-7.2 | WHEN 主 Animator Play/Pause/Resume/Stop THEN 所有 proxyControllers_ 中的 Animator 同步执行对应操作（`frameworks/core/animation/animator.cpp:458-460, 493-495, 525-527`） | 正常 |
 | AC-7.3 | WHEN 调用 `ClearProxyControllers()` THEN proxyControllers_ 列表清空（`animator.h:116`） | 正常 |
 
 ### US-8: AnimatorGroup 编组
 
-**角色**: 应用开发者
-**期望**: 我想要将多个 Animator 编组同步播放
-**价值**: 以便多个动画协同启动和停止
+**作为** 应用开发者
+**我想要** 将多个 Animator 编组同步播放
+**以便** 多个动画协同启动和停止
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -162,9 +162,9 @@
 
 ### US-9: 回调迁移
 
-**角色**: 应用开发者
-**期望**: 我想要使用新的 PascalCase 回调 API
-**价值**: 以便符合 API 12+ 的命名规范
+**作为** 应用开发者
+**我想要** 使用新的 PascalCase 回调 API
+**以便** 符合 API 12+ 的命名规范
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -175,9 +175,9 @@
 
 ### US-10: UIContext 关联与 Static API
 
-**角色**: 应用开发者
-**期望**: 我想要在正确的 UI 实例中创建 Animator，并使用 Static API
-**价值**: 以便在多实例场景和静态模式下正确使用动画
+**作为** 应用开发者
+**我想要** 在正确的 UI 实例中创建 Animator，并使用 Static API
+**以便** 在多实例场景和静态模式下正确使用动画
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -190,16 +190,16 @@
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.5 | R-1, R-2, R-3 | TASK-ANIM-FW-01 | UT | `test/unittest/core/animation/animator_test.cpp` |
-| AC-2.1 ~ AC-2.4 | R-4, R-5 | TASK-ANIM-FW-01 | UT | scheduler 单测 |
-| AC-3.1 ~ AC-3.4 | R-6, R-7 | TASK-ANIM-FW-01 | UT | motion 单测 |
-| AC-4.1 ~ AC-4.7 | R-8, R-9, R-10, R-11 | TASK-ANIM-FW-01 | UT | animator 状态机单测 |
-| AC-5.1 ~ AC-5.6 | R-12, R-13, R-14, R-15 | TASK-ANIM-FW-01 | UT | 属性设置单测 |
-| AC-6.1 ~ AC-6.3 | R-16 | TASK-ANIM-FW-01 | UT | 全局缩放单测 |
-| AC-7.1 ~ AC-7.3 | R-17 | TASK-ANIM-FW-01 | UT | 代理控制器单测 |
-| AC-8.1 ~ AC-8.3 | R-18 | TASK-ANIM-FW-01 | UT | animator_group 单测 |
-| AC-9.1 ~ AC-9.4 | R-19 | TASK-ANIM-FW-01 | UT | 回调迁移单测 |
-| AC-10.1 ~ AC-10.4 | R-20, R-21 | TASK-ANIM-FW-01 | UT + XTS | UIContext/Static API 测试 |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 | R-1, R-2, R-3 | TASK-ANIM-FW-01 | UT | `test/unittest/core/animation/`（Animator 框架单测目录） |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4 | R-4, R-5 | TASK-ANIM-FW-01 | UT | scheduler 单测 |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4 | R-6, R-7 | TASK-ANIM-FW-01 | UT | motion 单测 |
+| AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7 | R-8, R-9, R-10, R-11 | TASK-ANIM-FW-01 | UT | animator 状态机单测 |
+| AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5, AC-5.6 | R-12, R-13, R-14, R-15 | TASK-ANIM-FW-01 | UT | 属性设置单测 |
+| AC-6.1, AC-6.2, AC-6.3 | R-16 | TASK-ANIM-FW-01 | UT | 全局缩放单测 |
+| AC-7.1, AC-7.2, AC-7.3 | R-17 | TASK-ANIM-FW-01 | UT | 代理控制器单测 |
+| AC-8.1, AC-8.2, AC-8.3 | R-18 | TASK-ANIM-FW-01 | UT | animator_group 单测 |
+| AC-9.1, AC-9.2, AC-9.3, AC-9.4 | R-19 | TASK-ANIM-FW-01 | UT | 回调迁移单测 |
+| AC-10.1, AC-10.2, AC-10.3, AC-10.4 | R-20, R-21 | TASK-ANIM-FW-01 | UT + XTS | UIContext/Static API 测试 |
 
 ## 规则定义
 
@@ -210,25 +210,25 @@
 | R-1 | 行为 | 调用 Animator.create(options) | 返回 AnimatorResult 对象，初始状态 IDLE | options 必填 | AC-1.1 |
 | R-2 | 行为 | 调用 animatorResult.play() | Scheduler::Start() 启动 vsync，OnFrame 回调触发 onFrame(progress) | progress 范围 [begin, end]，默认 [0, 1] | AC-1.2 |
 | R-3 | 行为 | 动画播放至 duration 结束 | 触发 onFinish 回调一次 | iterations=-1 时不触发 onFinish | AC-1.3 |
-| R-4 | 行为 | Animator::AttachScheduler(context) | 创建 Scheduler 并绑定 OnFrame 回调到 Animator::OnFrame | context 为 PipelineBase 弱引用（`animator.cpp:85`） | AC-2.1 |
+| R-4 | 行为 | Animator::AttachScheduler(context) | 创建 Scheduler 并绑定 OnFrame 回调到 Animator::OnFrame | context 为 PipelineBase 弱引用（`frameworks/core/animation/animator.cpp:85`） | AC-2.1 |
 | R-5 | 行为 | Scheduler::Start() | displaySync_->Start() 订阅 vsync | Scheduler 析构时自动 Stop（`scheduler.h:42-46`） | AC-2.1, AC-2.4 |
-| R-6 | 行为 | 调用 PlayMotion(motion) | motion_ 被设置，Play 时通过 NotifyMotion 驱动 | 设置 motion_ 后 interpolators_ 不被驱动（`animator.cpp:378`） | AC-3.1, AC-3.2 |
-| R-7 | 行为 | 调用 Play()（已有 motion_ 时） | motion_ = nullptr 清除物理动画，切换回 Interpolator 模式 | `animator.cpp:397` | AC-3.4 |
-| R-8 | 行为 | 调用 Pause() | status_ = PAUSED，scheduler_->Stop() 停止帧回调 | 已在 PAUSED 则直接返回（`animator.cpp:442-444`） | AC-4.1, AC-4.6 |
-| R-9 | 行为 | 调用 Resume() | status_ = RUNNING，scheduler_->Start() 恢复帧回调 | 已在 RUNNING 则直接返回（`animator.cpp:469-471`） | AC-4.2 |
-| R-10 | 行为 | 调用 Stop() | status_ = STOPPED，elapsedTime_ = 0，不可恢复 | 已在 STOPPED 则直接返回（`animator.cpp:504-506`） | AC-4.3 |
-| R-11 | 行为 | 调用 Cancel() | status_ = IDLE，elapsedTime_ = 0，触发 onCancel 回调 | 已在 IDLE 则直接返回（`animator.cpp:556-558`） | AC-4.5, AC-4.7 |
+| R-6 | 行为 | 调用 PlayMotion(motion) | motion_ 被设置，Play 时通过 NotifyMotion 驱动 | 设置 motion_ 后 interpolators_ 不被驱动（`frameworks/core/animation/animator.cpp:378`） | AC-3.1, AC-3.2 |
+| R-7 | 行为 | 调用 Play()（已有 motion_ 时） | motion_ = nullptr 清除物理动画，切换回 Interpolator 模式 | `frameworks/core/animation/animator.cpp:397` | AC-3.4 |
+| R-8 | 行为 | 调用 Pause() | status_ = PAUSED，scheduler_->Stop() 停止帧回调 | 已在 PAUSED 则直接返回（`frameworks/core/animation/animator.cpp:442-444`） | AC-4.1, AC-4.6 |
+| R-9 | 行为 | 调用 Resume() | status_ = RUNNING，scheduler_->Start() 恢复帧回调 | 已在 RUNNING 则直接返回（`frameworks/core/animation/animator.cpp:469-471`） | AC-4.2 |
+| R-10 | 行为 | 调用 Stop() | status_ = STOPPED，elapsedTime_ = 0，不可恢复 | 已在 STOPPED 则直接返回（`frameworks/core/animation/animator.cpp:504-506`） | AC-4.3 |
+| R-11 | 行为 | 调用 Cancel() | status_ = IDLE，elapsedTime_ = 0，触发 onCancel 回调 | 已在 IDLE 则直接返回（`frameworks/core/animation/animator.cpp:556-558`） | AC-4.5, AC-4.7 |
 | R-12 | 行为 | SetDuration(duration) | 设置 duration_ 并 UpdateScaledTime() | duration 单位为 ms，≥ 0 | AC-5.1 |
-| R-13 | 行为 | SetIteration(iteration) | 设置 iteration_，返回 bool 表示是否成功 | iteration=0 不播放，-1 无限循环（`animator.cpp:222`） | AC-5.3 |
+| R-13 | 行为 | SetIteration(iteration) | 设置 iteration_，返回 bool 表示是否成功 | iteration=0 不播放，-1 无限循环（`frameworks/core/animation/animator.cpp:222`） | AC-5.3 |
 | R-14 | 行为 | SetFillMode(fillMode) | 设置 fillMode_，决定动画前后帧状态保持 | 默认 FillMode::FORWARDS（`animator.h:262`） | AC-5.4 |
 | R-15 | 行为 | SetAnimationDirection(direction) | 设置 direction_，影响交替播放方向 | 默认 AnimationDirection::NORMAL（`animator.h:263`） | AC-5.5 |
 | R-16 | 行为 | SetDurationScale(scale) | 修改静态 scale_ 变量，影响后续所有动画的 scaledDuration_ | scale=1.0 为默认，0 则立即完成 | AC-6.1, AC-6.2 |
 | R-17 | 行为 | AddProxyController(proxy) | proxy 加入 proxyControllers_，主 Animator 状态变化同步传播 | Play/Pause/Resume/Stop 均同步传播 | AC-7.1, AC-7.2 |
-| R-18 | 行为 | AnimatorGroup::Play() | 遍历 animators_ 调用 Play()，status_ = RUNNING | 全部子 Animator 停止后 status_ = STOPPED | AC-8.1 ~ AC-8.3 |
-| R-19 | 行为 | 设置 onFrame/onFinish/onCancel/onRepeat（PascalCase） | 对应事件触发时回调 | @since 12，旧 camelCase 版本 @deprecated since 12 但仍可用 | AC-9.1 ~ AC-9.4 |
+| R-18 | 行为 | AnimatorGroup::Play() | 遍历 animators_ 调用 Play()，status_ = RUNNING | 全部子 Animator 停止后 status_ = STOPPED | AC-8.1, AC-8.2, AC-8.3 |
+| R-19 | 行为 | 设置 onFrame/onFinish/onCancel/onRepeat（PascalCase） | 对应事件触发时回调 | @since 12，旧 camelCase 版本 @deprecated since 12 但仍可用 | AC-9.1, AC-9.2, AC-9.3, AC-9.4 |
 | R-20 | 行为 | 调用 UIContext.createAnimator(options) | 返回与该 UIContext 关联的 AnimatorResult | @since 10，替代全局 Animator.create | AC-10.1 |
 | R-21 | 行为 | 使用 Static API Animator.create(options) | 返回 AnimatorResult | @since 23 static | AC-10.2 |
-| R-22 | 边界 | iterations = 0 时调用 Play() | 直接返回，不播放动画 | `animator.cpp:394` iteration_ == 0 检查 | AC-1.5 |
+| R-22 | 边界 | iterations = 0 时调用 Play() | 直接返回，不播放动画 | `frameworks/core/animation/animator.cpp:394` iteration_ == 0 检查 | AC-1.5 |
 | R-23 | 边界 | duration = 0 时调用 Play() | 动画立即跳到末尾状态 | scaledDuration_ = 0 时 OnFrame 直接到结束帧 | AC-5.6 |
 | R-24 | 异常 | scale_ 为负数 | 行为未定义 | 已知限制，文档需说明 | AC-6.3 |
 | R-25 | 恢复 | 动画运行中 UIAbility 转入后台 | 有限迭代动画立即终止并触发 onFinish 回调 | SDK 声明行为（`@ohos.arkui.UIContext.d.ts:5302-5304`） | AC-1.3 |
@@ -239,16 +239,16 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.5 | UT | Animator 创建、Play、onFrame/onFinish/onRepeat 回调 |
-| VM-2 | AC-2.1 ~ AC-2.4 | UT | Scheduler Start/Stop/OnFrame 帧调度链路 |
-| VM-3 | AC-3.1 ~ AC-3.4 | UT | Motion 设置、NotifyMotion 驱动、Play 清除 motion_ |
-| VM-4 | AC-4.1 ~ AC-4.7 | UT | 状态机转换：IDLE/RUNNING/PAUSED/STOPPED |
-| VM-5 | AC-5.1 ~ AC-5.6 | UT | Duration/Delay/Iteration/FillMode/Direction 设置 |
-| VM-6 | AC-6.1 ~ AC-6.3 | UT | 全局 SetDurationScale 影响所有动画 |
-| VM-7 | AC-7.1 ~ AC-7.3 | UT | ProxyController 同步传播 |
-| VM-8 | AC-8.1 ~ AC-8.3 | UT | AnimatorGroup 编组播放/停止 |
-| VM-9 | AC-9.1 ~ AC-9.4 | UT | PascalCase 回调 API |
-| VM-10 | AC-10.1 ~ AC-10.4 | UT + XTS | UIContext.createAnimator + Static API + SimpleAnimatorOptions |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 | UT | Animator 创建、Play、onFrame/onFinish/onRepeat 回调 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 | UT | Scheduler Start/Stop/OnFrame 帧调度链路 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 | UT | Motion 设置、NotifyMotion 驱动、Play 清除 motion_ |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7 | UT | 状态机转换：IDLE/RUNNING/PAUSED/STOPPED |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5, AC-5.6 | UT | Duration/Delay/Iteration/FillMode/Direction 设置 |
+| VM-6 | AC-6.1, AC-6.2, AC-6.3 | UT | 全局 SetDurationScale 影响所有动画 |
+| VM-7 | AC-7.1, AC-7.2, AC-7.3 | UT | ProxyController 同步传播 |
+| VM-8 | AC-8.1, AC-8.2, AC-8.3 | UT | AnimatorGroup 编组播放/停止 |
+| VM-9 | AC-9.1, AC-9.2, AC-9.3, AC-9.4 | UT | PascalCase 回调 API |
+| VM-10 | AC-10.1, AC-10.2, AC-10.3, AC-10.4 | UT + XTS | UIContext.createAnimator + Static API + SimpleAnimatorOptions |
 
 ## API 变更分析
 
@@ -384,7 +384,7 @@
 ## 兼容性声明
 
 - **已有 API 行为变更:** 是
-  - onframe/onfinish/oncancel/onrepeat @deprecated since 12，推荐使用 PascalCase 版本（AC-9.1 ~ AC-9.4）
+  - onframe/onfinish/oncancel/onrepeat @deprecated since 12，推荐使用 PascalCase 版本（AC-9.1, AC-9.2, AC-9.3, AC-9.4）
   - Animator.createAnimator @deprecated since 9，推荐 Animator.create（AC-1.1）
   - AnimatorResult.update @deprecated since 9，推荐 reset（AC-10.4）
   - Animator.create @deprecated since 18，推荐 UIContext.createAnimator（AC-10.1）
@@ -398,7 +398,7 @@
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
 | 双驱动模型 | Animator 同时持有 Interpolator 列表和 Motion 单例，互斥播放 | AC-1.2, AC-3.1, AC-3.4 |
-| UI 线程约束 | Play/Pause/Stop/Finish/Cancel 均通过 CHECK_RUN_ON(UI) 校验 | AC-4.1 ~ AC-4.5 |
+| UI 线程约束 | Play/Pause/Stop/Finish/Cancel 均通过 CHECK_RUN_ON(UI) 校验 | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5 |
 | Scheduler 生命周期 | Scheduler 析构时自动 Stop，避免 vsync 泄漏 | AC-2.4 |
 | 全局缩放静态变量 | scale_ 为静态变量，影响所有 Animator 实例 | AC-6.1 |
 

@@ -77,7 +77,7 @@
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | 物理动画是否需要固定 duration | Motion-based 路径（SpringMotion）无固定 duration，运行至 IsCompleted；Curve-based 路径（SpringCurve）有 estimateDuration 但仍由 AnimateParam.duration 治理 | 统一使用固定 duration | 物理动画的本质是基于物理方程自然衰减，固定 duration 会破坏物理真实感；Motion-based 路径让动画自然结束更符合物理直觉 | AC-1.4, AC-2.3 |
-| ADR-2 | SpringModel 如何选择阻尼模型 | SpringModel::Build 按 cmk 判别式（damping²-4*mass*stiffness）自动选择：cmk≈0→CriticalDamped，cmk>0→Overdamped，cmk<0→Underdamped | 用户提供模型类型参数 | 自动选择降低了开发者理解成本；cmk 判别式是二阶 ODE 根的标准分类法，数学正确性有保证 | AC-3.1 ~ AC-3.3 |
+| ADR-2 | SpringModel 如何选择阻尼模型 | SpringModel::Build 按 cmk 判别式（damping²-4*mass*stiffness）自动选择：cmk≈0→CriticalDamped，cmk>0→Overdamped，cmk<0→Underdamped | 用户提供模型类型参数 | 自动选择降低了开发者理解成本；cmk 判别式是二阶 ODE 根的标准分类法，数学正确性有保证 | AC-3.1, AC-3.2, AC-3.3 |
 | ADR-3 | InterpolatingSpring / ResponsiveSpringMotion 的 MoveInternal 返回 0.0 | ace_engine 仅保存参数 + ToString，实际物理计算委托 rosen via NativeCurveHelper | 在 ace_engine 内部实现物理方程 | rosen 已有成熟的物理动画引擎实现，避免重复维护；ace_engine 仅需参数传递和序列化 | AC-2.4, AC-4.2 |
 | ADR-4 | SpringMotion 完成判定阈值 | NEAR_ZERO=0.1（position 和 velocity 均接近零时判定完成） | 使用更小阈值如 0.001 | 0.1 是物理动画自然停止的合理阈值，太小会导致动画尾部微小震荡无法结束；ScrollSpringMotion 重写 IsCompleted 仅判定 position | AC-1.5 |
 | ADR-5 | springMotion / responsiveSpringMotion / interpolatingSpring 是否支持 interpolate() 采样 | 不支持，MoveInternal 返回 0.0，ICurve.interpolate() 不可用 | 实现采样 | 物理动画时长不确定，时间无法归一化到 [0,1]，采样无意义 | AC-2.4, AC-4.2 |
@@ -114,14 +114,14 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `curves.springMotion(response?: number, dampingFraction?: number, overlapDuration?: number): ICurve` | Public | `@ohos.curves.d.ts:384` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `curves.responsiveSpringMotion(response?: number, dampingFraction?: number, overlapDuration?: number): ICurve` | Public | `@ohos.curves.d.ts:412` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `curves.interpolatingSpring(velocity: number, mass: number, stiffness: number, damping: number): ICurve` | Public | `@ohos.curves.d.ts:453` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `curves.springCurve(velocity: number, mass: number, stiffness: number, damping: number): ICurve` | Public | `@ohos.curves.d.ts:329` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `AnimateParam.curve: "spring-motion(response,dampingFraction,overlapDuration)"` | Public | `common.d.ts:4393` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `AnimateParam.curve: "responsive-spring-motion(response,dampingFraction,overlapDuration)"` | Public | `common.d.ts:4387` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `AnimateParam.curve: "interpolating-spring(velocity,mass,stiffness,damping)"` | Public | `common.d.ts:4384` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `AnimateParam.curve: "spring(velocity,mass,stiffness,damping)"` | Public | `common.d.ts:4390` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `curves.springMotion(response?: number, dampingFraction?: number, overlapDuration?: number): ICurve` | Public | `@ohos.curves.d.ts:484` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `curves.responsiveSpringMotion(response?: number, dampingFraction?: number, overlapDuration?: number): ICurve` | Public | `@ohos.curves.d.ts:531` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `curves.interpolatingSpring(velocity: number, mass: number, stiffness: number, damping: number): ICurve` | Public | `@ohos.curves.d.ts:578` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `curves.springCurve(velocity: number, mass: number, stiffness: number, damping: number): ICurve` | Public | `@ohos.curves.d.ts:395` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `AnimateParam.curve: "spring-motion(response,dampingFraction,overlapDuration)"` | Public | `api/@internal/component/ets/common.d.ts:4306` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `AnimateParam.curve: "responsive-spring-motion(response,dampingFraction,overlapDuration)"` | Public | `api/@internal/component/ets/common.d.ts:4300` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `AnimateParam.curve: "interpolating-spring(velocity,mass,stiffness,damping)"` | Public | `api/@internal/component/ets/common.d.ts:4297` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `AnimateParam.curve: "spring(velocity,mass,stiffness,damping)"` | Public | `api/@internal/component/ets/common.d.ts:4303` | 无 | SystemCapability.ArkUI.ArkUI.Full |
 
 ### 变更/废弃 API
 
@@ -401,7 +401,7 @@ cmk = damping² - 4 * mass * stiffness   (HIGH_RATIO=4.0, LOW_RATIO=2.0)
 
 ### ResponsiveSpringMotion / InterpolatingSpring (rosen 委托)
 
-`ResponsiveSpringMotion`（`curve.h:304-377`）：
+`ResponsiveSpringMotion`（`interfaces/inner_api/ace_kit/include/ui/animation/curve.h:304-377`）：
 - `MoveInternal(time)` 返回 `0.0f`（`:314-317`），注释明确 "The curve should use the curve in rosen"
 - 默认值（`:364-370`）：
   - `DEFAULT_SPRING_MOTION_RESPONSE = 0.55f`
@@ -412,7 +412,7 @@ cmk = damping² - 4 * mass * stiffness   (HIGH_RATIO=4.0, LOW_RATIO=2.0)
   - `DEFAULT_RESPONSIVE_SPRING_MOTION_BLEND_DURATION = 0.25f`
   - `DEFAULT_RESPONSIVE_SPRING_AMPLITUDE_RATIO = 0.001f`
 
-`InterpolatingSpring`（`curve.h:379-466`）：
+`InterpolatingSpring`（`interfaces/inner_api/ace_kit/include/ui/animation/curve.h:379-466`）：
 - `MoveInternal(time)` 返回 `0.0f`（`:389-392`），同样注释委托 rosen
 - 默认值（`:456-458`）：
   - `DEFAULT_INTERPOLATING_SPRING_MASS = 1.0f`

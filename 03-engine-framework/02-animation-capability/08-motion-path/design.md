@@ -44,8 +44,8 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK API | `common.d.ts:23727` `motionPath(value: MotionPathOptions)` | ArkTS 属性入口，@since 7 | 无修改（规格补录） |
-| JS Bridge | `frameworks/bridge/declarative/frontend/jsview/js_view_abstract.cpp` | 解析 motionPath 属性 → 调用 ViewAbstract::SetMotionPath | 无修改（规格补录） |
+| SDK API | `api/@internal/component/ets/common.d.ts:25404` `motionPath(value: MotionPathOptions)` | ArkTS 属性入口，@since 7 | 无修改（规格补录） |
+| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_abstract.cpp` | 解析 motionPath 属性 → 调用 ViewAbstract::SetMotionPath | 无修改（规格补录） |
 | View Layer | `frameworks/core/components_ng/base/view_abstract.cpp:7122-7128` | SetMotionPath：ACE_UPDATE_RENDER_CONTEXT(MotionPath, motionPath) | 无修改（规格补录） |
 | Render Property | `frameworks/core/components_ng/render/render_property.h:291-292` | MotionPathProperty：ACE_DEFINE_PROPERTY_GROUP_ITEM(MotionPath, MotionPathOption) | 无修改（规格补录） |
 | Render Context | `frameworks/core/components_ng/render/render_context.h:730-732` | ACE_DEFINE_PROPERTY_GROUP(Motion) + ACE_DEFINE_PROPERTY_FUNC_WITH_GROUP(Motion, MotionPath) | 无修改（规格补录） |
@@ -111,8 +111,8 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `motionPath(value: MotionPathOptions): T` | Public | `common.d.ts:23727` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `MotionPathOptions` (interface: path/from/to/rotatable) | Public | `common.d.ts:4553` | 无 | 同上 |
+| `motionPath(value: MotionPathOptions): T` | Public | `api/@internal/component/ets/common.d.ts:25404` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `MotionPathOptions` (interface: path/from/to/rotatable) | Public | `api/@internal/component/ets/common.d.ts:4470` | 无 | 同上 |
 
 ### 变更/废弃 API
 
@@ -142,19 +142,19 @@
 ```mermaid
 graph TB
     subgraph "API Layer"
-        SDK["common.d.ts:23727<br/>motionPath(MotionPathOptions)"]
+        SDK["api/@internal/component/ets/common.d.ts:25404<br/>motionPath(MotionPathOptions)"]
         OPTS["MotionPathOptions<br/>path / from / to / rotatable"]
     end
 
     subgraph "View Layer"
         BRIDGE["js_view_abstract.cpp<br/>属性解析"]
-        VIEW["view_abstract.cpp:7122<br/>SetMotionPath"]
+        VIEW["frameworks/core/components_ng/base/view_abstract.cpp:7122<br/>SetMotionPath"]
     end
 
     subgraph "Render Property Layer"
         RP["render_property.h:291<br/>MotionPathProperty"]
-        RC["render_context.h:730<br/>ACE_DEFINE_PROPERTY_GROUP(Motion)"]
-        ADAPTER["rosen_render_context.cpp:6523<br/>OnMotionPathUpdate"]
+        RC["frameworks/core/components_ng/render/render_context.h:730<br/>ACE_DEFINE_PROPERTY_GROUP(Motion)"]
+        ADAPTER["frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:6523<br/>OnMotionPathUpdate"]
     end
 
     subgraph "Evaluator Layer"
@@ -338,17 +338,17 @@ MotionPathEvaluator 提供 5 种子 Evaluator 工厂方法（`motion_path_evalua
 
 **MotionPathProperty**（`render_property.h:291-292`）：`ACE_DEFINE_PROPERTY_GROUP_ITEM(MotionPath, MotionPathOption)`
 
-**RenderContext**（`render_context.h:730-732`）：
+**RenderContext**（`frameworks/core/components_ng/render/render_context.h:730-732`）：
 - `ACE_DEFINE_PROPERTY_GROUP(Motion, MotionPathProperty)`
 - `ACE_DEFINE_PROPERTY_FUNC_WITH_GROUP(Motion, MotionPath, MotionPathOption)`
 
-**RosenRenderContext::OnMotionPathUpdate**（`rosen_render_context.cpp:6523-6537`）：
+**RosenRenderContext::OnMotionPathUpdate**（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:6523-6537`）：
 - 如果 path 为空：`rsNode_->SetMotionPathOption(nullptr)`（`:6528`）
 - 否则：创建 `Rosen::RSMotionPathOption(motionPath.GetPath())`，`rsNode_->SetMotionPathOption(...)`（`:6531-6537`）
 
 ### SharedTransition 复用
 
-`SharedTransitionExchange::CreateTranslateAnimation`（`shared_transition_effect.cpp:135-153`）：
+`SharedTransitionExchange::CreateTranslateAnimation`（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:135-153`）：
 - 如果 `option_->motionPathOption.IsValid()`（`:135`）：
   - 创建 `MotionPathEvaluator(option_->motionPathOption, Offset(0,0), diff)`（`:136-137`）
   - `translateAnimation->SetEvaluator(motionPathEvaluator->CreateDimensionOffsetEvaluator())`（`:138`）

@@ -45,104 +45,104 @@
 
 ### US-1: TransitionEffect 预设效果
 
-**角色**: 应用开发者
-**期望**: 我想要使用预设的 TransitionEffect 实现组件转场
-**价值**: 以便快速实现常见的 appear/disappear 动画效果
+**作为** 应用开发者
+**我想要** 使用预设的 TransitionEffect 实现组件转场
+**以便** 快速实现常见的 appear/disappear 动画效果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-1.1 | WHEN 使用 `TransitionEffect.OPACITY` THEN 组件 appear 时 opacity 0→1，disappear 时 opacity 1→0（SDK common.d.ts:6358-6368） | 正常 |
-| AC-1.2 | WHEN 使用 `TransitionEffect.IDENTITY` THEN 组件 appear/disappear 时不做任何变换（SDK common.d.ts:6355） | 正常 |
-| AC-1.3 | WHEN 使用 `TransitionEffect.SLIDE` THEN 等价于 `asymmetric(move(START), move(END))`，appear 从 START 边滑入，disappear 从 END 边滑出（SDK common.d.ts:6371-6390） | 正常 |
+| AC-1.1 | WHEN 使用 `TransitionEffect.OPACITY` THEN 组件 appear 时 opacity 0→1，disappear 时 opacity 1→0（SDK api/@internal/component/ets/common.d.ts:6232） | 正常 |
+| AC-1.2 | WHEN 使用 `TransitionEffect.IDENTITY` THEN 组件 appear/disappear 时不做任何变换（SDK api/@internal/component/ets/common.d.ts:6219） | 正常 |
+| AC-1.3 | WHEN 使用 `TransitionEffect.SLIDE` THEN 等价于 `asymmetric(move(START), move(END))`，appear 从 START 边滑入，disappear 从 END 边滑出（SDK api/@internal/component/ets/common.d.ts:6248） | 正常 |
 | AC-1.4 | WHEN 使用 `TransitionEffect.SLIDE_SWITCH` THEN 使用内置 600ms cubicBezier(0.24,0,0.5,1.0) + scale 0.85 动画（`rosen_transition_effect.cpp:24-29`） | 正常 |
 
 ### US-2: TransitionEffect 工厂方法
 
-**角色**: 应用开发者
-**期望**: 我想要通过工厂方法自定义转场效果
-**价值**: 以便实现超出预设效果的定制化转场
+**作为** 应用开发者
+**我想要** 通过工厂方法自定义转场效果
+**以便** 实现超出预设效果的定制化转场
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN 使用 `TransitionEffect.translate({ x: 100, y: 0, z: 0 })` THEN 组件 appear 时从 (100,0,0) 平移到原位，disappear 时从原位平移到 (100,0,0)（SDK common.d.ts:6422） | 正常 |
-| AC-2.2 | WHEN 使用 `TransitionEffect.opacity(0.5)` THEN appear 时 opacity 从 0.5→1，disappear 时 1→0.5（SDK common.d.ts:6479） | 正常 |
-| AC-2.3 | WHEN `TransitionEffect.opacity(alpha)` 的 alpha < 0 THEN 取 0；alpha > 1 THEN 取 1（SDK common.d.ts:6469-6470） | 边界 |
-| AC-2.4 | WHEN 使用 `TransitionEffect.move(TransitionEdge.TOP)` THEN 组件从 TOP 边滑入/滑出（SDK common.d.ts:6495） | 正常 |
-| AC-2.5 | WHEN 使用 `TransitionEffect.scale({ x: 0.5, y: 0.5 })` THEN appear 时从 (0.5,0.5) 缩放到 (1,1)（SDK common.d.ts:6463） | 正常 |
-| AC-2.6 | WHEN 使用 `TransitionEffect.rotate({ x: 0, y: 0, z: 1, angle: 90 })` THEN appear 时从 90° 旋转到 0°（SDK common.d.ts:6442） | 正常 |
+| AC-2.1 | WHEN 使用 `TransitionEffect.translate({ x: 100, y: 0, z: 0 })` THEN 组件 appear 时从 (100,0,0) 平移到原位，disappear 时从原位平移到 (100,0,0)（SDK api/@internal/component/ets/common.d.ts:6288） | 正常 |
+| AC-2.2 | WHEN 使用 `TransitionEffect.opacity(0.5)` THEN appear 时 opacity 从 0.5→1，disappear 时 1→0.5（SDK api/@internal/component/ets/common.d.ts:6359） | 正常 |
+| AC-2.3 | WHEN `TransitionEffect.opacity(alpha)` 的 alpha < 0 THEN 取 0；alpha > 1 THEN 取 1（SDK api/@internal/component/ets/common.d.ts:6359） | 边界 |
+| AC-2.4 | WHEN 使用 `TransitionEffect.move(TransitionEdge.TOP)` THEN 组件从 TOP 边滑入/滑出（SDK api/@internal/component/ets/common.d.ts:6375） | 正常 |
+| AC-2.5 | WHEN 使用 `TransitionEffect.scale({ x: 0.5, y: 0.5 })` THEN appear 时从 (0.5,0.5) 缩放到 (1,1)（SDK api/@internal/component/ets/common.d.ts:6340） | 正常 |
+| AC-2.6 | WHEN 使用 `TransitionEffect.rotate({ x: 0, y: 0, z: 1, angle: 90 })` THEN appear 时从 90° 旋转到 0°（SDK api/@internal/component/ets/common.d.ts:6313） | 正常 |
 
 ### US-3: combine 链式组合
 
-**角色**: 应用开发者
-**期望**: 我想要组合多个转场效果
-**价值**: 以便实现复合动画（如同时平移和淡入）
+**作为** 应用开发者
+**我想要** 组合多个转场效果
+**以便** 实现复合动画（如同时平移和淡入）
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN 调用 `effect1.combine(effect2)` THEN effect2 追加到 effect1 的 successor 链尾（SDK common.d.ts:6561） | 正常 |
+| AC-3.1 | WHEN 调用 `effect1.combine(effect2)` THEN effect2 追加到 effect1 的 successor 链尾（SDK api/@internal/component/ets/common.d.ts:6444） | 正常 |
 | AC-3.2 | WHEN 使用 `TransitionEffect.OPACITY.combine(TransitionEffect.translate({x:100}))` THEN appear 时先执行 opacity 效果再执行 translate 效果 | 正常 |
 | AC-3.3 | WHEN ParseChainedTransition 解析 successor_ 属性 THEN 递归调用 `ParseChainedTransition(successor, context)` 构建完整链（`js_view_abstract.cpp:2133-2134`） | 正常 |
-| AC-3.4 | WHEN combine 被多次链式调用 THEN 形成单链表结构，通过 `next_` 指针依次链接（`transition_property.h:166-169, 174-177`） | 正常 |
+| AC-3.4 | WHEN combine 被多次链式调用 THEN 形成单链表结构，通过 `next_` 指针依次链接（`frameworks/core/components_ng/property/transition_property.h:166-169, 174-177`） | 正常 |
 
 ### US-4: Asymmetric 非对称效果
 
-**角色**: 应用开发者
-**期望**: 我想要为 appear 和 disappear 设置不同的转场效果
-**价值**: 以便实现更自然的交互（如 appear 从左滑入，disappear 向右滑出）
+**作为** 应用开发者
+**我想要** 为 appear 和 disappear 设置不同的转场效果
+**以便** 实现更自然的交互（如 appear 从左滑入，disappear 向右滑出）
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN 使用 `TransitionEffect.asymmetric(TransitionEffect.move(TransitionEdge.START), TransitionEffect.move(TransitionEdge.END))` THEN appear 使用 move(START)，disappear 使用 move(END)（SDK common.d.ts:6514） | 正常 |
-| AC-4.2 | WHEN ChainedAsymmetricEffect 存储 appear/disappear THEN 使用独立的 `appearEffect_` 和 `disappearEffect_` 字段，不共享 successor 链（`transition_property.h:463-465`） | 正常 |
+| AC-4.1 | WHEN 使用 `TransitionEffect.asymmetric(TransitionEffect.move(TransitionEdge.START), TransitionEffect.move(TransitionEdge.END))` THEN appear 使用 move(START)，disappear 使用 move(END)（SDK api/@internal/component/ets/common.d.ts:6396） | 正常 |
+| AC-4.2 | WHEN ChainedAsymmetricEffect 存储 appear/disappear THEN 使用独立的 `appearEffect_` 和 `disappearEffect_` 字段，不共享 successor 链（`frameworks/core/components_ng/property/transition_property.h:463-465`） | 正常 |
 | AC-4.3 | WHEN ParseChainedTransition 解析 type_="asymmetric" THEN 调用 `ParseChainedAsymmetricTransition` 分别解析 appear 和 disappear 子效果（`js_view_abstract.cpp:2065, 919-923`） | 正常 |
 
 ### US-5: animation 动画参数
 
-**角色**: 应用开发者
-**期望**: 我想要自定义转场效果的动画参数（时长、曲线、延迟）
-**价值**: 以便控制转场动画的节奏
+**作为** 应用开发者
+**我想要** 自定义转场效果的动画参数（时长、曲线、延迟）
+**以便** 控制转场动画的节奏
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN 调用 `effect.animation({ duration: 300, curve: Curve.EaseOut, delay: 100 })` THEN AnimationOption 被设到 effect 上，标记 `AnimationInterface::TRANSITION`（`transition_property.h:178-184`） | 正常 |
+| AC-5.1 | WHEN 调用 `effect.animation({ duration: 300, curve: Curve.EaseOut, delay: 100 })` THEN AnimationOption 被设到 effect 上，标记 `AnimationInterface::TRANSITION`（`frameworks/core/components_ng/property/transition_property.h:178-184`） | 正常 |
 | AC-5.2 | WHEN 对 SLIDE_SWITCH 调用 `.animation()` THEN 用户参数覆盖内置 600ms cubicBezier(0.24,0,0.5,1.0)（`rosen_transition_effect.cpp:597`） | 正常 |
-| AC-5.3 | WHEN effect 的 animation_ 的 onFinish 被设置 THEN 在 TransitionEffect.animation() 中不生效（SDK common.d.ts:6536-6537 标注"onFinish callback does not work here"） | 边界 |
+| AC-5.3 | WHEN effect 的 animation_ 的 onFinish 被设置 THEN 在 TransitionEffect.animation() 中不生效（SDK api/@internal/component/ets/common.d.ts:6430 标注"onFinish callback does not work here"） | 边界 |
 
 ### US-6: onFinish 完成回调
 
-**角色**: 应用开发者
-**期望**: 我想要在转场动画结束时获得回调
-**价值**: 以便在转场完成后执行后续逻辑
+**作为** 应用开发者
+**我想要** 在转场动画结束时获得回调
+**以便** 在转场完成后执行后续逻辑
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN 使用 `.transition(effect, onFinish)` THEN 动画结束时调用 `onFinish(transitionIn: boolean)`，appear 时 transitionIn=true，disappear 时 transitionIn=false（SDK common.d.ts:11412, 21486） | 正常 |
-| AC-6.2 | WHEN `SetChainedTransition` 被调用 THEN `target->SetTransitionUserCallback(std::move(finishCallback))` 将回调写入 RenderContext（`view_abstract.cpp:5972`） | 正常 |
-| AC-6.3 | WHEN API < 12 THEN 不支持 onFinish 参数，需使用 .transition(effect) 重载（SDK common.d.ts:21486 @since 12） | 边界 |
+| AC-6.1 | WHEN 使用 `.transition(effect, onFinish)` THEN 动画结束时调用 `onFinish(transitionIn: boolean)`，appear 时 transitionIn=true，disappear 时 transitionIn=false（SDK api/@internal/component/ets/common.d.ts:11815, 22854） | 正常 |
+| AC-6.2 | WHEN `SetChainedTransition` 被调用 THEN `target->SetTransitionUserCallback(std::move(finishCallback))` 将回调写入 RenderContext（`frameworks/core/components_ng/base/view_abstract.cpp:5972`） | 正常 |
+| AC-6.3 | WHEN API < 12 THEN 不支持 onFinish 参数，需使用 .transition(effect) 重载（SDK api/@internal/component/ets/common.d.ts:22854 @since 12） | 边界 |
 
 ### US-7: TransitionOptions 旧 API 兼容
 
-**角色**: 应用开发者
-**期望**: 我想要了解旧 API TransitionOptions 的行为和迁移方式
-**价值**: 以便将旧代码迁移到 TransitionEffect
+**作为** 应用开发者
+**我想要** 了解旧 API TransitionOptions 的行为和迁移方式
+**以便** 将旧代码迁移到 TransitionEffect
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-7.1 | WHEN 使用 `TransitionOptions { type: TransitionType.All, opacity: 0 }` THEN 等价于 `TransitionEffect.opacity(0)`，appear 时 0→1，disappear 时 1→0（SDK common.d.ts:6053-6060） | 正常 |
-| AC-7.2 | WHEN `TransitionOptions` 未设置 opacity/translate/scale/rotate THEN 使用默认 opacity=0（`transition_property.h:112-118` GetDefaultTransition） | 正常 |
+| AC-7.1 | WHEN 使用 `TransitionOptions { type: TransitionType.All, opacity: 0 }` THEN 等价于 `TransitionEffect.opacity(0)`，appear 时 0→1，disappear 时 1→0（SDK api/@internal/component/ets/common.d.ts:5892） | 正常 |
+| AC-7.2 | WHEN `TransitionOptions` 未设置 opacity/translate/scale/rotate THEN 使用默认 opacity=0（`frameworks/core/components_ng/property/transition_property.h:112-118` GetDefaultTransition） | 正常 |
 | AC-7.3 | WHEN API 12+ 调用 `.transition()` 无参数 THEN 执行 `CleanTransition()` + `SetChainedTransition(nullptr, nullptr)` 清除转场（`js_view_abstract.cpp:2502-2505`） | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.4 | R-1, R-2, R-3, R-4 | TASK-TRANSITION-01 | UT + 手工 | TransitionEffect 预设测试 |
-| AC-2.1 ~ AC-2.6 | R-5, R-6, R-7 | TASK-TRANSITION-01 | UT | 工厂方法测试 |
-| AC-3.1 ~ AC-3.4 | R-8, R-9 | TASK-TRANSITION-01 | UT | combine 链式测试 |
-| AC-4.1 ~ AC-4.3 | R-10, R-11 | TASK-TRANSITION-01 | UT | asymmetric 测试 |
-| AC-5.1 ~ AC-5.3 | R-12, R-13 | TASK-TRANSITION-01 | UT + 手工 | animation 参数测试 |
-| AC-6.1 ~ AC-6.3 | R-14, R-15 | TASK-TRANSITION-01 | UT | onFinish 回调测试 |
-| AC-7.1 ~ AC-7.3 | R-16, R-17 | TASK-TRANSITION-01 | UT | 旧 API 兼容测试 |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4 | R-1, R-2, R-3, R-4 | TASK-TRANSITION-01 | UT + 手工 | TransitionEffect 预设测试 |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6 | R-5, R-6, R-7 | TASK-TRANSITION-01 | UT | 工厂方法测试 |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4 | R-8, R-9 | TASK-TRANSITION-01 | UT | combine 链式测试 |
+| AC-4.1, AC-4.2, AC-4.3 | R-10, R-11 | TASK-TRANSITION-01 | UT | asymmetric 测试 |
+| AC-5.1, AC-5.2, AC-5.3 | R-12, R-13 | TASK-TRANSITION-01 | UT + 手工 | animation 参数测试 |
+| AC-6.1, AC-6.2, AC-6.3 | R-14, R-15 | TASK-TRANSITION-01 | UT | onFinish 回调测试 |
+| AC-7.1, AC-7.2, AC-7.3 | R-16, R-17 | TASK-TRANSITION-01 | UT | 旧 API 兼容测试 |
 
 ## 规则定义
 
@@ -155,16 +155,16 @@
 | R-3 | 行为 | TransitionEffect.SLIDE | 等价 asymmetric(move(START), move(END)) | RTL 下 START/END 反转 | AC-1.3 |
 | R-4 | 行为 | TransitionEffect.SLIDE_SWITCH | 内置 600ms cubicBezier(0.24,0,0.5,1.0) + scale 0.85 | 用户可通过 .animation() 覆盖 | AC-1.4 |
 | R-5 | 行为 | TransitionEffect.translate(options) | appear 从指定偏移平移到原位 | — | AC-2.1 |
-| R-6 | 边界 | TransitionEffect.opacity(alpha) | alpha < 0 取 0，alpha > 1 取 1 | SDK common.d.ts:6469-6470 | AC-2.3 |
+| R-6 | 边界 | TransitionEffect.opacity(alpha) | alpha < 0 取 0，alpha > 1 取 1 | SDK api/@internal/component/ets/common.d.ts:6359 | AC-2.3 |
 | R-7 | 行为 | TransitionEffect.move(edge) | 从指定 TransitionEdge 滑入/滑出 | TOP/BOTTOM/START/END | AC-2.4 |
 | R-8 | 行为 | effect1.combine(effect2) | effect2 追加到 effect1 的 successor 链尾 | 单链表结构 | AC-3.1, AC-3.4 |
 | R-9 | 行为 | ParseChainedTransition 解析 successor_ | 递归调用构建完整链 | `js_view_abstract.cpp:2133-2134` | AC-3.3 |
 | R-10 | 行为 | TransitionEffect.asymmetric(appear, disappear) | appear 和 disappear 使用独立效果 | 不共享 successor 链 | AC-4.1 |
-| R-11 | 行为 | ChainedAsymmetricEffect 存储 | 独立 appearEffect_ 和 disappearEffect_ | `transition_property.h:463-465` | AC-4.2 |
-| R-12 | 行为 | effect.animation(value) | AnimationOption 被标记 AnimationInterface::TRANSITION | `transition_property.h:178-184` | AC-5.1 |
+| R-11 | 行为 | ChainedAsymmetricEffect 存储 | 独立 appearEffect_ 和 disappearEffect_ | `frameworks/core/components_ng/property/transition_property.h:463-465` | AC-4.2 |
+| R-12 | 行为 | effect.animation(value) | AnimationOption 被标记 AnimationInterface::TRANSITION | `frameworks/core/components_ng/property/transition_property.h:178-184` | AC-5.1 |
 | R-13 | 边界 | SLIDE_SWITCH 的 .animation() | 用户参数覆盖内置 SLIDE_SWITCH_DEFAULT_OPTION | `rosen_transition_effect.cpp:597` | AC-5.2 |
 | R-14 | 行为 | .transition(effect, onFinish) | 动画结束时调用 onFinish(transitionIn) | transitionIn=true (appear) / false (disappear) | AC-6.1 |
-| R-15 | 边界 | API < 12 | 不支持 onFinish 参数 | SDK common.d.ts:21486 @since 12 | AC-6.3 |
+| R-15 | 边界 | API < 12 | 不支持 onFinish 参数 | SDK api/@internal/component/ets/common.d.ts:22854 @since 12 | AC-6.3 |
 | R-16 | 行为 | TransitionOptions { opacity: 0 } | 等价 TransitionEffect.opacity(0) | @deprecated since 10 | AC-7.1 |
 | R-17 | 恢复 | API 12+ .transition() 无参 | CleanTransition + SetChainedTransition(nullptr, nullptr) | `js_view_abstract.cpp:2502-2505` | AC-7.3 |
 
@@ -174,13 +174,13 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.4 | UT + 手工 | 预设效果 OPACITY/IDENTITY/SLIDE/SLIDE_SWITCH |
-| VM-2 | AC-2.1 ~ AC-2.6 | UT | 工厂方法 translate/opacity/move/scale/rotate |
-| VM-3 | AC-3.1 ~ AC-3.4 | UT | combine 链式组合和递归解析 |
-| VM-4 | AC-4.1 ~ AC-4.3 | UT | asymmetric 非对称效果 |
-| VM-5 | AC-5.1 ~ AC-5.3 | UT + 手工 | animation 参数和 SLIDE_SWITCH 覆盖 |
-| VM-6 | AC-6.1 ~ AC-6.3 | UT | onFinish 回调和版本兼容 |
-| VM-7 | AC-7.1 ~ AC-7.3 | UT | TransitionOptions 旧 API 兼容和清除 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4 | UT + 手工 | 预设效果 OPACITY/IDENTITY/SLIDE/SLIDE_SWITCH |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6 | UT | 工厂方法 translate/opacity/move/scale/rotate |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 | UT | combine 链式组合和递归解析 |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3 | UT | asymmetric 非对称效果 |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3 | UT + 手工 | animation 参数和 SLIDE_SWITCH 覆盖 |
+| VM-6 | AC-6.1, AC-6.2, AC-6.3 | UT | onFinish 回调和版本兼容 |
+| VM-7 | AC-7.1, AC-7.2, AC-7.3 | UT | TransitionOptions 旧 API 兼容和清除 |
 
 ## API 变更分析
 

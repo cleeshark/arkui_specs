@@ -20,10 +20,10 @@
 
 | 项 | 补充说明（如需） |
 |----|------------------|
-| 整体曲线强制 EASE_IN_OUT | keyframeAnimateTo 的 overallAnimationOption.curve 被硬编码为 Curves::EASE_IN_OUT（`js_view_context.cpp:911`），用户不可覆盖；实际插值曲线来自每个 KeyframeState.curve |
-| 逐帧曲线解析 | ParseKeyframes 调用 `ParseCurve(executionContext, curveArgs, true)`，第三个参数 `exceptSpring=true` 表示 springMotion/responsiveSpringMotion/interpolatingSpring 不被支持（`js_view_context.cpp:430`） |
-| 总时长 = 各帧时长之和 | `js_view_context.cpp:906-908` 循环累加 keyframe.duration 赋值给 overallAnimationOption.SetDuration(duration) |
-| expectedFrameRateRange | 自 API 19 起新增，通过 ParseKeyframeOverallParam 解析为 FrameRateRange（`js_view_context.cpp:389-398`） |
+| 整体曲线强制 EASE_IN_OUT | keyframeAnimateTo 的 overallAnimationOption.curve 被硬编码为 Curves::EASE_IN_OUT（`js_view_context.cpp:948`），用户不可覆盖；实际插值曲线来自每个 KeyframeState.curve |
+| 逐帧曲线解析 | ParseKeyframes 调用 `ParseCurve(executionContext, curveArgs, true)`，第三个参数 `exceptSpring=true` 表示 springMotion/responsiveSpringMotion/interpolatingSpring 不被支持（`js_view_context.cpp:466`） |
+| 总时长 = 各帧时长之和 | `js_view_context.cpp:944-946` 循环累加 keyframe.duration 赋值给 overallAnimationOption.SetDuration(duration) |
+| expectedFrameRateRange | 自 API 19 起新增，通过 ParseKeyframeOverallParam 解析为 FrameRateRange（`js_view_context.cpp:425`） |
 
 ## 上下文和现状
 
@@ -43,11 +43,11 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK API Layer | `interface/sdk-js/api/@ohos.arkui.UIContext.d.ts:5561` | `keyframeAnimateTo(param: KeyframeAnimateParam, keyframes: Array<KeyframeState>): void` | 无修改（规格补录） |
-| SDK Type Layer | `interface/sdk-js/api/@internal/component/ets/common.d.ts:29918-30065` | KeyframeAnimateParam（delay/iterations/onFinish/expectedFrameRateRange）+ KeyframeState（duration/curve/event） | 无修改（规格补录） |
-| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:870` | `JSViewContext::JSKeyframeAnimateTo` 入口，校验参数、解析 overallParam 和 keyframes | 无修改（规格补录） |
-| JS Bridge (Parser) | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:369-434` | `ParseKeyframeOverallParam` / `ParseKeyframes` 解析 delay/iterations/onFinish/expectedFrameRateRange 和逐帧 duration/curve/event | 无修改（规格补录） |
-| JS Bridge (Runner) | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:487-522` | `StartKeyframeAnimation` 打开隐式作用域、循环 AddDurationKeyFrame、关闭隐式作用域 | 无修改（规格补录） |
+| SDK API Layer | `interface/sdk-js/api/@ohos.arkui.UIContext.d.ts:6237` | `keyframeAnimateTo(param: KeyframeAnimateParam, keyframes: Array<KeyframeState>): void` | 无修改（规格补录） |
+| SDK Type Layer | `interface/sdk-js/api/@internal/component/ets/common.d.ts:31743-31889` | KeyframeAnimateParam（delay/iterations/onFinish/expectedFrameRateRange）+ KeyframeState（duration/curve/event） | 无修改（规格补录） |
+| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:907` | `JSViewContext::JSKeyframeAnimateTo` 入口，校验参数、解析 overallParam 和 keyframes | 无修改（规格补录） |
+| JS Bridge (Parser) | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:405,441` | `ParseKeyframeOverallParam` / `ParseKeyframes` 解析 delay/iterations/onFinish/expectedFrameRateRange 和逐帧 duration/curve/event | 无修改（规格补录） |
+| JS Bridge (Runner) | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:523` | `StartKeyframeAnimation` 打开隐式作用域、循环 AddDurationKeyFrame、关闭隐式作用域 | 无修改（规格补录） |
 | Animation Core | `frameworks/core/animation/keyframe_animation.h` | `KeyframeAnimation<T>::RunAsync` 打开隐式动画、逐帧 AddKeyFrame 到 Scheduler | 无修改（规格补录） |
 | Animation Core (Data) | `frameworks/core/animation/keyframe.h` | `Keyframe<T>` 持有 normalized keyTime [0,1]、keyValue、curve | 无修改（规格补录） |
 | Animation Core (Eval) | `frameworks/core/animation/evaluator.h` | `LinearEvaluator<T>::Evaluate(begin, end, fraction)` 线性插值；Color 特化使用 gamma 空间插值 | 无修改（规格补录） |
@@ -67,7 +67,7 @@
 
 | 维度 | 设计结论 |
 |------|----------|
-| 弹簧曲线排除 | ParseKeyframes 的 `exceptSpring=true` 参数（`js_view_context.cpp:430`）会在 ParseCurve 中将 springMotion/responsiveSpringMotion/interpolatingSpring 降级为 EASE_IN_OUT，SDK 文档也明确标注不支持 |
+| 弹簧曲线排除 | ParseKeyframes 的 `exceptSpring=true` 参数（`js_view_context.cpp:466`）会在 ParseCurve 中将 springMotion/responsiveSpringMotion/interpolatingSpring 降级为 EASE_IN_OUT，SDK 文档也明确标注不支持 |
 | Form 动画限制 | Form 场景下 duration 受 FORM_MAX_DURATION 限制（API 26+），delay 被清零 |
 | 多设备适配 | 关键帧动画行为在手机/平板/折叠屏上无差异 |
 
@@ -111,14 +111,14 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `UIContext.keyframeAnimateTo(param: KeyframeAnimateParam, keyframes: Array<KeyframeState>): void` | Public | `@ohos.arkui.UIContext.d.ts:5561` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `KeyframeAnimateParam.delay?: number` | Public | `common.d.ts:29941` | 无 | 同上 |
-| `KeyframeAnimateParam.iterations?: number` | Public | `common.d.ts:29963` | 无 | 同上 |
-| `KeyframeAnimateParam.onFinish?: () => void` | Public | `common.d.ts:29977` | 无 | 同上 |
-| `KeyframeAnimateParam.expectedFrameRateRange?: ExpectedFrameRateRange` | Public | `common.d.ts:29997` | 无 | 同上 |
-| `KeyframeState.duration: number` | Public | `common.d.ts:30026` | 无 | 同上 |
-| `KeyframeState.curve?: Curve \| string \| ICurve` | Public | `common.d.ts:30052` | 无 | 同上 |
-| `KeyframeState.event: () => void` | Public | `common.d.ts:30064` | 无 | 同上 |
+| `UIContext.keyframeAnimateTo(param: KeyframeAnimateParam, keyframes: Array<KeyframeState>): void` | Public | `@ohos.arkui.UIContext.d.ts:6237` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `KeyframeAnimateParam.delay?: number` | Public | `api/@internal/component/ets/common.d.ts:31766` | 无 | 同上 |
+| `KeyframeAnimateParam.iterations?: number` | Public | `api/@internal/component/ets/common.d.ts:31788` | 无 | 同上 |
+| `KeyframeAnimateParam.onFinish?: () => void` | Public | `api/@internal/component/ets/common.d.ts:31802` | 无 | 同上 |
+| `KeyframeAnimateParam.expectedFrameRateRange?: ExpectedFrameRateRange` | Public | `api/@internal/component/ets/common.d.ts:31822` | 无 | 同上 |
+| `KeyframeState.duration: number` | Public | `api/@internal/component/ets/common.d.ts:31851` | 无 | 同上 |
+| `KeyframeState.curve?: Curve \| string \| ICurve` | Public | `api/@internal/component/ets/common.d.ts:31877` | 无 | 同上 |
+| `KeyframeState.event: () => void` | Public | `api/@internal/component/ets/common.d.ts:31889` | 无 | 同上 |
 
 ### 变更/废弃 API
 
@@ -154,7 +154,7 @@ graph TB
     end
 
     subgraph "JS Bridge Layer"
-        JS_ENTRY["JSViewContext::JSKeyframeAnimateTo<br/>js_view_context.cpp:870"]
+        JS_ENTRY["JSViewContext::JSKeyframeAnimateTo<br/>js_view_context.cpp:907"]
         PARSE_OVERALL["ParseKeyframeOverallParam<br/>delay/iterations/onFinish/expectedFrameRateRange"]
         PARSE_KEYFRAMES["ParseKeyframes<br/>duration/curve/event"]
         START_KF["StartKeyframeAnimation<br/>OpenImplicit → AddDurationKeyFrame → CloseImplicit"]
@@ -350,7 +350,7 @@ class Keyframe : public AceType {
 
 ### keyframeAnimateTo 隐式作用域
 
-`JSViewContext::JSKeyframeAnimateTo`（`js_view_context.cpp:870`）是关键帧动画的 JS 入口。执行流程：
+`JSViewContext::JSKeyframeAnimateTo`（`js_view_context.cpp:907`）是关键帧动画的 JS 入口。执行流程：
 
 1. **参数校验**：`info.Length() < 2` 或 `info[0]` 非对象或 `info[1]` 非数组时直接 return（`:878-886`）；空数组时 return（`:888-890`）
 2. **线程检查**：通过 `Container::CheckRunOnThreadByThreadId` 确保在 UI 线程执行（`:894-898`）
@@ -361,7 +361,7 @@ class Keyframe : public AceType {
 
 ### StartKeyframeAnimation 执行流程
 
-`StartKeyframeAnimation`（`js_view_context.cpp:487`）负责打开隐式动画作用域并逐帧注册：
+`StartKeyframeAnimation`（`js_view_context.cpp:523`）负责打开隐式动画作用域并逐帧注册：
 
 1. **FlushBuild**：`pipelineContext->FlushBuild()`（`:491`）确保构建完成
 2. **FlushUITasks**：非 Layouting 时 `FlushUITasks(true)`（`:493`）
@@ -399,7 +399,7 @@ class Keyframe : public AceType {
 |----|------|------|----------|-------|
 | 弹簧曲线不支持可能导致开发者困惑 | API | 中 | SDK 文档已明确标注不支持 springMotion/responsiveSpringMotion/interpolatingSpring | ArkUI SIG |
 | 整体 EASE_IN_OUT 被硬编码可能误用 | API | 低 | 代码注释已说明"actual curve is in keyframe"，SDK 文档未暴露整体 curve 参数 | ArkUI SIG |
-| Layouting 时关键帧动画可能不生成 | 架构 | 低 | 日志 TAG_LOGI 标注"maybe some layout keyframe animation not generated"（`js_view_context.cpp:514`） | ArkUI SIG |
+| Layouting 时关键帧动画可能不生成 | 架构 | 低 | 日志 TAG_LOGI 标注"maybe some layout keyframe animation not generated"（`js_view_context.cpp:550`） | ArkUI SIG |
 
 ## 设计审批
 
