@@ -39,7 +39,7 @@
 | interface/sdk-js | `api/@internal/component/ets/common.d.ts` | KeyframeAnimateParam / KeyframeState 接口声明 | 规格对照 |
 | interface/sdk-js | `api/@ohos.arkui.UIContext.d.ts` | UIContext.keyframeAnimateTo 方法声明 | 规格对照 |
 | ace_engine | `frameworks/core/interfaces/native/implementation/animation_extender_accessor.cpp` | Static ArkTS AnimationExtender 入口（KeyframeAnimationImpl 消费者） | 规格补录 |
-| ace_engine | `frameworks/core/interfaces/native`（ace_ndk 关键帧实现） | Native C-API 关键帧入口（无空数组守卫、不读取 expectedFrameRateRange、不排除弹簧曲线） | 规格补录 |
+| ace_engine | `frameworks/core/interfaces/native/implementation` | Native C-API（ace_ndk）关键帧实现目录：无空数组守卫、不读取 expectedFrameRateRange、不排除弹簧曲线 | 规格补录 |
 
 ### 调用链层级分析
 
@@ -152,7 +152,7 @@
 
 ### bundle.json 变更
 
-关键帧动画作为 ace_engine 内部能力，无独立 bundle.json 变更。Native C-API 关键帧入口随 interfaces/native（ace_ndk）既有构建目标发布，Static ArkTS AnimationExtender 随 arkts 静态入口产物发布，均无新增构建目标。
+关键帧动画作为 ace_engine 内部能力，无独立 bundle.json 变更。Native C-API 关键帧入口随 ace_ndk 既有构建目标发布，Static ArkTS AnimationExtender 随 arkts 静态入口产物发布，均无新增构建目标。
 
 ## 可选设计扩展
 

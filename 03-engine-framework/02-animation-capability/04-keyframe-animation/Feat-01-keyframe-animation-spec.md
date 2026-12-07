@@ -291,7 +291,7 @@
 | 多窗口/分屏 | 否 | 无窗口相关特殊行为 | — |
 | 多用户 | 否 | 无用户相关状态 | — |
 | 版本升级 | 是 | API 19 新增 expectedFrameRateRange，API 26 Form duration 限制 | AC-6.1 |
-| 生态兼容 | 是 | Native C-API 入口存在（interfaces/native ace_ndk 关键帧实现）、Static ArkTS AnimationExtender 入口存在，与动态 ArkTS 入口共用 KeyframeAnimation 核心 | AC-1.1 |
+| 生态兼容 | 是 | Native C-API 入口存在（ace_ndk 关键帧实现）、Static ArkTS AnimationExtender 入口存在，与动态 ArkTS 入口共用 KeyframeAnimation 核心 | AC-1.1 |
 
 ## 行为场景（可选，Gherkin）
 
