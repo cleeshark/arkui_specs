@@ -864,6 +864,18 @@ def validate_aggregation_document(
                     ),
                     actual=str(content_hash) if evidence_id else "",
                 ))
+            extra_keys = sorted(set(evidence_row) - K.EVIDENCE_FIELDS)
+            if extra_keys:
+                # additionalProperties mirror (issue #112): the final schema
+                # rejects rows carrying non-schema fields; the deterministic
+                # corrector repairs them from the catalog or trims.
+                errors.append(_err(
+                    "EVIDENCE_ROW_INVALID", row_label,
+                    entity_type="evidence", entity_id=str(evidence_id or ""),
+                    expected=f"only the published evidence fields "
+                             f"{sorted(K.EVIDENCE_FIELDS)}",
+                    actual=f"unexpected fields {extra_keys}",
+                ))
 
     if aggregation_context is not None:
         mappings_by_id = criteria_by_id(aggregation_context)

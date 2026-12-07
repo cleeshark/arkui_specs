@@ -81,6 +81,16 @@ REVIEW_RECORD = "review_record"
 DIRECTORY_PATH_EVIDENCE_TYPES = frozenset({REVIEW_RECORD})
 HASH_EXEMPT_EVIDENCE_TYPES = frozenset({REVIEW_RECORD})
 
+# The exact property set a published Criterion evidence row may carry — the
+# semantic-result schema's evidence definition (additionalProperties: false).
+# The aggregation normalizer filters catalog rows to this set when it
+# materializes evidence; correction-appended rows are trimmed to it
+# post-patch (issue #112) and the typed gate flags anything outside it.
+EVIDENCE_FIELDS = frozenset({
+    "evidence_id", "type", "path", "line_start", "line_end",
+    "source_revision", "content_hash", "claim_id", "description",
+})
+
 # Content hashes are lowercase SHA-256 with the literal sha256: prefix; the
 # skill's evidence pipeline computes them from the referenced file content.
 EVIDENCE_CONTENT_HASH_PATTERN = r"^sha256:[0-9a-f]{64}$"
