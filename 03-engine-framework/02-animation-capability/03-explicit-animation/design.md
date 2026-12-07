@@ -51,7 +51,7 @@
 | JS Bridge | `js_view_context.cpp:758` | AnimateToInner：解析 AnimateParam，执行闭包，管理隐式动画作用域 | 无修改（规格补录） |
 | AnimationUtils | `frameworks/core/components_ng/render/animation_utils.h:58-62` | OpenImplicitAnimation：开启隐式动画作用域 | 无修改（规格补录） |
 | AnimationUtils | `frameworks/core/components_ng/render/animation_utils.h:64` | CloseImplicitAnimation：关闭隐式动画作用域 | 无修改（规格补录） |
-| AnimationUtils | `frameworks/core/components_ng/render/animation_utils.h:77-81` | Animate：Open + callback + Close 一体化 | 无修改（规格补录） |
+| AnimationUtils | `frameworks/core/components_ng/render/animation_utils.h:77-81` | Animate：直接委托 RSNode::Animate 执行一体化动画（非 Open/Close 作用域路径） | 无修改（规格补录） |
 | AnimationUtils | `frameworks/core/components_ng/render/animation_utils.h:83-88` | AddKeyFrame：添加关键帧 | 无修改（规格补录） |
 | AnimationUtils Impl | `rosen_animation_utils.cpp:119-133` | OpenImplicitAnimation 实现：委托 RSNode::OpenImplicitAnimation | 无修改（规格补录） |
 | AnimationUtils Impl | `rosen_animation_utils.cpp:135-149` | CloseImplicitAnimation 实现：委托 RSNode::CloseImplicitAnimation | 无修改（规格补录） |
@@ -82,10 +82,10 @@
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | 显式动画如何捕获闭包内属性变化 | Open-Close 作用域模式：OpenImplicitAnimation → 执行闭包 → CloseImplicitAnimation | 逐属性注册 | 闭包内任意属性变化自动注册插值器，开发者无需手动管理 | AC-1.1, AC-1.2 |
-| ADR-2 | animateTo 与 animateToImmediately 的差异 | animateTo 等待 vsync 对齐后开始，animateToImmediately 立即执行 | 统一为 animateTo | 某些场景需要立即视觉反馈（如手势结束），不能等 vsync | AC-2.1, AC-2.2 |
+| ADR-2 | animateTo 与 animateToImmediately 的差异 | animateTo 等待 vsync 对齐后开始（RequestFrame），animateToImmediately 立即执行（FlushModifier+FlushMessages 直通） | 统一为 animateTo | 某些场景需要立即视觉反馈（如手势结束），不能等 vsync。验证：Stage 模式分支 `js_view_context.cpp:345-352`（immediately→FlushModifier/FlushMessages，否则 RequestFrame） | AC-2.1, AC-2.2 |
 | ADR-3 | 全局 animateTo 废弃后的替代方案 | UIContext.animateTo（@since 10），@deprecated since 18 标注 | 保留全局函数 | UIContext 关联确保在正确 UI 实例执行，避免多实例混淆 | AC-5.1 |
 | ADR-4 | 隐式动画作用域如何委托到 Rosen | AnimationUtils 静态方法委托 RSNode::OpenImplicitAnimation/CloseImplicitAnimation/Animate | 直接调用 RSNode | 静态封装层提供 PipelineContext 传递和回调包装 | AC-3.1, AC-3.2 |
-| ADR-5 | 关键帧动画如何实现 | AddKeyFrame(fraction, curve, callback) 按分数添加关键帧 | 闭包内顺序设置属性 | 关键帧允许精确控制每个时间点的属性状态和曲线 | AC-4.1, AC-4.2 |
+| ADR-5 | 关键帧动画如何实现 | AddKeyFrame(fraction, curve, callback) 按分数添加关键帧 | 闭包内顺序设置属性 | 关键帧允许精确控制每个时间点的属性状态和曲线。所有权：本 Function（03-02-03）Owner；03-02-04 keyframeAnimateTo 为消费者（独立解析链路） | AC-4.1, AC-4.2 |
 
 ## 设计骨架
 
@@ -163,7 +163,7 @@ graph TB
     subgraph "AnimationUtils Layer"
         OPEN["OpenImplicitAnimation<br/>animation_utils.h:58, rosen:119<br/>RSNode::OpenImplicitAnimation"]
         CLOSE["CloseImplicitAnimation<br/>animation_utils.h:64, rosen:135<br/>RSNode::CloseImplicitAnimation"]
-        ANIMFN["Animate<br/>animation_utils.h:77, rosen:187<br/>Open + callback + Close"]
+        ANIMFN["Animate<br/>animation_utils.h:77, rosen:187<br/>直接委托 RSNode::Animate"]
         KEYFRAME["AddKeyFrame<br/>animation_utils.h:83<br/>关键帧添加"]
     end
 
@@ -405,7 +405,7 @@ AnimationUtils（`frameworks/core/components_ng/render/animation_utils.h:52`）�
 
 - **OpenImplicitAnimation(option, curve, finishCallback)**（`:58-62`）: 开启隐式动画作用域。委托 `RSNode::OpenImplicitAnimation`（`rosen_animation_utils.cpp:131`）。
 - **CloseImplicitAnimation()**（`:64`）: 关闭隐式动画作用域，收集插值器创建 Animator。委托 `RSNode::CloseImplicitAnimation`（`rosen_animation_utils.cpp:143`）。
-- **Animate(option, callback, finishCallback, repeatCallback)**（`:77-81`）: Open + callback + Close 一体化。委托 `RSNode::Animate`（`rosen_animation_utils.cpp:200`）。
+- **Animate(option, callback, finishCallback, repeatCallback)**（`:77-81`）: 直接委托 `RSNode::Animate`（`rosen_animation_utils.cpp:200-201`）执行一体化动画（含 timingProtocol 解析与回调包装），不经过 AnimationUtils::Open/CloseImplicitAnimation 作用域。
 - **AddKeyFrame(fraction, curve, callback)**（`:83-85`）: 按分数添加关键帧。
 - **AddDurationKeyFrame(duration, curve, callback)**（`:90-91`）: 按时长添加关键帧。
 - **ExecuteWithoutAnimation(callback)**（`:119-120`）: 在无动画作用域中执行回调。

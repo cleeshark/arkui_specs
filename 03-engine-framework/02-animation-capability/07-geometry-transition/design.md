@@ -34,7 +34,7 @@
 |------|----------|----------|-----------------|
 | ace_engine | `frameworks/core/components_ng/animation/geometry_transition.h/.cpp` | GeometryTransition 类：Build/Update/OnReSync/WillLayout/DidLayout/SyncGeometry/AnimateWithSandBox/OnFollowWithoutTransition | 核心实现，规格补录 |
 | ace_engine | `frameworks/core/components_ng/base/view_abstract.cpp` | SetGeometryTransition 入口 | 规格补录 |
-| ace_engine | `frameworks/core/components_ng/render/render_context.h` | RegisterSharedTransition / SetSandBox / SyncGeometryProperties / IsGeometryTransitionAnimating | 规格补录 |
+| ace_engine | `frameworks/core/components_ng/render/render_context.h` | RegisterSharedTransition / SetSandBox / SyncGeometryProperties / IsGeometryTransitionAnimating（查询接口；动画运行中的重复更新在实现中仍会递增计数并执行回调，非硬性防重入） | 规格补录 |
 | interface/sdk-js | `api/@internal/component/ets/common.d.ts` | geometryTransition(id) / geometryTransition(id, options) / GeometryTransitionOptions / TransitionHierarchyStrategy | 规格对照 |
 
 ### 调用链层级分析
@@ -312,7 +312,7 @@ stateDiagram-v2
    - 如果 `target->IsRemoving()`：`RegisterSharedTransition(targetRenderContext, isInSameWindow)`
 5. 如果 `!isNodeIn`（`:373-383`）：
    - `isSynced_ = true`，`outNodeTargetAbsRect_ = targetRect`
-   - 如果 `staticNodeAbsRect_ && target->IsGeometryTransitionAnimating()`：`RegisterSharedTransition`
+   - `IsGeometryTransitionAnimating()` 为状态查询（返回是否动画中）；动画运行中的重复更新仍会递增计数并执行回调（实现行为，非硬性防重入门卫）
 6. 创建 `propertyCallback`（`:388-412`）：`SyncGeometryProperties(activeFrameRect)` + `SetBorderRadius` + `SetSandBox(parentPos)`
 7. 创建 `finishCallback`（`:414-438`）：`DecrementGeometryTransitionCounter` + `SetSandBox(nullopt)` + `UnregisterSharedTransition`
 8. `AnimationUtils::Animate(animationOption_, propertyCallback, finishCallback)`（`:441`）或 `AnimateWithCurrentOptions`（`:445`）
@@ -339,7 +339,7 @@ stateDiagram-v2
 
 | 项 | 类型 | 影响 | 处理方式 | Owner |
 |----|------|------|----------|-------|
-| ReSync 期间多次 inNode 变化可能导致动画抖动 | 架构 | 中 | AnimateWithSandBox 使用增量计数器管理，IsGeometryTransitionAnimating 检查防重入 | ArkUI SIG |
+| ReSync 期间多次 inNode 变化可能导致动画抖动 | 架构 | 中 | AnimateWithSandBox 使用增量计数器管理；IsGeometryTransitionAnimating 为查询接口，动画运行中重复更新仍会执行（非硬性防重入，重复更新抑制依赖上层调用时序） | ArkUI SIG |
 | hierarchyStrategy ADAPTIVE 在复杂组件树中可能选错层级 | 设计 | 中 | systemapi 仅供高级用户调整，默认 ADAPTIVE 覆盖大多数场景 | ArkUI SIG |
 | follow 模式 holder 节点生命周期管理 | 测试 | 低 | holder 在 follow 结束时销毁，UT 覆盖 | ArkUI SIG |
 | SandBox 机制依赖 RenderContext 后端实现 | 架构 | 低 | SetSandBox 为可选依赖，不影响功能正确性 | ArkUI SIG |

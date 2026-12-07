@@ -38,6 +38,8 @@
 | ace_engine | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp` | JSKeyframeAnimateTo / StartKeyframeAnimation / ParseKeyframeOverallParam / ParseKeyframes | 规格补录 |
 | interface/sdk-js | `api/@internal/component/ets/common.d.ts` | KeyframeAnimateParam / KeyframeState 接口声明 | 规格对照 |
 | interface/sdk-js | `api/@ohos.arkui.UIContext.d.ts` | UIContext.keyframeAnimateTo 方法声明 | 规格对照 |
+| ace_engine | `frameworks/core/interfaces/native/implementation/animation_extender_accessor.cpp` | Static ArkTS AnimationExtender 入口（KeyframeAnimationImpl 消费者） | 规格补录 |
+| ace_engine | `frameworks/core/interfaces/native/implementation` | Native C-API（ace_ndk）关键帧实现目录：无空数组守卫、不读取 expectedFrameRateRange、不排除弹簧曲线 | 规格补录 |
 
 ### 调用链层级分析
 
@@ -67,9 +69,9 @@
 
 | 维度 | 设计结论 |
 |------|----------|
-| 弹簧曲线排除 | ParseKeyframes 的 `exceptSpring=true` 参数（`js_view_context.cpp:466`）会在 ParseCurve 中将 springMotion/responsiveSpringMotion/interpolatingSpring 降级为 EASE_IN_OUT，SDK 文档也明确标注不支持 |
-| Form 动画限制 | Form 场景下 duration 受 FORM_MAX_DURATION 限制（API 26+），delay 被清零 |
-| 多设备适配 | 关键帧动画行为在手机/平板/折叠屏上无差异 |
+| 弹簧曲线排除 | 动态 ArkTS 入口经 ParseKeyframes 的 `exceptSpring=true`（`js_view_context.cpp:466` → `frameworks/bridge/common/utils/utils.cpp:488` CreateCurveExceptSpring）将三类弹簧曲线降级为 EASE_IN_OUT；Native C-API 静态路径不排除（实现差异记录） |
+| Form 动画限制 | FORM_MAX_DURATION 限制仅存在于 .animation/animateTo 入口（js_view_context CreateAnimation isForm 分支）；keyframeAnimateTo 路径（ParseKeyframeOverallParam/StartKeyframeAnimation）无此限制 |
+| 多设备适配 | 关键帧动画行为在手机/平板/折叠屏上无差异（动态入口同一代码链路，无设备分支；Native 静态入口同源） |
 
 ## 关键设计决策
 
@@ -80,6 +82,16 @@
 | ADR-3 | 总时长计算方式 | 累加各 KeyframeState.duration | 使用最大单帧时长 | 累加方式符合"逐帧串行播放"语义，每帧独立执行 event 闭包 | AC-2.2 |
 | ADR-4 | RunAsync 中 scheduler->OpenImplicitAnimation 的 curve 参数 | 传入 Curves::EASE（`keyframe_animation.h:111`） | 传入用户 curve | RunAsync 的整体 curve 是容器级占位，实际逐帧 curve 来自 keyframe->GetCurve() | AC-4.2 |
 | ADR-5 | Color 插值空间 | 使用 gamma 空间（LinearEvaluator<Color> 特化，`evaluator.h:48-105`） | 直接 ARGB 线性插值 | gamma 空间插值视觉效果更平滑，避免中间色偏暗 | AC-5.2 |
+
+### ADR 验证入口
+
+| 决策 ID | 验证方式 | 判定标准 |
+|---------|----------|----------|
+| ADR-1 | 代码审查：`js_view_context.cpp:948` SetCurve(Curves::EASE_IN_OUT) 硬编码 | overallAnimationOption.curve 恒为 EASE_IN_OUT，用户 curve 不生效 |
+| ADR-2 | 代码审查：`js_view_context.cpp:466` + `frameworks/bridge/common/utils/utils.cpp:488` CreateCurveExceptSpring | 三类弹簧曲线返回 EASE_IN_OUT 且不报错 |
+| ADR-3 | 代码审查：`js_view_context.cpp:944-946` duration 累加 | 总时长 = Σ 各帧 duration |
+| ADR-4 | 代码审查：`frameworks/core/animation/keyframe_animation.h:111` RunAsync EASE 占位 | 容器级 curve 恒为 EASE，逐帧 curve 来自 keyframe |
+| ADR-5 | 代码审查：`frameworks/core/animation/evaluator.h:48-105` LinearEvaluator<Color> | gamma 空间插值（GAMMA_FACTOR=2.2） |
 
 ## 设计骨架
 
@@ -140,7 +152,7 @@
 
 ### bundle.json 变更
 
-关键帧动画作为 ace_engine 内部能力，无独立 bundle.json 变更。
+关键帧动画作为 ace_engine 内部能力，无独立 bundle.json 变更。Native C-API 关键帧入口随 ace_ndk 既有构建目标发布，Static ArkTS AnimationExtender 随 arkts 静态入口产物发布，均无新增构建目标。
 
 ## 可选设计扩展
 
@@ -343,7 +355,7 @@ class Keyframe : public AceType {
 | keyframeAnimateTo | param.expectedFrameRateRange | ExpectedFrameRateRange | min/max/expected ≥ 0 | 默认 {0,0,0} | @since 19 |
 | keyframeAnimateTo | keyframes | Array<KeyframeState> | 非空数组 | 空数组直接 return | — |
 | KeyframeState | duration | number | [0, +∞) ms | < 0 时取 0 | 浮点向下取整 |
-| KeyframeState | curve | Curve/string/ICurve | 非弹簧曲线 | 弹簧曲线降级为 EASE_IN_OUT | 默认 EaseInOut |
+| KeyframeState | curve | Curve/string/ICurve | 动态入口非弹簧曲线 | 动态入口弹簧降级为 EASE_IN_OUT；Native 静态路径不排除 | 默认 EaseInOut |
 | KeyframeState | event | () => void | 函数对象 | 非函数时跳过该帧 | — |
 
 ## 详细设计

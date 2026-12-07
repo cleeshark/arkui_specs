@@ -52,7 +52,7 @@
 | AC-1.2 | WHEN 设置 `sharedTransitionOptions.type = SharedTransitionEffectType.Static` THEN 仅创建 opacity 动画（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:268-282`），passenger 为 src_（离开方向）或 dest_（进入方向） | 正常 |
 | AC-1.3 | WHEN 设置 `sharedTransitionOptions.type = SharedTransitionEffectType.Exchange`（默认）THEN 同时创建 translate + size + opacity 三维度动画（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:100-118`） | 正常 |
 | AC-1.4 | WHEN shareId 为空字符串 THEN 不对该组件应用过渡动画（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:90-98`，Allow() 返回 false） | 边界 |
-| AC-1.5 | WHEN 源页面和目标页面的 shareId 不匹配 THEN 该 shareId 不产生 Effect，CheckAndPrepareTransition 过滤掉 | 异常 |
+| AC-1.5 | WHEN Exchange 类型且源/目标页面 shareId 不匹配 THEN 该 shareId 被过滤，不产生 Effect；WHEN 仅单端存在同 id Static 节点 THEN 仍创建 Static Effect（单端生效，`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:268-282`） | 异常 |
 
 ### US-2: MotionPath 路径动画集成
 
@@ -90,7 +90,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN 共享过渡动画运行中按下返回键 THEN SharedOverlayManager::OnBackPressed → StopSharedTransition，对所有 effect 调用 StopPlayingEffect（`shared_overlay_manager.h:38`，`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:63-69`） | 正常 |
+| AC-4.1 | WHEN 共享过渡动画运行中按下返回键 THEN SharedOverlayManager::OnBackPressed 仅查询运行状态并消费返回事件（`shared_overlay_manager.h:38` 返回布尔）；实际停止由页面清理流程显式调用 StopSharedTransition 触发，对所有 effect 调用 StopPlayingEffect（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:63-69`） | 正常 |
 | AC-4.2 | WHEN StopPlayingEffect 调用时 controller_ 正在运行 THEN controller_->Finish() 使动画跳到终点 | 正常 |
 | AC-4.3 | WHEN StopPlayingEffect 调用时 controller_ 未运行 THEN 不执行 Finish（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:65`，IsRunning() 检查） | 边界 |
 | AC-4.4 | WHEN 回退动画完成后 THEN GetOffShuttle 恢复 passenger 到原位置，移除 holder 节点（`shared_overlay_manager.h:48`） | 正常 |
@@ -130,7 +130,7 @@
 | R-5 | 行为 | Exchange + motionPathOption.GetRotate() = true | 额外创建 CurveAnimation<float>，使用 CreateRotateEvaluator()，listener 调用 UpdateTransformRotate | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:139-152` | AC-2.2 |
 | R-6 | 行为 | ApplyAnimation 调用 | controller_->SetDuration(option_->duration) + SetStartDelay(option_->delay) | duration 默认 1000，delay 默认 0 | AC-3.1, AC-3.3 |
 | R-7 | 行为 | CreateOpacityAnimation 创建 | 使用 option_->curve 创建 CurveAnimation<float>，listener 调用 UpdateOpacity | curve 默认 Curve.Linear | AC-3.4, AC-3.5 |
-| R-8 | 恢复 | 动画运行中 OnBackPressed | StopSharedTransition → 遍历 effects，StopPlayingEffect → controller_->Finish() | IsRunning() 为 true 时才 Finish | AC-4.1, AC-4.2 |
+| R-8 | 恢复 | 动画运行中 OnBackPressed / 页面清理 | OnBackPressed 仅查询运行状态并消费事件（返回布尔）；StopSharedTransition 由页面清理流程显式触发 → 遍历 effects，StopPlayingEffect → controller_->Finish() | IsRunning() 为 true 时才 Finish；查询与停止分属不同调用路径 | AC-4.1, AC-4.2 |
 | R-9 | 边界 | StopPlayingEffect 调用时 controller_ 未运行 | 不执行 Finish，直接返回 | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:65` | AC-4.3 |
 | R-10 | 行为 | AboardShuttle 执行 | PassengerAboard 摘除 passenger，创建 passengerHolder_ 占位，passenger 挂到 sharedManager_ overlay | holder 保持 initialPosition/Margin/FrameOffset/ZIndex | AC-5.1, AC-5.2 |
 | R-11 | 恢复 | 动画完成 | PerformFinishCallback 遍历 finishCallbacks_ 列表逐个调用后清空；GetOffShuttle 恢复 passenger | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:44-52` | AC-5.3 |
@@ -193,7 +193,7 @@
 | 1 | 两页面相同 id，type=Exchange | 创建 Exchange Effect，translate+size+opacity | AC-1.1, AC-1.3 |
 | 2 | 两页面相同 id，type=Static | 创建 Static Effect，仅 opacity | AC-1.2 |
 | 3 | id 为空字符串 | Allow() 返回 false，跳过过渡 | AC-1.4 |
-| 4 | 两页面无匹配 id | 不产生 Effect | AC-1.5 |
+| 4 | 两页面无匹配 id（Exchange） | 不产生 Effect；单端 Static 节点仍创建 Static Effect | AC-1.5 |
 
 ## 兼容性声明
 
@@ -218,10 +218,10 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | 共享过渡动画帧率 ≥ 60fps | 手工 + Trace | Trace 打点 |
-| 内存 | 动画结束后 holder 节点销毁，passenger 恢复 | UT + Dump | 节点树 Dump |
+| 性能 | 共享过渡动画帧率 ≥ 60fps | 手工页面转场场景 HiTrace 打点，断言帧间隔 ≤ 16.7ms | Trace 打点记录（执行时归档） |
+| 内存 | 动画结束后 holder 节点销毁，passenger 恢复 | 节点树 Dump 对比：动画结束后 holder 移除、passenger 回到原父节点断言 | Dump 快照记录（执行时归档） |
 | 安全 | 无安全相关接口 | N/A | — |
-| 可靠性 | 回退动画不导致状态不一致 | UT | 回退动画测试 |
+| 可靠性 | 回退动画不导致状态不一致 | 手工返回键序列（运行中返回→页面清理→Finish→GetOffShuttle）+ 代码审查（StopPlayingEffect IsRunning 守卫） | 审查记录 + 手工场景记录 |
 | 问题定位 | TAG_LOGD ACE_ANIMATION 标签覆盖关键路径 | 代码审查 | — |
 
 > N/A 判定见 proposal.md 不涉及项确认。本节仅为适用项填写具体指标。

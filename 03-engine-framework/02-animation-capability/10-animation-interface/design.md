@@ -16,7 +16,7 @@
 
 ## 需求基线
 
-> 需求基线详见 proposal.md。以下仅列出设计阶段需要额外强调的要点。
+> 需求基线为已有能力补录（无独立 proposal.md）。以下仅列出设计阶段需要额外强调的要点。
 
 | 项 | 补充说明（如需） |
 |----|------------------|
@@ -26,7 +26,7 @@
 | 调度驱动 | Scheduler 驱动 vsync，Interpolator::OnTimestampChanged → OnNormalizedTimestampChanged |
 | AnimationInterface 枚举 | AnimationOption 通过 AnimationInterface 枚举标记动画来源（ANIMATE_TO / ANIMATE_TO_IMMEDIATELY / KEYFRAME_ANIMATE_TO / ANIMATION / TRANSITION / SHARED_TRANSITION / PAGE_TRANSITION）用于 metrics/tracing |
 | 动画迁移 | animateTo @deprecated since 18 → UIContext.animateTo；string 返回值的曲线工厂 @deprecated since 9 → ICurve 版本 |
-| duration 上限 | ArkTS widget duration 上限：API<26 为 1000ms，API≥26 为 2000ms |
+| duration 上限 | ArkTS widget（卡片/Form）duration 上限：API<26 为 1000ms，API≥26 为 2000ms；普通应用路径无此限制（实现 isForm 分支 `js_view_context.cpp:613-620`） |
 
 ## 上下文和现状
 
@@ -83,18 +83,18 @@
 | 多设备适配 | 动画接口为引擎层能力，不依赖设备类型，行为一致 |
 | 深色模式 | 动画接口无颜色/主题相关属性，不涉及 |
 | 无障碍 | 动画接口为引擎内部能力，无直接无障碍接口 |
-| 版本升级 | animateTo @deprecated since 18 → UIContext.animateTo；string 返回值的曲线工厂 @deprecated since 9 → ICurve 版本；duration 上限 API 26 变更 |
+| 版本升级 | animateTo @deprecated since 18 → UIContext.animateTo（生命周期/迁移变化，运行时行为不变）；string 返回值的曲线工厂 @deprecated since 9 → ICurve 版本；卡片 duration 上限 API 26 变更（仅卡片/Form 上下文） |
 
 ## 关键设计决策
 
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
-| ADR-1 | 动画接口参数模型统一 | animateTo / animateToImmediately / keyframeAnimateTo / .animation() 均使用 AnimateParam，C++ 侧对应 AnimationOption | 每个接口独立参数类 | 统一参数模型降低维护成本，开发者学习一次即可用于所有动画接口 | AC-1.1, AC-2.1, AC-3.1, AC-4.1 |
+| ADR-1 | 动画接口参数模型 | animateTo / animateToImmediately / .animation() 使用 AnimateParam（C++ 侧 AnimationOption）；keyframeAnimateTo 使用独立参数模型 KeyframeAnimateParam + KeyframeState 与独立解析链路（`js_view_context.cpp:405-522`），未复用 AnimateParam | 关键帧接口并入 AnimateParam | 关键帧的逐帧 duration/curve/event 结构与 AnimateParam 的整体参数模型不同，强行统一会损失逐帧语义 | AC-1.1, AC-2.1, AC-3.1, AC-4.1 |
 | ADR-2 | AnimateParam.curve 多类型支持 | 支持 Curve \| string \| ICurve 三种形式，解析为 RefPtr<Curve> | 仅支持 Curve 枚举 | string 形式支持声明式动画语法糖，ICurve 支持动态创建曲线对象 | AC-5.1, AC-5.2, AC-5.3 |
 | ADR-3 | 求值管线设计 | CurveAnimation<T>::Calculate(time, curve) → evaluator_->Evaluate(begin, end, curve->Move(time)) → NotifyListener(value) | 直接在属性上插值 | Evaluator 模式支持泛型类型插值（float/Color/Dimension 等），Color 在 gamma 线性空间插值 | AC-6.1, AC-6.2 |
 | ADR-4 | CubicCurve 求值算法 | MoveInternal 解 Bx(m)=time 求 m（二分法），返回 By(m)，cubicErrorBound_=0.001 | 预计算查找表 | 二分法实现简洁，精度可调；查找表会增加内存开销 | AC-5.2 |
 | ADR-5 | animateTo 废弃迁移 | @deprecated since 18 → UIContext.animateTo | 保留 animateTo | UIContext 版本绑定 UI 实例上下文，更安全；animateTo 全局函数在多实例场景有歧义 | AC-1.2 |
-| ADR-6 | duration 上限变更 | API<26 上限 1000ms，API≥26 上限 2000ms | 统一 2000ms | 提升上限支持更复杂的动画场景；通过 PlatformVersion 保持旧版本行为不变 | AC-1.3 |
+| ADR-6 | duration 上限变更（卡片/Form 上下文） | 卡片场景 API<26 上限 1000ms，API≥26 上限 2000ms（isForm 分支）；普通应用无上限钳制 | 全场景统一 2000ms | 提升上限支持更复杂的卡片动画场景；通过 PlatformVersion + isForm 条件保持旧版本与非卡片行为不变（`js_view_context.cpp:613-620`） | AC-1.3 |
 | ADR-7 | AnimationInterface 枚举用途 | AnimationOption 通过 AnimationInterface 标记动画来源（ANIMATE_TO / ANIMATE_TO_IMMEDIATELY / KEYFRAME_ANIMATE_TO / ANIMATION / TRANSITION / ...） | 不标记来源 | 用于 metrics/tracing 追踪动画来源，支持性能分析和问题定位 | AC-7.1 |
 | ADR-8 | tempo=0 和 tempo=+∞ 行为 | tempo=0 无动画，tempo=+∞ 当前帧完成 | 禁止 0 和 +∞ | tempo=0 支持瞬时属性变更场景，tempo=+∞ 支持立即完成回调场景 | AC-1.4 |
 | ADR-9 | iterations=-1 无限循环 | ANIMATION_REPEAT_INFINITE=-1 表示无限循环 | 使用 0 或特殊值 | -1 语义清晰，与 0（无动画）区分 | AC-1.5 |

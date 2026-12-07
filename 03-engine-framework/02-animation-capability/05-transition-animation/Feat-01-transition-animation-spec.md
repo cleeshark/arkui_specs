@@ -317,10 +317,10 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | 转场动画帧率 ≥ 60fps | 手工 + Trace | Trace 打点 |
-| 内存 | ChainedTransitionEffect 链在组件销毁后回收 | UT + Dump | 对象计数 |
+| 性能 | 转场动画帧率 ≥ 60fps | 手工转场场景 HiTrace 打点，断言帧间隔 ≤ 16.7ms | Trace 打点记录（执行时归档） |
+| 内存 | ChainedTransitionEffect 链在组件销毁后回收 | 内存 Dump 对比：组件销毁后链对象引用计数归零断言 | Dump 快照 + 对象计数记录（执行时归档） |
 | 安全 | 无安全相关接口 | N/A | — |
-| 可靠性 | 组件 appear/disappear 时效果链正确播放，不崩溃 | UT | 转场生命周期测试 |
+| 可靠性 | 组件 appear/disappear 时效果链正确播放，不崩溃 | 手工生命周期序列（appear→disappear→重建）+ 代码审查（successor_ 链遍历空指针守卫） | 审查记录 + 手工场景记录 |
 | 问题定位 | hilog 标签 ACE_ANIMATION 覆盖关键路径 | 代码审查 | — |
 
 > N/A 判定见 proposal.md 不涉及项确认。本节仅为适用项填写具体指标。

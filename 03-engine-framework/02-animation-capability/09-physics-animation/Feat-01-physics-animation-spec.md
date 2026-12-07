@@ -167,6 +167,8 @@
 | VM-5 | AC-5.1, AC-5.2, AC-5.3 | UT | SpringCurve MoveInternal 产出 fraction、duration 生效 |
 | VM-6 | AC-6.1, AC-6.2 | UT + 手工 | 速度继承连续性验证 |
 
+验证资产说明：test/unittest/core/animation/ 现有 animate_impl_test.cpp 仅覆盖 C-API 对象创建冒烟；SpringMotion/SpringModel/SpringCurve 专用行为单测（spring_motion_test.cpp / spring_model_test.cpp / spring_curve_test.cpp，建议 gtest_filter=SpringMotionTest.* / SpringModelTest.* / SpringCurveTest.*）随测试资产建设补充。现阶段各 VM 的执行入口为源码审查（对应引用行见验收追溯与规则表）+ 手工物理动画场景验证。
+
 ## API 变更分析
 
 ### 新增 API
@@ -270,10 +272,10 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | 物理动画帧率 ≥ 60fps | 手工 + Trace | Trace 打点 |
-| 内存 | SpringMotion / SpringModel 对象在动画结束后释放 | UT | 对象生命周期单测 |
+| 性能 | 物理动画帧率 ≥ 60fps | 手工物理动画场景 HiTrace 打点，断言帧间隔 ≤ 16.7ms | Trace 打点记录（执行时归档） |
+| 内存 | SpringMotion / SpringModel 对象在动画结束后释放 | 内存 Dump 对比：动画结束后对象引用计数归零断言 | Dump 快照记录（执行时归档） |
 | 安全 | 无安全相关接口 | N/A | — |
-| 可靠性 | SpringProperty 参数非法时不崩溃，Build 返回 nullptr | UT | 异常输入单测 |
+| 可靠性 | SpringProperty 参数非法时不崩溃，Build 返回 nullptr | 代码审查（`frameworks/core/animation/spring_model.cpp:29-35, 75-77` IsValid 与 nullptr 返回路径）+ 手工非法参数场景 | 审查记录 + 手工场景记录 |
 | 问题定位 | hilog 标签覆盖关键路径（model_==nullptr 时 LOGE） | 代码审查 | `spring_motion.cpp:87` |
 
 > N/A 判定见 proposal.md 不涉及项确认。本节仅为适用项填写具体指标。

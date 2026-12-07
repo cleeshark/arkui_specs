@@ -25,7 +25,7 @@
 | ADDED | `KeyframeAnimateParam` 接口（delay/iterations/onFinish） | @since 11 |
 | ADDED | `KeyframeState` 接口（duration/curve/event） | @since 11 |
 | MODIFIED | `KeyframeAnimateParam.expectedFrameRateRange` 新增 | @since 19，ExpectedFrameRateRange |
-| MODIFIED | Form 场景 duration 限制 FORM_MAX_DURATION | @since 26，API 26+ 使用 FORM_MAX_DURATION |
+| MODIFIED | Form 场景 duration 限制 FORM_MAX_DURATION（仅 .animation/animateTo 入口适用；keyframeAnimateTo 路径无此限制） | @since 26 |
 
 ## 输入文档
 
@@ -51,7 +51,7 @@
 | AC-1.1 | WHEN 调用 `keyframeAnimateTo({ delay: 0, iterations: 1 }, [{ duration: 1000, curve: Curve.EaseIn, event: () => { ... } }])` THEN 打开隐式动画作用域，执行唯一关键帧的 event 闭包，1000ms 后触发 onFinish | 正常 |
 | AC-1.2 | WHEN 调用 keyframeAnimateTo 传入多个 KeyframeState THEN 各帧按数组顺序串行执行，每帧执行完毕后进入下一帧 | 正常 |
 | AC-1.3 | WHEN `info.Length() < 2` 或 `info[0]` 非对象或 `info[1]` 非数组 THEN 直接 return，不触发任何动画（`js_view_context.cpp:915-923`） | 异常 |
-| AC-1.4 | WHEN `info[1]` 为空数组 THEN 直接 return，不触发任何动画（`js_view_context.cpp:925-927`） | 异常 |
+| AC-1.4 | WHEN `info[1]` 为空数组 THEN 动态 ArkTS 入口直接 return，不触发任何动画（`js_view_context.cpp:925-927`）；Native C-API 静态入口无此守卫，空 keyframes 会开启零时长隐式动画（实现差异，`frameworks/core/animation/keyframe_animation.h:142-144` Calculate 空集返回不产生插值） | 异常 |
 
 ### US-2: 逐帧曲线与总时长
 
@@ -73,7 +73,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN KeyframeState.curve 为 springMotion THEN 降级为 EASE_IN_OUT，不报错（`js_view_context.cpp:466` ParseCurve exceptSpring=true） | 异常 |
+| AC-3.1 | WHEN 动态 ArkTS 入口的 KeyframeState.curve 为 springMotion THEN 降级为 EASE_IN_OUT，不报错（`js_view_context.cpp:466` ParseCurve exceptSpring=true，实现在 `frameworks/bridge/common/utils/utils.cpp:488` CreateCurveExceptSpring）；Native C-API 静态路径不排除弹簧曲线（实现差异） | 异常 |
 | AC-3.2 | WHEN KeyframeState.curve 为 responsiveSpringMotion THEN 降级为 EASE_IN_OUT | 异常 |
 | AC-3.3 | WHEN KeyframeState.curve 为 interpolatingSpring THEN 降级为 EASE_IN_OUT，SDK 文档 api/@internal/component/ets/common.d.ts:31867 明确标注不支持 | 异常 |
 
@@ -110,7 +110,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN KeyframeAnimateParam.expectedFrameRateRange 设置 {min: 30, max: 120, expected: 60} THEN 解析为 FrameRateRange 传入 overallAnimationOption（`js_view_context.cpp:425`） | 正常 |
+| AC-6.1 | WHEN 动态 ArkTS 入口的 KeyframeAnimateParam.expectedFrameRateRange 设置 {min: 30, max: 120, expected: 60} THEN 解析为 FrameRateRange 传入 overallAnimationOption（`js_view_context.cpp:425`）；Native 静态 KeyframeAnimationImpl 不读取该字段（实现差异） | 正常 |
 | AC-6.2 | WHEN 动画完成或被打断（UIAbility 后台 / 转场动画禁用）THEN 触发 onFinish 回调（SDK api/@internal/component/ets/common.d.ts:31793） | 正常 |
 | AC-6.3 | WHEN KeyframeAnimateParam.expectedFrameRateRange 未设置 THEN 默认 {min:0, max:0, expected:0}，跟随应用帧率（SDK api/@internal/component/ets/common.d.ts:31822） | 正常 |
 
@@ -124,7 +124,7 @@
 | AC-3.1, AC-3.2, AC-3.3 | R-6 | TASK-KEYFRAME-01 | UT | 弹簧曲线降级单测 |
 | AC-4.1, AC-4.2, AC-4.3, AC-4.4 | R-7, R-8, R-9 | TASK-KEYFRAME-01 | UT | KeyframeAnimation 模板单测 |
 | AC-5.1, AC-5.2, AC-5.3 | R-10, R-11 | TASK-KEYFRAME-01 | UT | Evaluator 特化单测 |
-| AC-6.1, AC-6.2, AC-6.3 | R-12, R-13 | TASK-KEYFRAME-01 | UT + 手工 | expectedFrameRateRange + onFinish |
+| AC-6.1, AC-6.2, AC-6.3 | R-12, R-13, R-14 | TASK-KEYFRAME-01 | UT + 手工 | expectedFrameRateRange 解析/默认值 + onFinish 回调 |
 
 ## 规则定义
 
@@ -133,18 +133,19 @@
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
 | R-1 | 行为 | 调用 keyframeAnimateTo(param, keyframes) | 解析 overallParam 和 keyframes，累加总时长，强制 EASE_IN_OUT，启动隐式作用域 | keyframes 必须非空数组 | AC-1.1, AC-1.2 |
-| R-2 | 异常 | info.Length() < 2 或 info[0] 非对象或 info[1] 非数组或空数组 | 直接 return，不触发动画 | `js_view_context.cpp:915-927` | AC-1.3, AC-1.4 |
+| R-2 | 异常 | info.Length() < 2 或 info[0] 非对象或 info[1] 非数组或空数组 | 动态 ArkTS 入口直接 return，不触发动画（Native C-API 静态入口无此守卫，空 keyframes 开启零时长动画） | `js_view_context.cpp:915-927` | AC-1.3, AC-1.4 |
 | R-3 | 行为 | KeyframeState.curve 未设置 | 使用默认曲线 Curve.EaseInOut | SDK api/@internal/component/ets/common.d.ts:31861 | AC-2.1 |
 | R-4 | 行为 | 多帧 keyframeAnimateTo | 总时长 = Σ keyframe.duration，逐帧串行执行 | `js_view_context.cpp:944-946` | AC-2.2 |
 | R-5 | 边界 | overallAnimationOption.SetCurve | 强制设为 Curves::EASE_IN_OUT，用户不可覆盖 | `js_view_context.cpp:948` | AC-2.3 |
-| R-6 | 异常 | KeyframeState.curve 为 springMotion/responsiveSpringMotion/interpolatingSpring | 降级为 EASE_IN_OUT（ParseCurve exceptSpring=true） | `js_view_context.cpp:466` | AC-3.1, AC-3.2, AC-3.3 |
+| R-6 | 异常 | 动态 ArkTS 入口的 KeyframeState.curve 为 springMotion/responsiveSpringMotion/interpolatingSpring | 降级为 EASE_IN_OUT（ParseCurve exceptSpring=true → CreateCurveExceptSpring）；Native 静态路径不排除 | `js_view_context.cpp:466`，`frameworks/bridge/common/utils/utils.cpp:488` | AC-3.1, AC-3.2, AC-3.3 |
 | R-7 | 边界 | KeyframeAnimation::Calculate keyTime < 0 | currentValue_ = 首帧 keyValue | `keyframe_animation.h:148-150` | AC-4.1 |
 | R-8 | 边界 | keyTime > 1.0 或 keyframeNum_ == 1 | currentValue_ = 末帧 keyValue | `keyframe_animation.h:151-154` | AC-4.2 |
 | R-9 | 行为 | keyTime 在 [0,1] 区间 | evaluator_->Evaluate(begin, end, curve->Move(intervalKeyTime))，curve 为帧 curve 或 fallback EASE | `keyframe_animation.h:164-174` | AC-4.3 |
 | R-10 | 行为 | Color 类型关键帧动画 | 使用 LinearEvaluator<Color> gamma 空间特化 | GAMMA_FACTOR=2.2 | AC-5.1, AC-5.2 |
 | R-11 | 行为 | BorderStyle 类型关键帧动画 | fraction ≥ 0.5 取 end，否则 begin | `evaluator.h:110-116` | AC-5.3 |
-| R-12 | 行为 | expectedFrameRateRange 设置 | 解析为 FrameRateRange，SetFrameRateRange 到 option | min/max/expected ≥ 0 | AC-6.1 |
-| R-13 | 恢复 | UIAbility 后台或转场动画禁用 | 有限次数动画立即停止，触发 onFinish | SDK api/@internal/component/ets/common.d.ts:31793 | AC-6.2 |
+| R-12 | 行为 | 动态 ArkTS 入口的 expectedFrameRateRange 设置 | 解析为 FrameRateRange，SetFrameRateRange 到 option（Native 静态 KeyframeAnimationImpl 不读取该字段） | min/max/expected ≥ 0 | AC-6.1 |
+| R-13 | 恢复 | UIAbility 后台或转场动画禁用 | 有限次数动画立即停止，触发 onFinish | `api/@internal/component/ets/common.d.ts:31793` SDK 文档声明 | AC-6.2 |
+| R-14 | 边界 | expectedFrameRateRange 未设置 | 默认 {min:0, max:0, expected:0}，跟随应用帧率 | `api/@internal/component/ets/common.d.ts:31822` 声明；动态入口经 ParseKeyframeOverallParam 传默认值 | AC-6.3 |
 
 ---
 
@@ -238,9 +239,9 @@
 
 ## 兼容性声明
 
-- **已有 API 行为变更:** 是
-  - API 19+: KeyframeAnimateParam 新增 expectedFrameRateRange 可选字段，向前兼容
-  - API 26+: Form 场景 duration 受 FORM_MAX_DURATION 限制
+- **已有 API 行为变更:** 否
+  - API 19+: KeyframeAnimateParam 新增 expectedFrameRateRange 可选字段，向前兼容（新增字段，旧签名不变）
+  - API 26+: Form 场景 duration FORM_MAX_DURATION 限制仅适用于 .animation/animateTo 入口，keyframeAnimateTo 路径无此限制（实现差异记录）
 - **配置文件格式变更:** 否
 - **数据存储格式变更:** 否
 - **最低支持版本:** API 11
@@ -274,9 +275,9 @@
 
 | 设备类型 | 行为差异 | 规格/约束 | 验证方式 | 证据 |
 |----------|----------|-----------|----------|------|
-| 手机 | 无差异 | — | — | — |
-| 平板 | 无差异 | — | — | — |
-| 折叠屏 | 无差异 | — | — | — |
+| 手机 | 无差异 | 同一动态入口链路（js_view_context → ParseKeyframes → StartKeyframeAnimation），无设备分支 | 代码审查（路径共享证明） | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:907-961` 主链 |
+| 平板 | 无差异 | 同上 | 代码审查（路径共享证明） | 同上 |
+| 折叠屏 | 无差异 | 同上 | 代码审查（路径共享证明） | 同上 |
 
 ---
 
@@ -290,7 +291,7 @@
 | 多窗口/分屏 | 否 | 无窗口相关特殊行为 | — |
 | 多用户 | 否 | 无用户相关状态 | — |
 | 版本升级 | 是 | API 19 新增 expectedFrameRateRange，API 26 Form duration 限制 | AC-6.1 |
-| 生态兼容 | 否 | 无 C API / NDK 对应接口 | — |
+| 生态兼容 | 是 | Native C-API 入口存在（ace_ndk 关键帧实现）、Static ArkTS AnimationExtender 入口存在，与动态 ArkTS 入口共用 KeyframeAnimation 核心 | AC-1.1 |
 
 ## 行为场景（可选，Gherkin）
 

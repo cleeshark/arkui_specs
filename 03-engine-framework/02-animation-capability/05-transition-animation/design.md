@@ -148,7 +148,7 @@
 ```
 # frameworks/core/components_ng/property/BUILD.gn
 # transition_property.h 为头文件，含 ChainedTransitionEffect 继承体系
-# frameworks/core/components_ng/render/adapter/BUILD.gn
+# frameworks/core/components_ng/render/BUILD.gn（源集合包含 adapter/rosen_transition_effect.cpp）
 # rosen_transition_effect.cpp 实现 SLIDE_SWITCH 内置参数
 # 编译目标：libace_compatible.so（核心库）
 ```
@@ -385,6 +385,8 @@ struct TransitionOptions {
 | UT - Property | ChainedTransitionEffect 链式 combine + animation | 直接构造 | gtest |
 | UT - Model | SetTransition / SetChainedTransition 写入 RenderContext | MockRenderContext | gtest |
 | UT - Render | RosenTransitionEffect SLIDE_SWITCH 内置参数 | MockRosen | gtest |
+
+可执行验证资产说明：现有仓库无转场动画专用 UT 文件（相邻域 geometry_transition_test_ng.cpp 覆盖几何转场）；上述分层现阶段以代码审查（引用行见调用链层级分析与详细设计）+ 手工场景（页面转场与组件 appear/disappear 视觉比对、hilog 无报错）执行。gtest 计划建议：target 随 frameworks/core/components_ng/render 测试资产建设补充，建议过滤器 TransitionEffectTest.* / RosenTransitionEffectTest.*；通过标准：SLIDE_SWITCH 默认参数断言、链式 combine 顺序断言、appear/disappear 均触发对应 effect。
 | 手工 | SLIDE_SWITCH 视觉效果验证 | 真机 | 视觉比对 |
 
 ### 接口参数规约
