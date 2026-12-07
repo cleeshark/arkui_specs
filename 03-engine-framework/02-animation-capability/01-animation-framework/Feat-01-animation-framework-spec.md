@@ -103,7 +103,7 @@
 |--------|---------|------|
 | AC-4.1 | WHEN 动画运行中调用 pause() THEN status_ 变为 PAUSED，scheduler_->Stop() 停止帧回调（`frameworks/core/animation/animator.cpp:436-461`） | 正常 |
 | AC-4.2 | WHEN 动画暂停中调用 resume() THEN status_ 变为 RUNNING，scheduler_->Start() 恢复帧回调（`frameworks/core/animation/animator.cpp:463-496`） | 正常 |
-| AC-4.3 | WHEN 动画运行中调用 stop() THEN status_ 变为 STOPPED，elapsedTime_ = 0，不可恢复（`frameworks/core/animation/animator.cpp:498-528`） | 正常 |
+| AC-4.3 | WHEN 动画运行中调用 stop() THEN status_ 变为 STOPPED，elapsedTime_ = 0；STOPPED 非终态，此后调用 resume() 会重新置为 RUNNING 并重启帧调度（`frameworks/core/animation/animator.cpp:501-524`，Resume 拒绝仅 RUNNING：`:464-496`） | 正常 |
 | AC-4.4 | WHEN 动画运行中调用 finish() THEN 动画跳到末尾帧并触发 finish 流程（`frameworks/core/animation/animator.cpp:530-548`） | 正常 |
 | AC-4.5 | WHEN 动画运行中调用 cancel() THEN status_ 变为 IDLE，elapsedTime_ = 0，触发 onCancel 回调（`frameworks/core/animation/animator.cpp:550-569`） | 正常 |
 | AC-4.6 | WHEN 动画已在 PAUSED 状态再次调用 pause() THEN 打印日志 "Already paused" 并直接返回（`frameworks/core/animation/animator.cpp:442-444`） | 边界 |
@@ -132,9 +132,9 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN 调用 `Animator::SetDurationScale(0.5)` THEN 所有新建/更新的动画 scaledDuration_ = duration_ × 0.5（`animator.h:53`，`frameworks/core/animation/animator.cpp:37`） | 正常 |
-| AC-6.2 | WHEN 设置 scale_ 为 0.0 THEN 动画时长为 0，立即完成 | 边界 |
-| AC-6.3 | WHEN 设置 scale_ 为负数 THEN 动画行为未定义（已知限制） | 异常 |
+| AC-6.1 | WHEN 非 OHOS_STANDARD_SYSTEM 分支调用 `Animator::SetDurationScale(0.5)` THEN 该分支新建/更新的动画 scaledDuration_ = duration_ × 0.5；标准系统缩放来源为 SystemProperties 动画缩放（`animator.cpp:45-52` GetAnimationScale 分支，`:37-43`） | 正常 |
+| AC-6.2 | WHEN 非 OHOS_STANDARD_SYSTEM 分支设置 scale_ 为 0.0 THEN 动画时长为 0，立即完成 | 边界 |
+| AC-6.3 | WHEN 调用 `Animator::SetDurationScale(-0.5)` THEN 负值被拒绝并保持原缩放（`frameworks/core/animation/animator.cpp:38-41`） | 异常 |
 
 ### US-7: 代理控制器
 
@@ -168,10 +168,10 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-9.1 | WHEN 设置 `animatorResult.onFrame = (progress) => {}` THEN 每帧回调 progress 值（`@ohos.animator.d.ts:407`，@since 12） | 正常 |
-| AC-9.2 | WHEN 同时设置 onframe（旧）和 onFrame（新） THEN 两者独立触发（旧回调 @deprecated since 12） | 正常 |
-| AC-9.3 | WHEN 设置 `animatorResult.onFinish = () => {}` THEN 动画完成时触发（`@ohos.animator.d.ts:433`，@since 12） | 正常 |
-| AC-9.4 | WHEN 设置 `animatorResult.onCancel = () => {}` THEN 动画取消时触发（`@ohos.animator.d.ts:459`，@since 12） | 正常 |
+| AC-9.1 | WHEN 设置 `animatorResult.onFrame = (progress) => {}` THEN 每帧回调 progress 值（`@ohos.animator.d.ts:415`，@since 12） | 正常 |
+| AC-9.2 | WHEN 同时设置 onframe（旧）和 onFrame（新） THEN 两者为兼容别名，共享同一回调槽（ANI `interfaces/ets/ani/animator/src/animator.cpp:173-180` onframe_ 单槽），后设置覆盖先设置（旧回调 @deprecated since 12） | 正常 |
+| AC-9.3 | WHEN 设置 `animatorResult.onFinish = () => {}` THEN 动画完成时触发（`@ohos.animator.d.ts:441`，@since 12） | 正常 |
+| AC-9.4 | WHEN 设置 `animatorResult.onCancel = () => {}` THEN 动画取消时触发（`@ohos.animator.d.ts:467`，@since 12） | 正常 |
 
 ### US-10: UIContext 关联与 Static API
 
@@ -183,8 +183,8 @@
 |--------|---------|------|
 | AC-10.1 | WHEN 调用 `UIContext.createAnimator(options)` THEN 返回与该 UIContext 关联的 AnimatorResult（`@ohos.arkui.UIContext.d.ts:3845`，@since 10） | 正常 |
 | AC-10.2 | WHEN 使用 Static API `Animator.create(options)` THEN 返回 AnimatorResult（`@ohos.animator.static.d.ets:382`，@since 23） | 正常 |
-| AC-10.3 | WHEN 使用 SimpleAnimatorOptions 构造 THEN begin/end 必填，其余可选并有默认值（duration=1000, easing="ease", delay=0, fill=Forwards, direction=Normal, iterations=1）（`@ohos.animator.d.ts:172-269`） | 正常 |
-| AC-10.4 | WHEN 调用 `reset(options: SimpleAnimatorOptions)` THEN 参数被正确解析（`@ohos.animator.d.ts:324`，@since 18） | 正常 |
+| AC-10.3 | WHEN 使用 SimpleAnimatorOptions 构造 THEN begin/end 必填，其余可选并有默认值（duration=1000, easing="ease", delay=0, fill=Forwards, direction=Normal, iterations=1）（`@ohos.animator.d.ts:180-280`） | 正常 |
+| AC-10.4 | WHEN 调用 `reset(options: SimpleAnimatorOptions)` THEN 参数被正确解析（`@ohos.animator.d.ts:332`，@since 18） | 正常 |
 
 ## 验收追溯
 
@@ -215,22 +215,22 @@
 | R-6 | 行为 | 调用 PlayMotion(motion) | motion_ 被设置，Play 时通过 NotifyMotion 驱动 | 设置 motion_ 后 interpolators_ 不被驱动（`frameworks/core/animation/animator.cpp:378`） | AC-3.1, AC-3.2 |
 | R-7 | 行为 | 调用 Play()（已有 motion_ 时） | motion_ = nullptr 清除物理动画，切换回 Interpolator 模式 | `frameworks/core/animation/animator.cpp:397` | AC-3.4 |
 | R-8 | 行为 | 调用 Pause() | status_ = PAUSED，scheduler_->Stop() 停止帧回调 | 已在 PAUSED 则直接返回（`frameworks/core/animation/animator.cpp:442-444`） | AC-4.1, AC-4.6 |
-| R-9 | 行为 | 调用 Resume() | status_ = RUNNING，scheduler_->Start() 恢复帧回调 | 已在 RUNNING 则直接返回（`frameworks/core/animation/animator.cpp:469-471`） | AC-4.2 |
-| R-10 | 行为 | 调用 Stop() | status_ = STOPPED，elapsedTime_ = 0，不可恢复 | 已在 STOPPED 则直接返回（`frameworks/core/animation/animator.cpp:504-506`） | AC-4.3 |
+| R-9 | 行为 | 调用 Resume() | status_ = RUNNING，scheduler_->Start() 恢复/启动帧回调 | 非 RUNNING 状态（含 PAUSED/STOPPED/IDLE）均可恢复；已在 RUNNING 则直接返回（`frameworks/core/animation/animator.cpp:464-496`） | AC-4.2, AC-4.3 |
+| R-10 | 行为 | 调用 Stop() | status_ = STOPPED，elapsedTime_ = 0 | 已在 STOPPED 则直接返回；STOPPED 非终态，Resume 可重启（`frameworks/core/animation/animator.cpp:501-524`） | AC-4.3 |
 | R-11 | 行为 | 调用 Cancel() | status_ = IDLE，elapsedTime_ = 0，触发 onCancel 回调 | 已在 IDLE 则直接返回（`frameworks/core/animation/animator.cpp:556-558`） | AC-4.5, AC-4.7 |
-| R-12 | 行为 | SetDuration(duration) | 设置 duration_ 并 UpdateScaledTime() | duration 单位为 ms，≥ 0 | AC-5.1 |
+| R-12 | 行为 | SetDuration(duration) | 仅更新 duration_（运行/暂停中按新旧比例调整 elapsedTime_；负值拒绝保持原值），不触发 scaledDuration_ 刷新 | scaledDuration_ 由 UpdateScaledTime() 在状态切换（Play/Resume/Stop/Cancel/Finish）时刷新（`frameworks/core/animation/animator.cpp:204-215`） | AC-5.1 |
 | R-13 | 行为 | SetIteration(iteration) | 设置 iteration_，返回 bool 表示是否成功 | iteration=0 不播放，-1 无限循环（`frameworks/core/animation/animator.cpp:222`） | AC-5.3 |
 | R-14 | 行为 | SetFillMode(fillMode) | 设置 fillMode_，决定动画前后帧状态保持 | 默认 FillMode::FORWARDS（`animator.h:262`） | AC-5.4 |
 | R-15 | 行为 | SetAnimationDirection(direction) | 设置 direction_，影响交替播放方向 | 默认 AnimationDirection::NORMAL（`animator.h:263`） | AC-5.5 |
-| R-16 | 行为 | SetDurationScale(scale) | 修改静态 scale_ 变量，影响后续所有动画的 scaledDuration_ | scale=1.0 为默认，0 则立即完成 | AC-6.1, AC-6.2 |
+| R-16 | 行为 | SetDurationScale(scale) | 修改静态 scale_ 变量，影响非 OHOS_STANDARD_SYSTEM 分支的 scaledDuration_ | 负值拒绝保持原值（`:38-41`）；标准系统读 SystemProperties::GetAnimationScale（`:45-52`） | AC-6.1, AC-6.2, AC-6.3 |
 | R-17 | 行为 | AddProxyController(proxy) | proxy 加入 proxyControllers_，主 Animator 状态变化同步传播 | Play/Pause/Resume/Stop 均同步传播 | AC-7.1, AC-7.2 |
 | R-18 | 行为 | AnimatorGroup::Play() | 遍历 animators_ 调用 Play()，status_ = RUNNING | 全部子 Animator 停止后 status_ = STOPPED | AC-8.1, AC-8.2, AC-8.3 |
-| R-19 | 行为 | 设置 onFrame/onFinish/onCancel/onRepeat（PascalCase） | 对应事件触发时回调 | @since 12，旧 camelCase 版本 @deprecated since 12 但仍可用 | AC-9.1, AC-9.2, AC-9.3, AC-9.4 |
+| R-19 | 行为 | 设置 onFrame/onFinish/onCancel/onRepeat（PascalCase） | 对应事件触发时回调 | 新旧名称共享同一回调槽，后设置覆盖先设置（ANI `interfaces/ets/ani/animator/src/animator.cpp:173-180`）；旧 camelCase @deprecated since 12 但仍可用 | AC-9.1, AC-9.2, AC-9.3, AC-9.4 |
 | R-20 | 行为 | 调用 UIContext.createAnimator(options) | 返回与该 UIContext 关联的 AnimatorResult | @since 10，替代全局 Animator.create | AC-10.1 |
 | R-21 | 行为 | 使用 Static API Animator.create(options) | 返回 AnimatorResult | @since 23 static | AC-10.2 |
 | R-22 | 边界 | iterations = 0 时调用 Play() | 直接返回，不播放动画 | `frameworks/core/animation/animator.cpp:394` iteration_ == 0 检查 | AC-1.5 |
 | R-23 | 边界 | duration = 0 时调用 Play() | 动画立即跳到末尾状态 | scaledDuration_ = 0 时 OnFrame 直接到结束帧 | AC-5.6 |
-| R-24 | 异常 | scale_ 为负数 | 行为未定义 | 已知限制，文档需说明 | AC-6.3 |
+| R-24 | 异常 | SetDurationScale 传入负数 | 拒绝设置并保持原缩放值 | TAG_LOGI 记录 invalid scale（`frameworks/core/animation/animator.cpp:38-41`） | AC-6.3 |
 | R-25 | 恢复 | 动画运行中 UIAbility 转入后台 | 有限迭代动画立即终止并触发 onFinish 回调 | SDK 声明行为（`@ohos.arkui.UIContext.d.ts:5302-5304`） | AC-1.3 |
 
 ---
@@ -383,8 +383,8 @@
 
 ## 兼容性声明
 
-- **已有 API 行为变更:** 是
-  - onframe/onfinish/oncancel/onrepeat @deprecated since 12，推荐使用 PascalCase 版本（AC-9.1, AC-9.2, AC-9.3, AC-9.4）
+- **已有 API 行为变更:** 否
+  - onframe/onfinish/oncancel/onrepeat 与 PascalCase 版本为兼容别名（共享同一回调槽，后设置覆盖先设置），@deprecated since 12 仅迁移指引，运行时行为不变（AC-9.1, AC-9.2, AC-9.3, AC-9.4）
   - Animator.createAnimator @deprecated since 9，推荐 Animator.create（AC-1.1）
   - AnimatorResult.update @deprecated since 9，推荐 reset（AC-10.4）
   - Animator.create @deprecated since 18，推荐 UIContext.createAnimator（AC-10.1）
@@ -408,10 +408,10 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | 动画帧率 ≥ 60fps（ExpectedFrameRateRange.expected=60） | Trace + 手工 | Trace 打点 |
+| 性能 | 动画帧率 ≥ 60fps（ExpectedFrameRateRange.expected=60） | 手工 Trace 场景：HiTrace/hilog 打点帧回调间隔，断言帧间隔 ≤ 16.7ms | Trace 打点记录（执行时归档） |
 | 功耗 | 动画暂停/停止后 vsync 订阅立即取消 | UT | scheduler 单测 |
-| 内存 | Scheduler 和 Animator 在动画结束后被正确释放 | UT + Dump | RefPtr 引用计数 |
-| 可靠性 | 重复 Play/Pause/Stop 调用不崩溃 | UT | 状态机单测 |
+| 内存 | Scheduler 和 Animator 在动画结束后被正确释放 | 内存 Dump 对比：动画结束后 RefPtr 引用计数归零断言 | Dump 快照 + 引用计数断言（执行时归档） |
+| 可靠性 | 重复 Play/Pause/Stop 调用不崩溃 | 手工重复控制序列 + 代码审查（状态守卫：animator.cpp 各状态入口已在终态直接返回） | 状态守卫源码审查记录 |
 | 问题定位 | 关键路径 hilog 覆盖（Play/Stop/状态切换） | 代码审查 | — |
 
 > N/A 判定见 proposal.md 不涉及项确认。本节仅为适用项填写具体指标。

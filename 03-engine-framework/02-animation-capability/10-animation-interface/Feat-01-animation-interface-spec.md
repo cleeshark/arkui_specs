@@ -37,7 +37,7 @@
 | ADDED | animateToImmediately | @since 12 |
 | ADDED | expectedFrameRateRange | @since 11 |
 | ADDED | UIContext.animateTo / UIContext.animateToImmediately | @since 18 |
-| MODIFIED | duration 上限：API<26 为 1000ms，API≥26 为 2000ms | API 26 行为变更 |
+| MODIFIED | duration 上限（仅卡片/Form 上下文）：API<26 为 1000ms，API≥26 为 2000ms | API 26 行为变更（isForm 分支，`js_view_context.cpp:613-620`；普通应用无此限制） |
 | MODIFIED | animateTo @deprecated since 18 → UIContext.animateTo | 迁移到 UIContext |
 
 ## 输入文档
@@ -63,7 +63,7 @@
 |--------|---------|------|
 | AC-1.1 | WHEN 调用 `animateTo({duration: 1000, curve: Curve.EaseInOut}, () => { this.width = 200 })` THEN 在闭包执行期间捕获 width 属性变化，插入 1000ms EaseInOut 过渡动画 | 正常 |
 | AC-1.2 | WHEN 在 API 18+ 调用全局 `animateTo` THEN 标记为 @deprecated since 18，建议使用 `UIContext.animateTo`（`api/@internal/component/ets/common.d.ts:6871-6872`） | 正常 |
-| AC-1.3 | WHEN 设置 `duration` 超过上限 THEN API<26 钳为 1000ms，API≥26 钳为 2000ms（`api/@internal/component/ets/common.d.ts:4220-4222`） | 边界 |
+| AC-1.3 | WHEN 卡片/Form 上下文中设置 `duration` 超过上限 THEN API<26 钳为 1000ms，API≥26 钳为 2000ms；普通应用路径无此钳制（`api/@internal/component/ets/common.d.ts:4220-4222` SDK 文档注明 ArkTS widget 场景，实现 `js_view_context.cpp:613-620` isForm 分支） | 边界 |
 | AC-1.4 | WHEN 设置 `tempo=0` THEN 无动画；设置 `tempo=+∞` THEN 当前帧完成并立即执行完成回调（`api/@internal/component/ets/common.d.ts:4239,4241-4242`） | 边界 |
 | AC-1.5 | WHEN 设置 `iterations=-1` THEN 动画无限循环（`animation_constants.h:26`，ANIMATION_REPEAT_INFINITE=-1） | 边界 |
 | AC-1.6 | WHEN 设置 `finishCallbackType=FinishCallbackType.LOGICALLY` THEN 动画逻辑进入衰减态时触发 onFinish 回调（`api/@internal/component/ets/common.d.ts:4141-4152`） | 正常 |
@@ -158,7 +158,7 @@
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
 | R-1 | 行为 | animateTo(AnimateParam, event) 调用 | 在 event 闭包执行期间捕获属性变化，按 AnimateParam 参数插入过渡动画 | `api/@internal/component/ets/common.d.ts:6874` | AC-1.1 |
-| R-2 | 行为 | animateTo 设置 duration 超过上限 | API<26 钳为 1000ms，API≥26 钳为 2000ms，浮点值取整 | `api/@internal/component/ets/common.d.ts:4220-4222` | AC-1.3 |
+| R-2 | 行为 | 卡片/Form 上下文中 animateTo 设置 duration 超过上限 | API<26 钳为 1000ms，API≥26 钳为 2000ms，浮点值取整；普通应用路径无此钳制 | `api/@internal/component/ets/common.d.ts:4220-4222`，实现 `js_view_context.cpp:613-620` | AC-1.3 |
 | R-3 | 边界 | animateTo 设置 tempo=0 | 无动画 | `api/@internal/component/ets/common.d.ts:4239` | AC-1.4 |
 | R-4 | 边界 | animateTo 设置 tempo=+∞ | 当前帧完成并立即执行完成回调 | `api/@internal/component/ets/common.d.ts:4241-4242` | AC-1.4 |
 | R-5 | 边界 | animateTo 设置 iterations=-1 | 无限循环（ANIMATION_REPEAT_INFINITE=-1） | `animation_constants.h:26` | AC-1.5 |
@@ -231,7 +231,7 @@
 | curves.steps (返回 string) | 废弃 | API 7~8 阶跃曲线 | @deprecated since 9，@useinstead curves.stepsCurve | AC-5.3 |
 | curves.cubicBezier (返回 string) | 废弃 | API 7~8 贝塞尔曲线 | @deprecated since 9，@useinstead curves.cubicBezierCurve | AC-5.3 |
 | curves.spring (返回 string) | 废弃 | API 7~8 弹簧曲线 | @deprecated since 9，@useinstead curves.springCurve | AC-5.3 |
-| duration 上限 | MODIFIED | API 26 前后 duration 上限变更 | API<26 钳为 1000ms，API≥26 钳为 2000ms | AC-1.3 |
+| duration 上限（卡片/Form） | MODIFIED | API 26 前后卡片 duration 上限变更 | API<26 钳为 1000ms，API≥26 钳为 2000ms（普通应用不适用） | AC-1.3 |
 
 ## 接口规格
 
@@ -259,7 +259,7 @@
 | # | 触发条件 | 预期行为 | 关联 AC |
 |---|----------|----------|---------|
 | 1 | 正常调用 | 闭包内属性变化插入动画 | AC-1.1 |
-| 2 | duration 超上限 | 钳为 1000ms(API<26) 或 2000ms(API≥26) | AC-1.3 |
+| 2 | 卡片/Form 中 duration 超上限 | 钳为 1000ms(API<26) 或 2000ms(API≥26)；普通应用不钳制 | AC-1.3 |
 | 3 | tempo=0 | 无动画 | AC-1.4 |
 | 4 | tempo=+∞ | 当前帧完成 | AC-1.4 |
 | 5 | iterations=-1 | 无限循环 | AC-1.5 |
@@ -320,10 +320,10 @@
 
 ## 兼容性声明
 
-- **已有 API 行为变更:** 是
-  - animateTo @deprecated since 18 → UIContext.animateTo（AC-1.2）
-  - curves.init/steps/cubicBezier/spring @deprecated since 9 → ICurve 版本（AC-5.3）
-  - duration 上限 API 26 变更：1000ms → 2000ms（AC-1.3）
+- **已有 API 行为变更:** 否
+  - animateTo @deprecated since 18 → UIContext.animateTo（AC-1.2）：API 生命周期/迁移变化，SDK 保留原签名与运行时语义
+  - curves.init/steps/cubicBezier/spring @deprecated since 9 → ICurve 版本（AC-5.3）：同上，废弃迁移而非运行时行为变更
+  - duration 上限 API 26 变更：1000ms → 2000ms（AC-1.3）：仅作用于卡片/Form 上下文，普通应用路径无此钳制
 - **配置文件格式变更:** 否
 - **数据存储格式变更:** 否
 - **最低支持版本:** API 7（animateTo / .animation() / AnimateParam / PlayMode / FillMode / Curve 枚举）
@@ -352,7 +352,7 @@
 | 问题定位 | hilog 标签覆盖关键路径（normalized 超范围 LOGE，curve 为空 LOGW） | 代码审查 | `curve_animation.h:116, 35-36` |
 | 自动化维测 | AnimationInterface 枚举标记动画来源，支持 metrics/tracing 追踪 | 代码审查 | `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:182-186` |
 
-> N/A 判定见 proposal.md 不涉及项确认。本节仅为适用项填写具体指标。
+> N/A 判定基于已有能力补录范围确认（无独立 proposal.md）。本节仅为适用项填写具体指标。
 
 ## 多设备适配声明
 
@@ -389,7 +389,7 @@ Feature: 动画接口
     When 调用 animateTo({duration: 1000, curve: Curve.EaseInOut}, () => { width = 200 })
     Then 在 1000ms 内以 EaseInOut 曲线从 100 过渡到 200
 
-  Scenario: duration 超上限钳位
+  Scenario: 卡片 duration 超上限钳位
     Given 调用 animateTo({duration: 5000, curve: Curve.Linear}, event)
     When 运行在 API < 26
     Then duration 钳为 1000ms

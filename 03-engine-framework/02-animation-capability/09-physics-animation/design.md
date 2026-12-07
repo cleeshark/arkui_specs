@@ -425,6 +425,17 @@ cmk = damping² - 4 * mass * stiffness   (HIGH_RATIO=4.0, LOW_RATIO=2.0)
 
 `ScrollMotion`（`scroll_motion.h:46-80`）：组合 `ScrollSpringMotion` 实现 over/under scroll，通过 `MakeUnderScrollMotion`（`:62-65`）和 `MakeOverScrollMotion`（`:67-70`）按边界条件创建不同的 spring motion。
 
+### 运行时阶段设计（Feat-01 端到端）
+
+| 阶段 | SpringMotion（Motion 路径） | SpringCurve（Curve 路径） |
+|------|---------------------------|--------------------------|
+| 输入接收 | curves.springMotion(response, dampingFraction, overlapDuration) 工厂创建 | curves.springCurve(velocity, mass, stiffness, damping) 工厂创建 |
+| 状态管理 | Motion 持有 SpringProperty/model_，position_ 由 Move 更新 | SpringCurve 持有参数与 estimateDuration_，MoveInternal 产出 [0,1] fraction |
+| 核心处理 | OnTimestampChanged → Move(timestamp) → NotifyListener(GetCurrentPosition())（`frameworks/core/animation/motion.h:41-45`） | Interpolator::OnTimestampChanged → MoveInternal → Curves 分数输出（`frameworks/core/animation/curve.h:379-392`） |
+| 输出产出 | 物理位置经 rosen NativeCurve 在渲染侧积分 | fraction 经 AnimateParam.duration 治理驱动属性插值 |
+| 异常恢复 | IsCompleted（position/velocity NearZero）触发结束归位（`spring_motion.cpp:56-59, 104-107`） | duration 结束后停止；非法参数经 SpringModel::Build 返回 nullptr（`spring_model.cpp:75-77`） |
+| 测试衔接 | 专用单测资产随能力建设补充（建议 SpringMotionTest.*）；现阶段源码审查 + 手工场景 | 同左（建议 SpringCurveTest.*） |
+
 ## 风险和开放问题
 
 | 项 | 类型 | 影响 | 处理方式 | Owner |

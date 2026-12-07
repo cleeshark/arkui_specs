@@ -51,7 +51,7 @@
 | AC-1.1 | WHEN 在 if 分支组件 A 和 else 分支组件 B 上设置 `geometryTransition("heroId")` THEN 条件切换时 Build 阶段匹配 inNode_ 和 outNode_（`geometry_transition.cpp:138-209`） | 正常 |
 | AC-1.2 | WHEN inNode 出现且 outNode 消失 THEN inNode 从 outNode 尺寸/位置开始（active），动画到自身位置（identity）；outNode 从自身开始，动画到 inNode 尺寸/位置（`geometry_transition.cpp:28-33` 注释） | 正常 |
 | AC-1.3 | WHEN id 为空字符串 THEN 清除绑定关系，不产生 Hero 动画（`api/@internal/component/ets/common.d.ts:25937`） | 边界 |
-| AC-1.4 | WHEN 一个 id 绑定超过两个组件 THEN 仅前两个组件作为 in/out 生效（`api/@internal/component/ets/common.d.ts:25938` 注明 one ID bound to only two components） | 边界 |
+| AC-1.4 | WHEN 一个 id 绑定超过两个组件 THEN SDK 声明仅前两个组件作为 in/out 生效（`api/@internal/component/ets/common.d.ts:25938` 注明 one ID bound to only two components）；当前实现对第三节点仍执行 Build 并保存对象（`frameworks/core/components_ng/animation/geometry_transition.cpp:138-209`，实现与 SDK 契约存在差异） | 边界 |
 
 ### US-2: 状态机驱动
 
@@ -210,9 +210,9 @@
 
 ## 兼容性声明
 
-- **已有 API 行为变更:** 是
-  - API 11+: geometryTransition 新增 options 重载，follow 参数
-  - API 12+: hierarchyStrategy systemapi 新增
+- **已有 API 行为变更:** 否
+  - API 11+: geometryTransition 新增 options 重载（新增重载，旧签名不变）
+  - API 12+: hierarchyStrategy systemapi 新增（新增参数/枚举）
 - **配置文件格式变更:** 否
 - **数据存储格式变更:** 否
 - **最低支持版本:** API 7
@@ -222,7 +222,7 @@
 
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
-| id 唯一配对 | 一个 id 最多绑定两个组件作为 in/out | AC-1.4 |
+| id 唯一配对 | 一个 id 最多绑定两个组件作为 in/out（SDK 声明契约；当前实现对第三节点仍执行 Build，实现差异见 AC-1.4） | AC-1.4 |
 | State 三态 | IDLE/ACTIVE/IDENTITY 由 Build/DidLayout 驱动 | AC-2.1, AC-2.2, AC-2.3 |
 | isImplicitAnimationOpen 前置 | 无隐式动画上下文时不产生 Hero 动画 | AC-2.4 |
 | follow 仅 if 语法 | followWithoutTransition_ 仅在节点始终在树上时生效 | AC-4.1 |
@@ -236,7 +236,7 @@
 | 性能 | Hero 动画帧率 ≥ 60fps | 手工 + Trace | Trace 打点 |
 | 内存 | holder 节点在动画结束后销毁 | UT + Dump | 节点树 Dump |
 | 安全 | 无安全相关接口 | N/A | — |
-| 可靠性 | ReSync 期间不崩溃，IsGeometryTransitionAnimating 防重入 | UT | ReSync 测试 |
+| 可靠性 | ReSync 期间不崩溃 | 手工 ReSync 场景（动画运行中尺寸变化）+ 代码审查（AnimateWithSandBox 增量计数器） | 审查记录 + 手工场景记录 |
 | 问题定位 | TAG_LOGD/TAG_LOGI ACE_GEOMETRY_TRANSITION 标签覆盖 | 代码审查 | — |
 
 > N/A 判定见 proposal.md 不涉及项确认。本节仅为适用项填写具体指标。

@@ -79,7 +79,7 @@
 |--------|---------|------|
 | AC-3.1 | WHEN 调用 `AnimationUtils::OpenImplicitAnimation(option, curve, finishCallback)` THEN Rosen RSNode::OpenImplicitAnimation 被调用，开启隐式动画作用域（`rosen_animation_utils.cpp:125-133`） | 正常 |
 | AC-3.2 | WHEN 调用 `AnimationUtils::CloseImplicitAnimation()` THEN Rosen RSNode::CloseImplicitAnimation 被调用，收集插值器创建 Animator（`rosen_animation_utils.cpp:140-149`） | 正常 |
-| AC-3.3 | WHEN 调用 `AnimationUtils::Animate(option, callback, finishCallback, repeatCallback)` THEN Open + callback + Close 一体化执行（`rosen_animation_utils.cpp:193-206`） | 正常 |
+| AC-3.3 | WHEN 调用 `AnimationUtils::Animate(option, callback, finishCallback, repeatCallback)` THEN 直接委托 Rosen::RSNode::Animate 执行一体化动画（含 timingProtocol 解析、回调包装，不经过 AnimationUtils::Open/CloseImplicitAnimation 作用域，`rosen_animation_utils.cpp:193-206`） | 正常 |
 | AC-3.4 | WHEN 调用 `AnimationUtils::IsImplicitAnimationOpen()` THEN 返回当前是否有活跃的隐式动画作用域（`rosen_animation_utils.cpp:181-185`） | 正常 |
 
 ### US-4: 关键帧动画
@@ -114,7 +114,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN 使用 `AnimationUtils::StartAnimation(option, callback, finishCallback, repeatCallback)` THEN 返回 Animation 对象引用（`frameworks/core/components_ng/render/animation_utils.h:104-109`） | 正常 |
+| AC-6.1 | WHEN 使用 `AnimationUtils::StartAnimation(option, callback, finishCallback, repeatCallback)` THEN 返回 Animation 对象引用；RSNode 未产生动画（animations_ 为空）时返回 nullptr，调用方需判空（声明 `frameworks/core/components_ng/render/animation_utils.h:104-109`，空集合返回 nullptr `rosen_animation_utils.cpp:295-298`） | 正常 |
 | AC-6.2 | WHEN 调用 `AnimationUtils::StopAnimation(animation)` THEN 停止指定动画（`frameworks/core/components_ng/render/animation_utils.h:111`） | 正常 |
 | AC-6.3 | WHEN 调用 `AnimationUtils::PauseAnimation(animation)` 和 `ResumeAnimation(animation)` THEN 动画暂停和恢复（`frameworks/core/components_ng/render/animation_utils.h:114-115`） | 正常 |
 
@@ -141,14 +141,14 @@
 | R-4 | 异常 | animateTo 参数不足 2 个或 info[0] 非对象 | 直接返回，不执行动画 | `js_view_context.cpp:782-791` | AC-1.5, AC-1.6 |
 | R-5 | 行为 | 调用 animateToImmediately(value, event) | 动画立即开始，不等 vsync 对齐 | @since 12（`api/@internal/component/ets/common.d.ts:6889`） | AC-2.1 |
 | R-6 | 行为 | JSAnimateToImmediately 调用 | 传递 immediately=true 到 AnimateToInner | `js_view_context.cpp:739-743` | AC-2.2 |
-| R-7 | 行为 | 调用 AnimationUtils::Animate(option, callback, finishCallback, repeatCallback) | Open + callback + Close 一体化执行 | `rosen_animation_utils.cpp:193-206` | AC-3.3 |
+| R-7 | 行为 | 调用 AnimationUtils::Animate(option, callback, finishCallback, repeatCallback) | 直接委托 Rosen::RSNode::Animate 执行一体化动画（非 Open/Close 作用域路径） | `rosen_animation_utils.cpp:193-206`（RSNode::Animate 调用 `:200-201`） | AC-3.3 |
 | R-8 | 行为 | 调用 IsImplicitAnimationOpen() | 返回当前是否有活跃隐式动画作用域 | `rosen_animation_utils.cpp:181-185` | AC-3.4 |
 | R-9 | 行为 | 调用 ExecuteWithoutAnimation(callback) | 在无动画作用域中执行回调 | `frameworks/core/components_ng/render/animation_utils.h:119-120` | AC-3.4 |
 | R-10 | 行为 | 调用 AddKeyFrame(fraction, curve, callback) | 按 fraction ∈ [0.0, 1.0] 添加关键帧 | 每帧可指定独立曲线 | AC-4.1 |
 | R-11 | 行为 | 调用 AddDurationKeyFrame(duration, curve, callback) | 按 duration（ms）添加关键帧 | `frameworks/core/components_ng/render/animation_utils.h:90-91` | AC-4.2 |
 | R-12 | 行为 | 调用 UIContext.animateTo(value, event) | 在指定 UIContext 中执行动画 | @since 10（`api/@ohos.arkui.UIContext.d.ts:5984`） | AC-5.1 |
 | R-13 | 异常 | 全局 animateTo 在非正确线程调用 | 尝试 localContainerId 回退，失败则打印警告日志 | `js_view_context.cpp:760-772` | AC-5.2 |
-| R-14 | 行为 | 调用 StartAnimation(option, callback, finishCallback, repeatCallback) | 返回 Animation 对象引用，可通过 StopAnimation/PauseAnimation/ResumeAnimation 控制 | `frameworks/core/components_ng/render/animation_utils.h:104-115` | AC-6.1, AC-6.2, AC-6.3 |
+| R-14 | 行为 | 调用 StartAnimation(option, callback, finishCallback, repeatCallback) | 返回 Animation 对象引用（animations_ 为空时返回 nullptr，调用方需判空），可通过 StopAnimation/PauseAnimation/ResumeAnimation 控制 | 声明 `frameworks/core/components_ng/render/animation_utils.h:104-115`；可空分支 `rosen_animation_utils.cpp:295-298` | AC-6.1, AC-6.2, AC-6.3 |
 | R-15 | 边界 | 关键帧 fraction 超出 [0.0, 1.0] | 行为未定义 | 已知限制 | AC-4.3 |
 | R-16 | 恢复 | UIAbility 转入后台 | 有限迭代动画立即终止并触发 onFinish | `api/@ohos.arkui.UIContext.d.ts:5967-5969` | AC-1.4 |
 | R-17 | 边界 | 在 aboutToAppear 中调用 animateTo | 动画可能不生效（组件未创建，无初始值） | 文档说明限制 | AC-1.1 |
@@ -263,8 +263,8 @@
 
 ## 兼容性声明
 
-- **已有 API 行为变更:** 是
-  - 全局 animateTo @deprecated since 18，推荐 UIContext.animateTo（AC-5.1）
+- **已有 API 行为变更:** 否
+  - 全局 animateTo @deprecated since 18 为 API 生命周期/迁移变化（SDK 保留原签名与运行时语义，仅迁移指引），非运行时行为变更（AC-5.1）
 - **配置文件格式变更:** 否
 - **数据存储格式变更:** 否
 - **最低支持版本:** API 7
@@ -288,7 +288,7 @@
 | 性能 | 显式动画帧率 ≥ 60fps | Trace + 手工 | Trace 打点 |
 | 内存 | Animation 对象在动画结束后被正确释放 | UT + Dump | shared_ptr 引用计数 |
 | 可靠性 | 重复 animateTo 调用不崩溃 | UT | AnimateToInner 单测 |
-| 问题定位 | 关键路径 hilog 覆盖（线程检查、参数解析） | 代码审查 | — |
+| 问题定位 | 线程检查与表单限制分支有 hilog；animateTo 的三个参数解析失败分支（参数不足/info[0] 非对象/info[1] 非函数）静默返回、无日志（`js_view_context.cpp:782-791`） | 代码审查 | — |
 
 > N/A 判定见 proposal.md 不涉及项确认。本节仅为适用项填写具体指标。
 

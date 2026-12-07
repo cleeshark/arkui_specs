@@ -272,6 +272,8 @@ stateDiagram-v2
 | UT - RenderContext | OnMotionPathUpdate → RSMotionPathOption | MockRenderContext | gtest_filter |
 | 手工 | SVG 路径动画视觉验证 | 真机 | 视觉比对 |
 
+可执行验证资产与通过标准：现有仓库无 motion_path 专用 UT 文件，上述分层为规划目标；现阶段执行入口为 ① 代码审查（Option/Evaluator/Preprocess 断言见调用链层级分析与详细设计引用行），② 手工真机场景（`.motionPath({ path: 'Mstart.x start.y L100 Lend.x end.y Z', from: 0.0, to: 1.0, rotatable: true })`，视觉比对路径跟随与朝向，hilog 无报错）。通过标准：Evaluate(fraction ∈ [0,1]) 输出位置落在 SVG 路径包围盒内、rotatable=true 时角度随路径切线连续变化、path 为空时不设置路径动画。专用 UT 计划：建议 gtest_filter=MotionPathOptionTest.* / MotionPathEvaluatorTest.*，target 随 frameworks/core/components/common/properties 测试资产建设补充。风险条目（见风险和开放问题表）在对应验证执行通过后关闭。
+
 ### 接口参数规约
 
 | 接口 | 参数 | 类型 | 合法范围 | 非法处理 | 边界说明 |

@@ -23,7 +23,7 @@
 | 双驱动模型 | Animator 同时支持 Interpolator 插值动画和 Motion 物理动画，互斥播放，设置一方时清除另一方（`animator.h:56-59`） |
 | VSync 帧调度 | Scheduler 持有 UIDisplaySync 实例（`scheduler.h:87`），通过 vsync 回调驱动 OnFrame → NotifyInterpolator → 属性更新 |
 | 帧率范围 | ExpectedFrameRateRange {min, max, expected} 支持动态帧率调节（`animator.h:106`，`scheduler.h:79`） |
-| 全局时长缩放 | SetDurationScale 静态方法调节全局动画时长（`animator.h:53`，`frameworks/core/animation/animator.cpp:37`），默认 1.0 |
+| 全局时长缩放 | SetDurationScale 静态方法调节全局动画时长（`animator.h:53`，`frameworks/core/animation/animator.cpp:37-43`，负值拒绝保持原值），默认 1.0；仅作用于非 OHOS_STANDARD_SYSTEM 分支，标准系统缩放来源为 SystemProperties::GetAnimationScale（`:45-52`） |
 | 静态 API | `@ohos.animator.static.d.ets` 自 API 23 起提供 Static API 支持 |
 
 ## 上下文和现状
@@ -76,7 +76,7 @@
 | 维度 | 设计结论 |
 |------|----------|
 | 帧率自适应 | ExpectedFrameRateRange {min, max, expected} 通过 Scheduler→UIDisplaySync 传递给 vsync 子系统，支持动态帧率调节 |
-| 全局动画缩放 | SetDurationScale 静态方法（`frameworks/core/animation/animator.cpp:37`）影响所有 Animator 的 scaledDuration_，用于开发者选项动画缩放 |
+| 全局动画缩放 | SetDurationScale 静态方法（`frameworks/core/animation/animator.cpp:37-43`）影响非 OHOS_STANDARD_SYSTEM 分支的 scaledDuration_；标准系统缩放由 SystemProperties 动画缩放控制（`:45-52` GetAnimationScale 分支，rosen 异步动画恒 1.0） |
 | 跨平台兼容 | @crossplatform 标注自 API 10 起支持，Scheduler 在非移动端通过 UIDisplaySync 适配不同 vsync 源 |
 
 ## 关键设计决策
@@ -85,10 +85,10 @@
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | Animator 如何同时支持插值和物理动画 | 双路径设计：Interpolator 列表 + Motion 单例，互斥播放（`animator.h:56-59`） | 统一为单一动画抽象 | 插值动画需要归一化时间戳（0~1），物理动画需要真实时间戳和速度/位置查询，语义不同难以统一 | AC-1.1, AC-3.1 |
 | ADR-2 | 帧调度由谁驱动 | Scheduler 持有 UIDisplaySync 实例（`scheduler.h:87`），vsync 回调 OnFrame | 直接订阅 Rosen RSUIDisplaySync | UIDisplaySync 封装了帧率范围管理和 vsync 订阅，提供更简洁的 Start/Stop 接口 | AC-2.1, AC-2.2 |
-| ADR-3 | Animator 状态如何管理 | 四态状态机：IDLE/RUNNING/PAUSED/STOPPED（`animator.h:45-50`） | 三态（IDLE/RUNNING/STOPPED） | PAUSED 与 STOPPED 语义不同：PAUSED 可 Resume 恢复，STOPPED 不可恢复（elapsedTime 归零） | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5 |
-| ADR-4 | 全局动画缩放如何实现 | 静态 scale_ 变量（`animator.h:282`），SetDurationScale 修改后影响所有新建/更新动画的 scaledDuration_ | 每实例独立缩放 | 开发者选项"动画缩放"需要全局生效，静态变量最简实现 | AC-6.1 |
+| ADR-3 | Animator 状态如何管理 | 四态状态机：IDLE/RUNNING/PAUSED/STOPPED（`animator.h:45-50`） | 三态（IDLE/RUNNING/STOPPED） | PAUSED 与 STOPPED 语义不同：PAUSED 保留 elapsedTime 可恢复；STOPPED 复位 elapsedTime，但 Resume 仍可重新置 RUNNING 重启调度（`frameworks/core/animation/animator.cpp:464-496`），终态归位由 Cancel（IDLE）承担 | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5 |
+| ADR-4 | 全局动画缩放如何实现 | 静态 scale_ 变量（`animator.h:282`）+ 分支读取：非 OHOS_STANDARD_SYSTEM 用 scale_，标准系统读 SystemProperties::GetAnimationScale（`frameworks/core/animation/animator.cpp:45-52`） | 每实例独立缩放 | 开发者选项"动画缩放"需要全局生效；SetDurationScale 负值拒绝保持原值（`:37-43`） | AC-6.1 |
 | ADR-5 | Animator 编组如何实现 | AnimatorGroup 管理子 Animator 列表，Play/Stop 同步广播（`animator_group.h:27`） | 嵌套 Animator 代理 | AnimatorGroup 使用独立状态跟踪（AnimatorGroupStatus），OnAnimatorStop 回调检测全部停止 | AC-8.1, AC-8.2 |
-| ADR-6 | 回调命名从 camelCase 到 PascalCase 的迁移 | onframe/onfinish/oncancel/onrepeat 标记 @deprecated since 12，新增 onFrame/onFinish/onCancel/onRepeat | 直接重命名 | 保持向后兼容，旧回调在 API 12 后仍可用但推荐迁移 | AC-9.1 |
+| ADR-6 | 回调命名从 camelCase 到 PascalCase 的迁移 | onframe/onfinish/oncancel/onrepeat 标记 @deprecated since 12，新增 onFrame/onFinish/onCancel/onRepeat；新旧名称共享同一回调槽（ANI `interfaces/ets/ani/animator/src/animator.cpp:173-180` onframe_ 单槽），后设置覆盖先设置 | 直接重命名 | 保持向后兼容，旧回调在 API 12 后仍可用但推荐迁移；两个名称并非独立回调 | AC-9.1 |
 | ADR-7 | Animator 创建是否需要 UIContext 关联 | API 10+ 推荐 UIContext.createAnimator（`@ohos.arkui.UIContext.d.ts:3845`），全局 Animator.create 标记 @deprecated since 18 | 保留全局 create | UIContext 关联确保 Animator 在正确的 UI 实例中创建，避免多实例混淆 | AC-10.1 |
 
 ## 设计骨架
@@ -123,21 +123,21 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `Animator.create(options: AnimatorOptions): AnimatorResult` | Public | `@ohos.animator.d.ts:542` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `Animator.create(options: AnimatorOptions \| SimpleAnimatorOptions): AnimatorResult` | Public | `@ohos.animator.d.ts:561` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `AnimatorResult.play(): void` | Public | `@ohos.animator.d.ts:335` | 无 | 同上 |
-| `AnimatorResult.finish(): void` | Public | `@ohos.animator.d.ts:346` | 无 | 同上 |
-| `AnimatorResult.pause(): void` | Public | `@ohos.animator.d.ts:356` | 无 | 同上 |
-| `AnimatorResult.cancel(): void` | Public | `@ohos.animator.d.ts:368` | 无 | 同上 |
-| `AnimatorResult.reverse(): void` | Public | `@ohos.animator.d.ts:378` | 无 | 同上 |
-| `AnimatorResult.reset(options: AnimatorOptions): void` | Public | `@ohos.animator.d.ts:305` | 无 | 同上 |
-| `AnimatorResult.reset(options: AnimatorOptions \| SimpleAnimatorOptions): void` | Public | `@ohos.animator.d.ts:324` | 无 | 同上 |
-| `AnimatorResult.onFrame: (progress: number) => void` | Public | `@ohos.animator.d.ts:407` | 无 | 同上 |
-| `AnimatorResult.onFinish: () => void` | Public | `@ohos.animator.d.ts:433` | 无 | 同上 |
-| `AnimatorResult.onCancel: () => void` | Public | `@ohos.animator.d.ts:459` | 无 | 同上 |
-| `AnimatorResult.onRepeat: () => void` | Public | `@ohos.animator.d.ts:485` | 无 | 同上 |
-| `AnimatorResult.setExpectedFrameRateRange(rateRange: ExpectedFrameRateRange): void` | Public | `@ohos.animator.d.ts:496` | 无 | 同上 |
-| `SimpleAnimatorOptions` class | Public | `@ohos.animator.d.ts:172` | 无 | 同上 |
+| `Animator.create(options: AnimatorOptions): AnimatorResult` | Public | `@ohos.animator.d.ts:560` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `Animator.create(options: AnimatorOptions \| SimpleAnimatorOptions): AnimatorResult` | Public | `@ohos.animator.d.ts:533` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `AnimatorResult.play(): void` | Public | `@ohos.animator.d.ts:343` | 无 | 同上 |
+| `AnimatorResult.finish(): void` | Public | `@ohos.animator.d.ts:354` | 无 | 同上 |
+| `AnimatorResult.pause(): void` | Public | `@ohos.animator.d.ts:364` | 无 | 同上 |
+| `AnimatorResult.cancel(): void` | Public | `@ohos.animator.d.ts:376` | 无 | 同上 |
+| `AnimatorResult.reverse(): void` | Public | `@ohos.animator.d.ts:386` | 无 | 同上 |
+| `AnimatorResult.reset(options: AnimatorOptions): void` | Public | `@ohos.animator.d.ts:313` | 无 | 同上 |
+| `AnimatorResult.reset(options: AnimatorOptions \| SimpleAnimatorOptions): void` | Public | `@ohos.animator.d.ts:332` | 无 | 同上 |
+| `AnimatorResult.onFrame: (progress: number) => void` | Public | `@ohos.animator.d.ts:415` | 无 | 同上 |
+| `AnimatorResult.onFinish: () => void` | Public | `@ohos.animator.d.ts:441` | 无 | 同上 |
+| `AnimatorResult.onCancel: () => void` | Public | `@ohos.animator.d.ts:467` | 无 | 同上 |
+| `AnimatorResult.onRepeat: () => void` | Public | `@ohos.animator.d.ts:493` | 无 | 同上 |
+| `AnimatorResult.setExpectedFrameRateRange(rateRange: ExpectedFrameRateRange): void` | Public | `@ohos.animator.d.ts:504` | 无 | 同上 |
+| `SimpleAnimatorOptions` class | Public | `@ohos.animator.d.ts:180` | 无 | 同上 |
 | `curves.initCurve(curve?: Curve): ICurve` | Public | `@ohos.curves.d.ts:197` | 无 | 同上 |
 | `curves.stepsCurve(count: number, end: boolean): ICurve` | Public | `@ohos.curves.d.ts:226` | 无 | 同上 |
 | `curves.customCurve(interpolate: (fraction: number) => number): ICurve` | Public | `@ohos.curves.d.ts:245` | 无 | 同上 |
@@ -165,10 +165,10 @@
 
 ### BUILD.gn 变更
 
-动画框架为 ace_engine 核心模块，无独立 BUILD.gn 变更：
+动画框架为 ace_engine 核心模块，随 frameworks/core/animation 源集合并入引擎主构建，无独立新增 BUILD.gn 变更：
 
 ```
-# frameworks/core/animation/BUILD.gn
+# frameworks/core/animation/BUILD.gn（既有目标，源文件集合包含 animator/scheduler/motion 等）
 # 构建目标：ace_core（内部静态库）
 # 包含 animator.cpp, scheduler.cpp, interpolator.cpp, motion.cpp, animator_group.cpp 等
 ```
@@ -343,7 +343,7 @@ int32_t startDelay_ = 0;                          // ms
 int32_t iteration_ = 1;                           // 迭代次数
 Status status_ = Status::IDLE;                   // 当前状态
 float tempo_ = 1.0f;                              // 速度倍率
-static float scale_;                              // 全局缩放
+static float scale_;                              // 全局缩放（非 OHOS_STANDARD_SYSTEM 分支生效；标准系统读 SystemProperties，负值设置被拒绝）
 
 // Scheduler 关键字段 (scheduler.h:82-87)
 int32_t scheduleId_ = 0;
@@ -370,6 +370,7 @@ stateDiagram-v2
     RUNNING --> RUNNING : Play() (重复调用安全)
 
     PAUSED --> RUNNING : Resume() → scheduler_->Start()
+    STOPPED --> RUNNING : Resume() → 重新置 RUNNING 重启调度
     PAUSED --> STOPPED : Stop()
     PAUSED --> IDLE : Cancel()
 
@@ -434,7 +435,7 @@ Animator 使用四态状态机管理动画生命周期（`animator.h:45-50`）�
 - **IDLE**: 初始状态或 Cancel 后的状态。elapsedTime_ = 0，repeatTimesLeft_ = repeatTimes_。可通过 Play 重新启动。
 - **RUNNING**: 动画播放中。scheduler_ 活跃，每帧回调 OnFrame → NotifyInterpolator（`frameworks/core/animation/animator.cpp:627`）或 NotifyMotion。
 - **PAUSED**: 可恢复的暂停。scheduler_->Stop() 停止帧回调，elapsedTime_ 保持当前值。通过 Resume 恢复（`frameworks/core/animation/animator.cpp:463`）。
-- **STOPPED**: 不可恢复的停止。elapsedTime_ = 0，触发 NotifyStopListener（`frameworks/core/animation/animator.cpp:524`）。
+- **STOPPED**: 复位后的停止（elapsedTime_ = 0，触发 NotifyStopListener，`frameworks/core/animation/animator.cpp:524`）。STOPPED 非终态：Resume 可重新置 RUNNING 重启调度（`:464-496`），终态归位由 Cancel（IDLE，`:556-575`）承担。
 
 **关键方法实现**:
 
