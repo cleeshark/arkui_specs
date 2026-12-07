@@ -1831,6 +1831,32 @@ class NormalizeAggregationTest(unittest.TestCase):
         self.assertEqual(len(changes), 9)
         self.assertEqual(sum(1 for c in changes if "dropped" in c), 2)
 
+    def test_evidence_row_with_extra_fields_flagged(self) -> None:
+        # issue #112 (job c3f7b3db): a correction row copied verbatim from
+        # the evidence catalog carries the catalog-only provenance fields
+        # (source_work_item_id / source_evidence_id); the final schema
+        # rejects them with additionalProperties.  The kernel gate must see
+        # the same rule (second net behind the deterministic trim).
+        good = {
+            "evidence_id": "EV-1", "type": "source_citation",
+            "path": "frameworks/x.ts", "source_revision": SOURCE_REVISION,
+            "content_hash": "sha256:" + "0" * 64, "description": "ok",
+        }
+        document = {"criterion_results": [{
+            "criterion_id": "SPEC-TRACEABILITY",
+            "evidence": [good, {**good, "source_work_item_id": "feature:Feat-01",
+                                "source_evidence_id": "e1"}],
+        }]}
+        errors = [
+            error for error in validate_aggregation_document(
+                document, criterion_order=["SPEC-TRACEABILITY"],
+            )
+            if error.code == "EVIDENCE_ROW_INVALID"
+        ]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("source_work_item_id", errors[0].actual)
+        self.assertIn("source_evidence_id", errors[0].actual)
+
     def test_ambiguous_duplicate_defect_owner_uses_service_fallback(self) -> None:
         judgment = self._judgment()
         judgment["defect_ownership"].append({

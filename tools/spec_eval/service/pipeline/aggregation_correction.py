@@ -15,6 +15,8 @@ import copy
 import re
 from typing import Any, Iterable
 
+from spec_eval.kernel import contracts as K
+
 
 _CRITERION_SELECTOR = re.compile(r"criterion_results\[([^\]]+)\]")
 _EVIDENCE_ONLY_ERROR_CODES = frozenset({
@@ -241,7 +243,16 @@ def build_aggregation_correction_context(
         "criteria": criteria,
         **projected_tables,
         "evidence_catalog": {
-            evidence_id: copy.deepcopy(evidence_catalog[evidence_id])
+            evidence_id: {
+                # Target format only (issue #112): catalog rows carry
+                # provenance fields (source_work_item_id / source_evidence_id)
+                # the final semantic schema rejects; the model copies the
+                # menu row format verbatim, so the menu must already match
+                # the published property whitelist.
+                key: copy.deepcopy(value)
+                for key, value in evidence_catalog[evidence_id].items()
+                if key in K.EVIDENCE_FIELDS
+            }
             for evidence_id in evidence_ids if evidence_id in evidence_catalog
         },
         # The whitelist is compact and may be required by ownership errors

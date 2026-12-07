@@ -45,10 +45,7 @@ FINDING_SEVERITY_TO_PUBLISHED = {
     "MAJOR": "Major",
     "MINOR": "Minor",
 }
-PUBLISHED_EVIDENCE_FIELDS = {
-    "evidence_id", "type", "path", "line_start", "line_end",
-    "source_revision", "content_hash", "claim_id", "description",
-}
+PUBLISHED_EVIDENCE_FIELDS = K.EVIDENCE_FIELDS
 
 
 def _normalize_defect_key(raw: Any) -> str | None:
@@ -254,6 +251,36 @@ def _strings(value: Any) -> list[str]:
 def _unique_strings(value: Any) -> list[str]:
     """Return non-empty strings once, preserving the model's first-seen order."""
     return list(dict.fromkeys(_strings(value)))
+
+
+def normalize_aggregation_evidence_rows(document: dict[str, Any]) -> list[str]:
+    """Trim Criterion evidence rows to the published property whitelist.
+
+    The aggregation normalizer materializes evidence rows through the
+    ``PUBLISHED_EVIDENCE_FIELDS`` filter, but a correction patch that appends
+    or rewrites rows inserts them verbatim (issue #112, job c3f7b3db): a row
+    copied from the correction context's evidence catalog carries the
+    catalog-only provenance fields (``source_work_item_id`` /
+    ``source_evidence_id``) that the final semantic schema rejects with
+    ``additionalProperties``.  Trimming is lossless — the dropped fields are
+    pure provenance — and idempotent for already-conforming rows.
+    """
+    changes: list[str] = []
+    for result in _rows(document.get("criterion_results")):
+        criterion_id = result.get("criterion_id")
+        for evidence_index, row in enumerate(_rows(result.get("evidence"))):
+            extra = sorted(set(row) - K.EVIDENCE_FIELDS)
+            if not extra:
+                continue
+            result["evidence"][evidence_index] = {
+                key: value for key, value in row.items()
+                if key in K.EVIDENCE_FIELDS
+            }
+            changes.append(
+                f"criterion_results[{criterion_id}].evidence[{evidence_index}]: "
+                f"trimmed non-schema fields {extra}"
+            )
+    return changes
 
 
 def strip_dangling_finding_evidence(document: dict[str, Any]) -> list[str]:

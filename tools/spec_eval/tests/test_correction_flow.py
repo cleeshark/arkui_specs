@@ -21,6 +21,7 @@ from spec_eval.kernel.machine_contract import (
 )
 from spec_eval.kernel.normalize import (
     NormalizationResult,
+    normalize_aggregation_evidence_rows,
     rederive_aggregation_finding_ids,
 )
 from spec_eval.kernel.schema_gen import build_envelope_schema
@@ -2648,6 +2649,46 @@ class CorrectionRoutingDegradeTest(unittest.TestCase):
             [record["error"]["code"] for record in records],
         )
 
+    def test_correction_menu_rows_match_published_format(self) -> None:
+        # issue #112 (job c3f7b3db): the model copies the menu row format
+        # verbatim, so the menu must already match the published property
+        # whitelist — catalog-only provenance fields must not be offered.
+        context = {
+            "criteria": [{
+                "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+                "evidence_ids": [],
+                "evidence_ids_by_type": {},
+                "required_evidence_types": ["source_citation"],
+            }],
+            "evidence_catalog": {
+                "EV-c1": {
+                    "evidence_id": "EV-c1", "type": "source_citation",
+                    "path": "frameworks/x.ts", "source_revision": "rev",
+                    "content_hash": "sha256:" + "0" * 64,
+                    "description": "menu row",
+                    "source_work_item_id": "feature:Feat-01",
+                    "source_evidence_id": "e18",
+                },
+            },
+            "observations": {}, "claims": {}, "units": {},
+        }
+        projected = build_aggregation_correction_context(
+            context,
+            {"criterion_results": [{"criterion_id": "CORRECTNESS-SDK-CONTRACT"}]},
+            [{
+                "code": "EVIDENCE_REQUIRED_MISSING",
+                "entity_type": "criterion",
+                "entity_id": "CORRECTNESS-SDK-CONTRACT",
+                "path": "aggregation.criterion_results["
+                        "CORRECTNESS-SDK-CONTRACT].evidence",
+            }],
+        )
+        menu_row = projected["evidence_catalog"]["EV-c1"]
+        self.assertNotIn("source_work_item_id", menu_row)
+        self.assertNotIn("source_evidence_id", menu_row)
+        self.assertIn("content_hash", menu_row)
+        self.assertIn("description", menu_row)
+
     def test_type_deficient_allowlist_menu_offers_required_types(self) -> None:
         # issue #104 (job 99131e31): a Criterion whose allowlist carries only
         # a wrong-type row received a menu with no legal citation and cleared
@@ -3204,6 +3245,39 @@ class CorrectionRoutingDegradeTest(unittest.TestCase):
             corrected["observations"][1]["local_outcome"], "PARTIAL"
         )
         self.assertEqual(len(changes), 2)
+
+    def test_appended_evidence_rows_trimmed_to_schema_whitelist(self) -> None:
+        # issue #112 (job c3f7b3db): a correction row copied verbatim from
+        # the evidence catalog carries the provenance fields
+        # (source_work_item_id / source_evidence_id); the trim must strip
+        # them losslessly and stay idempotent for conforming rows.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+                "evidence": [
+                    {
+                        "evidence_id": "EV-1", "type": "source_citation",
+                        "path": "frameworks/x.ts", "source_revision": "rev",
+                        "content_hash": "sha256:" + "0" * 64,
+                        "description": "hosted",
+                        "source_work_item_id": "feature:Feat-01",
+                        "source_evidence_id": "e1",
+                    },
+                ],
+                "findings": [],
+            }],
+        }
+        changes = normalize_aggregation_evidence_rows(document)
+        row = document["criterion_results"][0]["evidence"][0]
+        self.assertEqual(
+            sorted(row.keys()),
+            ["content_hash", "description", "evidence_id", "path",
+             "source_revision", "type"],
+        )
+        self.assertEqual(len(changes), 1)
+        self.assertIn("source_work_item_id", changes[0])
+        # Idempotent: conforming rows produce no changes.
+        self.assertEqual(normalize_aggregation_evidence_rows(document), [])
 
     def test_residual_non_hard_error_degrades_only_for_final_report(self) -> None:
         # A non-HARD service error the deterministic repair cannot resolve and

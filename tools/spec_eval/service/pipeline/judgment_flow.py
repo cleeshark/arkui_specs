@@ -41,6 +41,7 @@ from spec_eval.kernel.errors import (
 )
 from spec_eval.kernel.normalize import (
     NormalizationResult,
+    normalize_aggregation_evidence_rows,
     rederive_aggregation_finding_ids,
     reconcile_aggregation_findings,
     strip_dangling_finding_evidence,
@@ -1001,6 +1002,19 @@ class JudgmentFlow:
                             self.ctx.job_id, "correction_finding_schema_reconciled", {
                                 "work_item_id": work.work_item_id,
                                 "changes": reconciled,
+                            },
+                        )
+                    # issue #112 (job c3f7b3db): a correction row copied from
+                    # the evidence catalog carries catalog-only provenance
+                    # fields the final semantic schema rejects with
+                    # additionalProperties.  Trim rows to the published
+                    # property whitelist — lossless, provenance-only.
+                    trimmed = normalize_aggregation_evidence_rows(corrected_payload)
+                    if trimmed:
+                        self.events.append(
+                            self.ctx.job_id, "correction_evidence_rows_normalized", {
+                                "work_item_id": work.work_item_id,
+                                "changes": trimmed,
                             },
                         )
                     # issue #104 (job 99131e31): a correction that clears or
