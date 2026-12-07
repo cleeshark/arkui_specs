@@ -21,8 +21,8 @@
 
 | 类型 | 内容 | 说明 |
 |------|------|------|
-| ADDED | motionPath(value: MotionPathOptions) 属性方法 | @since 7，common.d.ts:23727 |
-| ADDED | MotionPathOptions 接口（path/from/to/rotatable） | @since 7，common.d.ts:4553 |
+| ADDED | motionPath(value: MotionPathOptions) 属性方法 | @since 7，api/@internal/component/ets/common.d.ts:25404 |
+| ADDED | MotionPathOptions 接口（path/from/to/rotatable） | @since 7，api/@internal/component/ets/common.d.ts:4470 |
 | ADDED | MotionPathOption C++ 结构体（path/begin/end/rotate） | `motion_path_option.h:24` |
 | ADDED | MotionPathEvaluator 求值器 + 5 种子 Evaluator | `motion_path_evaluator.h:39` |
 | MODIFIED | MotionPathOptions 跨平台支持 | @since 10，@crossplatform |
@@ -41,9 +41,9 @@
 
 ### US-1: 基础路径动画
 
-**角色**: 应用开发者
-**期望**: 我想要让组件沿 SVG 路径移动
-**价值**: 以便实现弧线、波浪等非直线动画效果
+**作为** 应用开发者
+**我想要** 让组件沿 SVG 路径移动
+**以便** 实现弧线、波浪等非直线动画效果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -54,23 +54,23 @@
 
 ### US-2: begin/end 范围映射
 
-**角色**: 应用开发者
-**期望**: 我想要控制动画在路径上的子区间执行
-**价值**: 以便实现部分路径动画
+**作为** 应用开发者
+**我想要** 控制动画在路径上的子区间执行
+**以便** 实现部分路径动画
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-2.1 | WHEN 设置 `from: 0.0, to: 1.0`（默认）THEN Evaluate 计算 `progress = begin*(1-fraction) + end*fraction`，覆盖完整路径（`motion_path_evaluator.cpp:67`） | 正常 |
 | AC-2.2 | WHEN 设置 `from: 0.0, to: 0.5` THEN progress 从 0.0 到 0.5，动画仅覆盖路径前半段 | 正常 |
 | AC-2.3 | WHEN 设置 `from: 0.3, to: 0.7` THEN progress 从 0.3 到 0.7，动画覆盖路径中段 | 正常 |
-| AC-2.4 | WHEN from < 0.0 或 > 1.0 THEN 归一化为默认值 0.0（`common.d.ts:4577`） | 边界 |
-| AC-2.5 | WHEN to < 0.0 或 > 1.0 THEN 归一化为默认值 1.0，归一化后 to 必须 >= from（`common.d.ts:4594-4595`） | 边界 |
+| AC-2.4 | WHEN from < 0.0 或 > 1.0 THEN 归一化为默认值 0.0（`api/@internal/component/ets/common.d.ts:4494`） | 边界 |
+| AC-2.5 | WHEN to < 0.0 或 > 1.0 THEN 归一化为默认值 1.0，归一化后 to 必须 >= from（`api/@internal/component/ets/common.d.ts:4511,4520`） | 边界 |
 
 ### US-3: 无效路径降级
 
-**角色**: 框架开发者
-**期望**: 我想要了解路径无效时的降级行为
-**价值**: 以便确保动画不中断
+**作为** 框架开发者
+**我想要** 了解路径无效时的降级行为
+**以便** 确保动画不中断
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -80,21 +80,21 @@
 
 ### US-4: rotate 旋转
 
-**角色**: 应用开发者
-**期望**: 我想要组件在路径动画中沿路径切线方向旋转
-**价值**: 以便实现更自然的运动方向效果
+**作为** 应用开发者
+**我想要** 组件在路径动画中沿路径切线方向旋转
+**以便** 实现更自然的运动方向效果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-4.1 | WHEN 设置 `rotatable: true` THEN GetMotionPathPosition 返回的 rotate 为路径切线角度，RotateEvaluator 返回该角度（`motion_path_evaluator.cpp:105-112`） | 正常 |
 | AC-4.2 | WHEN 设置 `rotatable: false`（默认）THEN 不创建 rotate 动画，组件仅沿路径平移不旋转 | 正常 |
-| AC-4.3 | WHEN rotatable=true 且 SharedTransition Exchange 复用 MotionPath THEN SharedTransitionExchange 额外创建 CurveAnimation<float>，listener 调用 UpdateTransformRotate（`shared_transition_effect.cpp:139-152`） | 正常 |
+| AC-4.3 | WHEN rotatable=true 且 SharedTransition Exchange 复用 MotionPath THEN SharedTransitionExchange 额外创建 CurveAnimation<float>，listener 调用 UpdateTransformRotate（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:139-152`） | 正常 |
 
 ### US-5: 多维度 Evaluator 适配
 
-**角色**: 框架开发者
-**期望**: 我想要了解 MotionPathEvaluator 如何适配不同动画维度
-**价值**: 以便理解 translate/position/rotate/transform 的路径动画集成方式
+**作为** 框架开发者
+**我想要** 了解 MotionPathEvaluator 如何适配不同动画维度
+**以便** 理解 translate/position/rotate/transform 的路径动画集成方式
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -108,11 +108,11 @@
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.4 | R-1, R-2 | TASK-MOTION-PATH-01 | UT | MotionPathOption 单测 |
-| AC-2.1 ~ AC-2.5 | R-3, R-4 | TASK-MOTION-PATH-01 | UT | begin/end 范围测试 |
-| AC-3.1 ~ AC-3.3 | R-5, R-6 | TASK-MOTION-PATH-01 | UT | 降级测试 |
-| AC-4.1 ~ AC-4.3 | R-7, R-8 | TASK-MOTION-PATH-01 | UT + 手工 | rotate 测试 |
-| AC-5.1 ~ AC-5.5 | R-9, R-10 | TASK-MOTION-PATH-01 | UT | 子 Evaluator 测试 |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4 | R-1, R-2 | TASK-MOTION-PATH-01 | UT | MotionPathOption 单测 |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5 | R-3, R-4 | TASK-MOTION-PATH-01 | UT | begin/end 范围测试 |
+| AC-3.1, AC-3.2, AC-3.3 | R-5, R-6 | TASK-MOTION-PATH-01 | UT | 降级测试 |
+| AC-4.1, AC-4.2, AC-4.3 | R-7, R-8 | TASK-MOTION-PATH-01 | UT + 手工 | rotate 测试 |
+| AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5 | R-9, R-10 | TASK-MOTION-PATH-01 | UT | 子 Evaluator 测试 |
 
 ## 规则定义
 
@@ -123,7 +123,7 @@
 | R-1 | 行为 | motionPath 设置有效 SVG path | 组件沿路径移动，start/end 占位符替换为实际坐标 | path 非空 | AC-1.1, AC-1.2 |
 | R-2 | 边界 | path 为空字符串 | IsValid() 返回 false，不设置路径动画 | `motion_path_option.h:70-73` | AC-1.3 |
 | R-3 | 行为 | from=0.0, to=1.0（默认） | progress = 0*(1-f) + 1*f = f，覆盖完整路径 | begin=0.0, end=1.0 | AC-2.1 |
-| R-4 | 边界 | from <0 或 >1 | 归一化为默认值 0.0 | SDK d.ts:4577 | AC-2.4 |
+| R-4 | 边界 | from <0 或 >1 | 归一化为默认值 0.0 | `api/@internal/component/ets/common.d.ts:4494,4502` | AC-2.4 |
 | R-5 | 异常 | IsValid()=false（path 为空） | Evaluate 返回 `startPoint_*(1-f) + endPoint_*f` 线性插值 | `motion_path_evaluator.cpp:64-65` | AC-3.1 |
 | R-6 | 异常 | GetMotionPathPosition 返回 false | Evaluate 返回零偏移 `MotionPathPosition{Offset(), 0.0f}` | `motion_path_evaluator.cpp:76` | AC-3.2 |
 | R-7 | 行为 | rotatable=true | GetMotionPathPosition 返回 rotate 角度，RotateEvaluator 返回该角度 | `motion_path_evaluator.cpp:105-112` | AC-4.1 |
@@ -135,11 +135,11 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.4 | UT | SVG path 设置、占位符替换、空 path 降级 |
-| VM-2 | AC-2.1 ~ AC-2.5 | UT | begin/end 范围映射、超范围归一化 |
-| VM-3 | AC-3.1 ~ AC-3.3 | UT | 无效路径降级、SVG 解析失败处理 |
-| VM-4 | AC-4.1 ~ AC-4.3 | UT + 手工 | rotate 切线角度计算 |
-| VM-5 | AC-5.1 ~ AC-5.5 | UT | 5 种子 Evaluator 适配 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4 | UT | SVG path 设置、占位符替换、空 path 降级 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5 | UT | begin/end 范围映射、超范围归一化 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3 | UT | 无效路径降级、SVG 解析失败处理 |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3 | UT + 手工 | rotate 切线角度计算 |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5 | UT | 5 种子 Evaluator 适配 |
 
 ## API 变更分析
 
@@ -205,7 +205,7 @@
 |----------|----------|---------|
 | SVG 路径解析依赖 | RosenSvgPainter::GetMotionPathPosition 负责 SVG 解析，路径无效时降级 | AC-3.1, AC-3.2 |
 | begin/end 范围 | progress = begin*(1-fraction) + end*fraction，映射到路径子区间 | AC-2.1 |
-| 5 种子 Evaluator | 不同动画维度使用不同子 Evaluator，全部转发到核心 Evaluate | AC-5.1 ~ AC-5.4 |
+| 5 种子 Evaluator | 不同动画维度使用不同子 Evaluator，全部转发到核心 Evaluate | AC-5.1, AC-5.2, AC-5.3, AC-5.4 |
 | SharedTransition 复用 | Exchange translate 可直接使用 MotionPathEvaluator | AC-4.3 |
 
 > 本节列出本特性 AC 验证必须满足的约束。架构规则适用性及设计方案见 design.md。

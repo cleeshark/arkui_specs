@@ -23,7 +23,7 @@
 | 双驱动模型 | Animator 同时支持 Interpolator 插值动画和 Motion 物理动画，互斥播放，设置一方时清除另一方（`animator.h:56-59`） |
 | VSync 帧调度 | Scheduler 持有 UIDisplaySync 实例（`scheduler.h:87`），通过 vsync 回调驱动 OnFrame → NotifyInterpolator → 属性更新 |
 | 帧率范围 | ExpectedFrameRateRange {min, max, expected} 支持动态帧率调节（`animator.h:106`，`scheduler.h:79`） |
-| 全局时长缩放 | SetDurationScale 静态方法调节全局动画时长（`animator.h:53`，`animator.cpp:37`），默认 1.0 |
+| 全局时长缩放 | SetDurationScale 静态方法调节全局动画时长（`animator.h:53`，`frameworks/core/animation/animator.cpp:37`），默认 1.0 |
 | 静态 API | `@ohos.animator.static.d.ets` 自 API 23 起提供 Static API 支持 |
 
 ## 上下文和现状
@@ -39,7 +39,7 @@
 | ace_engine | `frameworks/core/animation/interpolator.h` | Interpolator 抽象：归一化时间戳回调、RunAsync 异步执行 | 规格补录 |
 | ace_engine | `frameworks/core/animation/motion.h` | Motion 物理动画基类：位置/速度/完成状态查询 | 规格补录 |
 | ace_engine | `frameworks/core/animation/animation.h` | Animation<T> 模板：值监听 + 插值器组合 | 规格补录 |
-| ace_engine | `frameworks/core/animation/curves.h` | Curves 曲线工厂（委托 `ui/animation/curves.h`） | 规格补录 |
+| ace_engine | `interfaces/inner_api/ace_kit/include/ui/animation/curves.h` | Curves 曲线工厂（委托 `ui/animation/curves.h`） | 规格补录 |
 | ace_engine | `frameworks/core/animation/animation_pub.h` | AnimationInterface 枚举、动画接口名称查询 | 规格补录 |
 | interface/sdk-js | `api/@ohos.animator.d.ts` | Dynamic API 声明（AnimatorOptions / AnimatorResult / Animator） | 规格对照 |
 | interface/sdk-js | `api/@ohos.animator.static.d.ets` | Static API 声明（@since 23） | 规格对照 |
@@ -51,7 +51,7 @@
 |----|------|------|----------|
 | SDK API | `@ohos.animator.d.ts`, `@ohos.animator.static.d.ets` | 应用层 Animator 创建、属性设置、回调注册 | 无修改（规格补录） |
 | SDK API | `@ohos.curves.d.ts` | 曲线创建工厂函数 | 无修改（规格补录） |
-| JS Bridge | `frameworks/bridge/declarative_frontend/engine_function.cpp` | animator 模块 JS 绑定入口 | 无修改（规格补录） |
+| JS Bridge | `frameworks/bridge/declarative_frontend/engine/functions/js_animator_function.cpp` | animator 模块 JS 绑定入口 | 无修改（规格补录） |
 | Animator | `frameworks/core/animation/animator.h/.cpp` | 控制器核心：状态机、Interpolator 列表、Motion 持有、Scheduler 驱动 | 无修改（规格补录） |
 | Scheduler | `frameworks/core/animation/scheduler.h/.cpp` | 帧调度：UIDisplaySync vsync 回调 → OnFrame → NotifyInterpolator | 无修改（规格补录） |
 | ScheduleTask | `frameworks/core/animation/schedule_task.h` | 抽象基类：OnFrame(uint64_t nanoTimestamp) 纯虚 | 无修改（规格补录） |
@@ -76,7 +76,7 @@
 | 维度 | 设计结论 |
 |------|----------|
 | 帧率自适应 | ExpectedFrameRateRange {min, max, expected} 通过 Scheduler→UIDisplaySync 传递给 vsync 子系统，支持动态帧率调节 |
-| 全局动画缩放 | SetDurationScale 静态方法（`animator.cpp:37`）影响所有 Animator 的 scaledDuration_，用于开发者选项动画缩放 |
+| 全局动画缩放 | SetDurationScale 静态方法（`frameworks/core/animation/animator.cpp:37`）影响所有 Animator 的 scaledDuration_，用于开发者选项动画缩放 |
 | 跨平台兼容 | @crossplatform 标注自 API 10 起支持，Scheduler 在非移动端通过 UIDisplaySync 适配不同 vsync 源 |
 
 ## 关键设计决策
@@ -85,7 +85,7 @@
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | Animator 如何同时支持插值和物理动画 | 双路径设计：Interpolator 列表 + Motion 单例，互斥播放（`animator.h:56-59`） | 统一为单一动画抽象 | 插值动画需要归一化时间戳（0~1），物理动画需要真实时间戳和速度/位置查询，语义不同难以统一 | AC-1.1, AC-3.1 |
 | ADR-2 | 帧调度由谁驱动 | Scheduler 持有 UIDisplaySync 实例（`scheduler.h:87`），vsync 回调 OnFrame | 直接订阅 Rosen RSUIDisplaySync | UIDisplaySync 封装了帧率范围管理和 vsync 订阅，提供更简洁的 Start/Stop 接口 | AC-2.1, AC-2.2 |
-| ADR-3 | Animator 状态如何管理 | 四态状态机：IDLE/RUNNING/PAUSED/STOPPED（`animator.h:45-50`） | 三态（IDLE/RUNNING/STOPPED） | PAUSED 与 STOPPED 语义不同：PAUSED 可 Resume 恢复，STOPPED 不可恢复（elapsedTime 归零） | AC-4.1 ~ AC-4.5 |
+| ADR-3 | Animator 状态如何管理 | 四态状态机：IDLE/RUNNING/PAUSED/STOPPED（`animator.h:45-50`） | 三态（IDLE/RUNNING/STOPPED） | PAUSED 与 STOPPED 语义不同：PAUSED 可 Resume 恢复，STOPPED 不可恢复（elapsedTime 归零） | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5 |
 | ADR-4 | 全局动画缩放如何实现 | 静态 scale_ 变量（`animator.h:282`），SetDurationScale 修改后影响所有新建/更新动画的 scaledDuration_ | 每实例独立缩放 | 开发者选项"动画缩放"需要全局生效，静态变量最简实现 | AC-6.1 |
 | ADR-5 | Animator 编组如何实现 | AnimatorGroup 管理子 Animator 列表，Play/Stop 同步广播（`animator_group.h:27`） | 嵌套 Animator 代理 | AnimatorGroup 使用独立状态跟踪（AnimatorGroupStatus），OnAnimatorStop 回调检测全部停止 | AC-8.1, AC-8.2 |
 | ADR-6 | 回调命名从 camelCase 到 PascalCase 的迁移 | onframe/onfinish/oncancel/onrepeat 标记 @deprecated since 12，新增 onFrame/onFinish/onCancel/onRepeat | 直接重命名 | 保持向后兼容，旧回调在 API 12 后仍可用但推荐迁移 | AC-9.1 |
@@ -142,10 +142,10 @@
 | `curves.stepsCurve(count: number, end: boolean): ICurve` | Public | `@ohos.curves.d.ts:226` | 无 | 同上 |
 | `curves.customCurve(interpolate: (fraction: number) => number): ICurve` | Public | `@ohos.curves.d.ts:245` | 无 | 同上 |
 | `curves.cubicBezierCurve(x1, y1, x2, y2): ICurve` | Public | `@ohos.curves.d.ts:277` | 无 | 同上 |
-| `curves.springCurve(velocity, mass, stiffness, damping): ICurve` | Public | `@ohos.curves.d.ts:329` | 无 | 同上 |
-| `curves.springMotion(response?, dampingFraction?, overlapDuration?): ICurve` | Public | `@ohos.curves.d.ts:384` | 无 | 同上 |
-| `curves.responsiveSpringMotion(response?, dampingFraction?, overlapDuration?): ICurve` | Public | `@ohos.curves.d.ts:412` | 无 | 同上 |
-| `curves.interpolatingSpring(velocity, mass, stiffness, damping): ICurve` | Public | `@ohos.curves.d.ts:453` | 无 | 同上 |
+| `curves.springCurve(velocity, mass, stiffness, damping): ICurve` | Public | `@ohos.curves.d.ts:395` | 无 | 同上 |
+| `curves.springMotion(response?, dampingFraction?, overlapDuration?): ICurve` | Public | `@ohos.curves.d.ts:484` | 无 | 同上 |
+| `curves.responsiveSpringMotion(response?, dampingFraction?, overlapDuration?): ICurve` | Public | `@ohos.curves.d.ts:531` | 无 | 同上 |
+| `curves.interpolatingSpring(velocity, mass, stiffness, damping): ICurve` | Public | `@ohos.curves.d.ts:578` | 无 | 同上 |
 | `Animator.create(options): AnimatorResult` (Static) | Public | `@ohos.animator.static.d.ets:382` | 无 | 同上 |
 | `UIContext.createAnimator(options): AnimatorResult` | Public | `@ohos.arkui.UIContext.d.ts:3845` | 无 | 同上 |
 
@@ -432,32 +432,32 @@ stateDiagram-v2
 Animator 使用四态状态机管理动画生命周期（`animator.h:45-50`）：
 
 - **IDLE**: 初始状态或 Cancel 后的状态。elapsedTime_ = 0，repeatTimesLeft_ = repeatTimes_。可通过 Play 重新启动。
-- **RUNNING**: 动画播放中。scheduler_ 活跃，每帧回调 OnFrame → NotifyInterpolator（`animator.cpp:627`）或 NotifyMotion。
-- **PAUSED**: 可恢复的暂停。scheduler_->Stop() 停止帧回调，elapsedTime_ 保持当前值。通过 Resume 恢复（`animator.cpp:463`）。
-- **STOPPED**: 不可恢复的停止。elapsedTime_ = 0，触发 NotifyStopListener（`animator.cpp:524`）。
+- **RUNNING**: 动画播放中。scheduler_ 活跃，每帧回调 OnFrame → NotifyInterpolator（`frameworks/core/animation/animator.cpp:627`）或 NotifyMotion。
+- **PAUSED**: 可恢复的暂停。scheduler_->Stop() 停止帧回调，elapsedTime_ 保持当前值。通过 Resume 恢复（`frameworks/core/animation/animator.cpp:463`）。
+- **STOPPED**: 不可恢复的停止。elapsedTime_ = 0，触发 NotifyStopListener（`frameworks/core/animation/animator.cpp:524`）。
 
 **关键方法实现**:
 
-- `Play()`（`animator.cpp:391`）: 检查 iteration_ == 0 则直接返回；清除 motion_；调用 StartInner(false)。
-- `Pause()`（`animator.cpp:436`）: 若已在 PAUSED 则返回；若在 IDLE 则先 Play；scheduler_->Stop()；status_ = PAUSED。
-- `Stop()`（`animator.cpp:498`）: 若已在 STOPPED 则返回；elapsedTime_ = 0；repeatTimesLeft_ = repeatTimes_；scheduler_->Stop()；status_ = STOPPED。
-- `Finish()`（`animator.cpp:530`）: 若有 motion_ 则通知 MAX_TIME 后 Stop；否则设置 repeatTimesLeft_ = 0 并 OnFrame 到末尾帧。
-- `Cancel()`（`animator.cpp:550`）: 若在 IDLE 则返回；status_ = IDLE；elapsedTime_ = 0；通知 OnInitNotify 回到初始状态。
+- `Play()`（`frameworks/core/animation/animator.cpp:391`）: 检查 iteration_ == 0 则直接返回；清除 motion_；调用 StartInner(false)。
+- `Pause()`（`frameworks/core/animation/animator.cpp:436`）: 若已在 PAUSED 则返回；若在 IDLE 则先 Play；scheduler_->Stop()；status_ = PAUSED。
+- `Stop()`（`frameworks/core/animation/animator.cpp:498`）: 若已在 STOPPED 则返回；elapsedTime_ = 0；repeatTimesLeft_ = repeatTimes_；scheduler_->Stop()；status_ = STOPPED。
+- `Finish()`（`frameworks/core/animation/animator.cpp:530`）: 若有 motion_ 则通知 MAX_TIME 后 Stop；否则设置 repeatTimesLeft_ = 0 并 OnFrame 到末尾帧。
+- `Cancel()`（`frameworks/core/animation/animator.cpp:550`）: 若在 IDLE 则返回；status_ = IDLE；elapsedTime_ = 0；通知 OnInitNotify 回到初始状态。
 
 ### Scheduler 帧调度
 
 Scheduler 继承 ScheduleTask（`scheduler.h:29`），持有 UIDisplaySync 实例（`scheduler.h:87`，类型 DISPLAYSYNC_ANIMATOR）。
 
 **帧调度链路**:
-1. `Animator::AttachScheduler(context)`（`animator.cpp:85`）创建 Scheduler 并绑定 OnFrame 回调。
+1. `Animator::AttachScheduler(context)`（`frameworks/core/animation/animator.cpp:85`）创建 Scheduler 并绑定 OnFrame 回调。
 2. `Animator::Play()` → `StartInner()` → `scheduler_->Start()`。
 3. `Scheduler::Start()` → `displaySync_->Start()` 订阅 vsync。
-4. vsync 回调 → `Scheduler::OnFrame(nanoTimestamp)`（`scheduler.h:48`）→ `callback_(durationMs)` → `Animator::OnFrame(duration)`（`animator.cpp:588`）。
-5. `Animator::OnFrame()` 计算 elapsedTime_，调用 `NotifyInterpolator(playedTime)`（`animator.cpp:627`）。
+4. vsync 回调 → `Scheduler::OnFrame(nanoTimestamp)`（`scheduler.h:48`）→ `callback_(durationMs)` → `Animator::OnFrame(duration)`（`frameworks/core/animation/animator.cpp:588`）。
+5. `Animator::OnFrame()` 计算 elapsedTime_，调用 `NotifyInterpolator(playedTime)`（`frameworks/core/animation/animator.cpp:627`）。
 6. `NotifyInterpolator()` 遍历 interpolators_ 列表，对每个 Interpolator 调用 `OnTimestampChanged()` → `OnNormalizedTimestampChanged()`。
 
 **帧率范围管理**:
-- `Animator::SetExpectedFrameRateRange(frameRateRange)`（`animator.cpp:120`）转发到 `scheduler_->SetExpectedFrameRateRange(frameRateRange)`（`scheduler.h:79`）。
+- `Animator::SetExpectedFrameRateRange(frameRateRange)`（`frameworks/core/animation/animator.cpp:120`）转发到 `scheduler_->SetExpectedFrameRateRange(frameRateRange)`（`scheduler.h:79`）。
 - Scheduler 调用 `displaySync_->SetExpectedFrameRateRange()` 通知 vsync 子系统调整帧率。
 
 ### Interpolator 与 Motion 双路径
@@ -471,7 +471,7 @@ Animator 支持两种动画类型，互斥播放（`animator.h:56-59`）：
 - `RunAsync()`（`interpolator.h:63`）提供异步执行路径：通过 Scheduler->Animate() 创建单次动画。
 
 **Motion 路径**:
-- `PlayMotion(motion)`（`animator.h:158`，`animator.cpp:378`）设置 motion_ 并清除 interpolators_。
+- `PlayMotion(motion)`（`animator.h:158`，`frameworks/core/animation/animator.cpp:378`）设置 motion_ 并清除 interpolators_。
 - 帧回调时通过 `NotifyMotion(playedTime)` 驱动。
 - Motion 接收真实时间戳，通过 `Move(offsetTime)` 驱动（`motion.h:38`）。
 - Motion 提供位置/速度查询：`GetCurrentPosition()`、`GetCurrentVelocity()`、`IsCompleted()`（`motion.h:28-30`）。

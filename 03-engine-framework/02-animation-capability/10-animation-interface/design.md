@@ -51,14 +51,14 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK Layer | `common.d.ts` animateTo / animateToImmediately / .animation() / AnimateParam / FinishCallbackType | 公共 API 声明 | 无修改（规格补录） |
+| SDK Layer | `api/@internal/component/ets/common.d.ts` animateTo / animateToImmediately / .animation() / AnimateParam / FinishCallbackType | 公共 API 声明 | 无修改（规格补录） |
 | SDK Layer | `enums.d.ts` FillMode / PlayMode | 枚举声明 | 无修改（规格补录） |
 | SDK Layer | `@ohos.curves.d.ts` Curve / ICurve / 曲线工厂函数 | 曲线 API 声明 | 无修改（规格补录） |
 | ArkTS Bridge | `frameworks/bridge/declarative_frontend/` animateTo / animation 属性解析 | AnimateParam → AnimationOption 解析 | 无修改（规格补录） |
-| InnerAPI | `animation_option.h` AnimationOption | 统一参数模型（Duration/Delay/Curve/Iteration/Tempo/Direction/FillMode/OnFinish/...） | 无修改（规格补录） |
+| InnerAPI | `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h` AnimationOption | 统一参数模型（Duration/Delay/Curve/Iteration/Tempo/Direction/FillMode/OnFinish/...） | 无修改（规格补录） |
 | InnerAPI | `animation_constants.h` 枚举 | AnimationInterface / FillMode / AnimationDirection / FinishCallbackType 枚举 | 无修改（规格补录） |
-| InnerAPI | `curve.h` Curve 基类 / `cubic_curve.h` CubicCurve | Move(time)→MoveInternal(time) 曲线插值 | 无修改（规格补录） |
-| InnerAPI | `curves.h` Curves 静态工厂 | EASE/LINEAR/FAST_OUT_SLOW_IN 等单例 | 无修改（规格补录） |
+| InnerAPI | `interfaces/inner_api/ace_kit/include/ui/animation/curve.h` Curve 基类 / `interfaces/inner_api/ace_kit/include/ui/animation/cubic_curve.h` CubicCurve | Move(time)→MoveInternal(time) 曲线插值 | 无修改（规格补录） |
+| InnerAPI | `interfaces/inner_api/ace_kit/include/ui/animation/curves.h` Curves 静态工厂 | EASE/LINEAR/FAST_OUT_SLOW_IN 等单例 | 无修改（规格补录） |
 | Core Animation | `curve_animation.h` CurveAnimation<T> | Calculate(time,curve)→evaluator_->Evaluate(begin,end,curve->Move(time))→NotifyListener | 无修改（规格补录） |
 | Core Animation | `evaluator.h` Evaluator<T> / LinearEvaluator<T> | Evaluate(begin, end, fraction) 线性插值 | 无修改（规格补录） |
 | Core Animation | `animation.h` Animation<T> | Interpolator + ValueListenable<T>，GetValue/SetInitValue/SetCurve | 无修改（规格补录） |
@@ -90,7 +90,7 @@
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | 动画接口参数模型统一 | animateTo / animateToImmediately / keyframeAnimateTo / .animation() 均使用 AnimateParam，C++ 侧对应 AnimationOption | 每个接口独立参数类 | 统一参数模型降低维护成本，开发者学习一次即可用于所有动画接口 | AC-1.1, AC-2.1, AC-3.1, AC-4.1 |
-| ADR-2 | AnimateParam.curve 多类型支持 | 支持 Curve \| string \| ICurve 三种形式，解析为 RefPtr<Curve> | 仅支持 Curve 枚举 | string 形式支持声明式动画语法糖，ICurve 支持动态创建曲线对象 | AC-5.1 ~ AC-5.3 |
+| ADR-2 | AnimateParam.curve 多类型支持 | 支持 Curve \| string \| ICurve 三种形式，解析为 RefPtr<Curve> | 仅支持 Curve 枚举 | string 形式支持声明式动画语法糖，ICurve 支持动态创建曲线对象 | AC-5.1, AC-5.2, AC-5.3 |
 | ADR-3 | 求值管线设计 | CurveAnimation<T>::Calculate(time, curve) → evaluator_->Evaluate(begin, end, curve->Move(time)) → NotifyListener(value) | 直接在属性上插值 | Evaluator 模式支持泛型类型插值（float/Color/Dimension 等），Color 在 gamma 线性空间插值 | AC-6.1, AC-6.2 |
 | ADR-4 | CubicCurve 求值算法 | MoveInternal 解 Bx(m)=time 求 m（二分法），返回 By(m)，cubicErrorBound_=0.001 | 预计算查找表 | 二分法实现简洁，精度可调；查找表会增加内存开销 | AC-5.2 |
 | ADR-5 | animateTo 废弃迁移 | @deprecated since 18 → UIContext.animateTo | 保留 animateTo | UIContext 版本绑定 UI 实例上下文，更安全；animateTo 全局函数在多实例场景有歧义 | AC-1.2 |
@@ -134,11 +134,11 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `declare function animateTo(value: AnimateParam, event: () => void): void` | Public | `common.d.ts:7082` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `declare function animateToImmediately(value: AnimateParam, event: () => void): void` | Public | `common.d.ts:7095` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `animation(value: AnimateParam): T` | Public | `common.d.ts:21450` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `declare interface AnimateParam` | Public | `common.d.ts:4301` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `declare enum FinishCallbackType { REMOVED = 0, LOGICALLY = 1 }` | Public | `common.d.ts:4216` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `declare function animateTo(value: AnimateParam, event: () => void): void` | Public | `api/@internal/component/ets/common.d.ts:6874` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `declare function animateToImmediately(value: AnimateParam, event: () => void): void` | Public | `api/@internal/component/ets/common.d.ts:6889` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `animation(value: AnimateParam): T` | Public | `api/@internal/component/ets/common.d.ts:22816` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `declare interface AnimateParam` | Public | `api/@internal/component/ets/common.d.ts:4214` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `declare enum FinishCallbackType { REMOVED = 0, LOGICALLY = 1 }` | Public | `api/@internal/component/ets/common.d.ts:4129` | 无 | SystemCapability.ArkUI.ArkUI.Full |
 | `declare enum PlayMode { Normal, Reverse, Alternate, AlternateReverse }` | Public | `enums.d.ts:1215` | 无 | SystemCapability.ArkUI.ArkUI.Full |
 | `declare enum FillMode { None, Forwards, Backwards, Both }` | Public | `enums.d.ts:1149` | 无 | SystemCapability.ArkUI.ArkUI.Full |
 | `curves.initCurve(curve?: Curve): ICurve` | Public | `@ohos.curves.d.ts:197` | 无 | SystemCapability.ArkUI.ArkUI.Full |
@@ -344,7 +344,7 @@ stateDiagram-v2
 
 ### AnimationOption 统一参数模型
 
-`AnimationOption`（`animation_option.h:42-240`）是所有动画接口的 C++ 侧参数模型：
+`AnimationOption`（`interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:42-240`）是所有动画接口的 C++ 侧参数模型：
 
 | 字段 | 类型 | 默认值 | 说明 | 源码行 |
 |------|------|--------|------|--------|
@@ -382,17 +382,17 @@ stateDiagram-v2
 | 5 | SHARED_TRANSITION | "sharedTransition" | 共享元素转场 |
 | 6 | PAGE_TRANSITION | "pageTransition" | 页面转场 |
 
-字符串映射表 `animationTypeToStrMap`（`animation_option.h:31-40`）。
+字符串映射表 `animationTypeToStrMap`（`interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:31-40`）。
 
 ### Curve 基类与求值
 
-`Curve`（`curve.h:36-67`）基类：
+`Curve`（`interfaces/inner_api/ace_kit/include/ui/animation/curve.h:36-67`）基类：
 - `Move(float time)`（`:45-49`）→ `MoveInternal(time)`，time ∈ [0,1]
 - `MoveInternal(float time)` 纯虚（`:52`）
 - `ToString()` / `ToSimpleString()` 虚方法（`:53-61`）
 - `IsEqual(const RefPtr<Curve>&)` 虚方法（`:63-66`）
 
-`CubicCurve`（`cubic_curve.h:30-74`）：
+`CubicCurve`（`interfaces/inner_api/ace_kit/include/ui/animation/cubic_curve.h:30-74`）：
 - 三阶贝塞尔：`B(m) = (1-m)³*P0 + 3m(1-m)²*P1 + 3m²*(1-m)*P2 + m³*P3`
 - `P0=(0,0), P1=(x0_,y0_), P2=(x1_,y1_), P3=(1,1)`
 - `Bx(m) = 3m(1-m)²*x0_ + 3m²*x1_ + m³`
@@ -400,7 +400,7 @@ stateDiagram-v2
 - MoveInternal: 解 `Bx(m) = time` 求 `m`（二分法，精度 `cubicErrorBound_=0.001f`），返回 `By(m)`（`:67`）
 - `CalculateCubic(float a, float b, float m)` 静态方法（`:65`）
 
-`Curves` 静态工厂（`curves.h:26-50`）：
+`Curves` 静态工厂（`interfaces/inner_api/ace_kit/include/ui/animation/curves.h:26-50`）：
 - 单例：`LINEAR`（LinearCurve）、`EASE`/`EASE_IN`/`EASE_OUT`/`EASE_IN_OUT`/`FAST_OUT_SLOW_IN`/`LINEAR_OUT_SLOW_IN`/`FAST_OUT_LINEAR_IN`/`FRICTION`/`EXTREME_DECELERATION`/`SHARP`/`RHYTHM`/`SMOOTH`/`MAGNETIC`（CubicCurve）
 - `DECELE`（DecelerationCurve）、`SINE`（SineCurve）、`ANTICIPATE`（AnticipateCurve）、`ELASTICS`（ElasticsCurve）
 - `ToString(const RefPtr<Curve>&)` 静态方法（`:49`）
@@ -450,15 +450,15 @@ stateDiagram-v2
 
 ### 动画接口入口
 
-**animateTo**（`common.d.ts:7082`）：@since 7，@deprecated since 18，@useinstead `UIContext.animateTo`
+**animateTo**（`api/@internal/component/ets/common.d.ts:6874`）：@since 7，@deprecated since 18，@useinstead `UIContext.animateTo`
 - 参数：`AnimateParam` + `event` 闭包
 - 行为：在闭包执行期间捕获属性变化，插入过渡动画
 
-**animateToImmediately**（`common.d.ts:7095`）：@since 12
+**animateToImmediately**（`api/@internal/component/ets/common.d.ts:6889`）：@since 12
 - 参数：`AnimateParam` + `event` 闭包
 - 行为：立即交付显式动画
 
-**.animation()**（`common.d.ts:21450`）：@since 7
+**.animation()**（`api/@internal/component/ets/common.d.ts:22816`）：@since 7
 - 参数：`AnimateParam`
 - 行为：声明式动画属性，不可在 attributeModifier 中调用
 
@@ -470,7 +470,7 @@ stateDiagram-v2
 
 ### AnimateParam 接口
 
-`AnimateParam`（`common.d.ts:4301-4518`）：
+`AnimateParam`（`api/@internal/component/ets/common.d.ts:4214-4432`）：
 
 | 字段 | 类型 | 默认值 | @since | 说明 |
 |------|------|--------|--------|------|
@@ -490,7 +490,7 @@ stateDiagram-v2
 
 `FillMode`（`enums.d.ts:1149`）：None(0) / Forwards(1) / Backwards(2) / Both(3)
 
-`FinishCallbackType`（`common.d.ts:4216`）：
+`FinishCallbackType`（`api/@internal/component/ets/common.d.ts:4129`）：
 - REMOVED(0)：动画完全移除后回调
 - LOGICALLY(1)：逻辑进入衰减态即回调（可能仍有长尾状态）
 

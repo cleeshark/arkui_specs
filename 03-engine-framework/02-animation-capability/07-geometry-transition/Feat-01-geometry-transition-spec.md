@@ -21,13 +21,13 @@
 
 | 类型 | 内容 | 说明 |
 |------|------|------|
-| ADDED | geometryTransition(id) 属性方法 | @since 7，common.d.ts:24152 |
+| ADDED | geometryTransition(id) 属性方法 | @since 7，api/@internal/component/ets/common.d.ts:25946 |
 | ADDED | GeometryTransition 类（Build/Update/OnReSync/WillLayout/DidLayout/SyncGeometry） | `geometry_transition.h:29` |
 | ADDED | State 状态机（IDLE/ACTIVE/IDENTITY） | `geometry_transition.h:68-72` |
-| MODIFIED | geometryTransition(id, options?) 新增 GeometryTransitionOptions 参数 | @since 11，common.d.ts:24168 |
-| ADDED | GeometryTransitionOptions.follow（boolean，默认 false） | @since 11，common.d.ts:4751 |
-| ADDED | GeometryTransitionOptions.hierarchyStrategy（TransitionHierarchyStrategy，默认 ADAPTIVE） | @since 12 systemapi，common.d.ts:4769 |
-| ADDED | TransitionHierarchyStrategy 枚举（NONE / ADAPTIVE） | @since 12 systemapi，common.d.ts:5108 |
+| MODIFIED | geometryTransition(id, options?) 新增 GeometryTransitionOptions 参数 | @since 11，api/@internal/component/ets/common.d.ts:25962 |
+| ADDED | GeometryTransitionOptions.follow（boolean，默认 false） | @since 11，api/@internal/component/ets/common.d.ts:4654 |
+| ADDED | GeometryTransitionOptions.hierarchyStrategy（TransitionHierarchyStrategy，默认 ADAPTIVE） | @since 12 systemapi，api/@internal/component/ets/common.d.ts:4769 |
+| ADDED | TransitionHierarchyStrategy 枚举（NONE / ADAPTIVE） | @since 12 systemapi，api/@internal/component/ets/common.d.ts:5029 |
 
 ## 输入文档
 
@@ -42,22 +42,22 @@
 
 ### US-1: 基础 Hero 动画
 
-**角色**: 应用开发者
-**期望**: 我想要在 if/else 条件分支间实现组件的 Hero 动画过渡
-**价值**: 以便在条件切换时提供连贯的视觉焦点引导
+**作为** 应用开发者
+**我想要** 在 if/else 条件分支间实现组件的 Hero 动画过渡
+**以便** 在条件切换时提供连贯的视觉焦点引导
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-1.1 | WHEN 在 if 分支组件 A 和 else 分支组件 B 上设置 `geometryTransition("heroId")` THEN 条件切换时 Build 阶段匹配 inNode_ 和 outNode_（`geometry_transition.cpp:138-209`） | 正常 |
 | AC-1.2 | WHEN inNode 出现且 outNode 消失 THEN inNode 从 outNode 尺寸/位置开始（active），动画到自身位置（identity）；outNode 从自身开始，动画到 inNode 尺寸/位置（`geometry_transition.cpp:28-33` 注释） | 正常 |
-| AC-1.3 | WHEN id 为空字符串 THEN 清除绑定关系，不产生 Hero 动画（`common.d.ts:24143-24144`） | 边界 |
-| AC-1.4 | WHEN 一个 id 绑定超过两个组件 THEN 仅前两个组件作为 in/out 生效（`common.d.ts:24145` 注明 one ID bound to only two components） | 边界 |
+| AC-1.3 | WHEN id 为空字符串 THEN 清除绑定关系，不产生 Hero 动画（`api/@internal/component/ets/common.d.ts:25937`） | 边界 |
+| AC-1.4 | WHEN 一个 id 绑定超过两个组件 THEN 仅前两个组件作为 in/out 生效（`api/@internal/component/ets/common.d.ts:25938` 注明 one ID bound to only two components） | 边界 |
 
 ### US-2: 状态机驱动
 
-**角色**: 框架开发者
-**期望**: 我想要了解 GeometryTransition 的状态机如何驱动布局和动画
-**价值**: 以便理解布局修改和恢复时机
+**作为** 框架开发者
+**我想要** 了解 GeometryTransition 的状态机如何驱动布局和动画
+**以便** 理解布局修改和恢复时机
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -68,9 +68,9 @@
 
 ### US-3: Layout 协同与 SyncGeometry
 
-**角色**: 框架开发者
-**期望**: 我想要了解 WillLayout/DidLayout 如何协同修改布局约束
-**价值**: 以便理解 active 状态下的尺寸匹配机制
+**作为** 框架开发者
+**我想要** 了解 WillLayout/DidLayout 如何协同修改布局约束
+**以便** 理解 active 状态下的尺寸匹配机制
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -82,22 +82,22 @@
 
 ### US-4: Follow 模式
 
-**角色**: 应用开发者
-**期望**: 我想要让不在过渡中的组件也跟随匹配节点的动画
-**价值**: 以便在 if 语法中实现组件持续在树上的跟随效果
+**作为** 应用开发者
+**我想要** 让不在过渡中的组件也跟随匹配节点的动画
+**以便** 在 if 语法中实现组件持续在树上的跟随效果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN 设置 `geometryTransition(id, { follow: true })` 且节点始终在组件树中 THEN OnFollowWithoutTransition 创建 holder 替换 outNode，outNode 加入 disappearing 列表（`geometry_transition.cpp:493-545`，`common.d.ts:4751`） | 正常 |
+| AC-4.1 | WHEN 设置 `geometryTransition(id, { follow: true })` 且节点始终在组件树中 THEN OnFollowWithoutTransition 创建 holder 替换 outNode，outNode 加入 disappearing 列表（`geometry_transition.cpp:493-545`，`api/@internal/component/ets/common.d.ts:4654`） | 正常 |
 | AC-4.2 | WHEN follow=true 且 direction=true（inNode 出现）THEN 创建 holder 替换 outNode，MarkLayoutDirty(outNode, -1)，hasOutAnim_=true（`geometry_transition.cpp:514-527`） | 正常 |
 | AC-4.3 | WHEN follow=true 且 direction=false（inNode 消失）THEN holder 替换回 inNode，RemoveDisappearingChild，state_=ACTIVE，MarkLayoutDirty(inNode, 1)（`geometry_transition.cpp:529-543`） | 正常 |
 | AC-4.4 | WHEN follow 未设置或为 false THEN OnFollowWithoutTransition 返回 false，不创建 holder（`geometry_transition.cpp:495`） | 边界 |
 
 ### US-5: ReSync 动态同步
 
-**角色**: 框架开发者
-**期望**: 我想要在 outNode 动画运行中 inNode 尺寸变化时自动重新同步
-**价值**: 以便保证动画期间双向贴合的一致性
+**作为** 框架开发者
+**我想要** 在 outNode 动画运行中 inNode 尺寸变化时自动重新同步
+**以便** 保证动画期间双向贴合的一致性
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -109,25 +109,25 @@
 
 ### US-6: hierarchyStrategy 层级策略
 
-**角色**: 应用开发者
-**期望**: 我想要控制 in/out 组件在动画期间的层级提升策略
-**价值**: 以便修正复杂组件树中层叠关系错误
+**作为** 应用开发者
+**我想要** 控制 in/out 组件在动画期间的层级提升策略
+**以便** 修正复杂组件树中层叠关系错误
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN 未设置 hierarchyStrategy THEN 使用默认 TransitionHierarchyStrategy.ADAPTIVE，低层级组件提升到高层级（`common.d.ts:4762`） | 正常 |
-| AC-6.2 | WHEN 设置 hierarchyStrategy = TransitionHierarchyStrategy.NONE THEN in/out 组件保持原层级，受父组件缩放/位置影响（`common.d.ts:5119`） | 正常 |
+| AC-6.1 | WHEN 未设置 hierarchyStrategy THEN 使用默认 TransitionHierarchyStrategy.ADAPTIVE，低层级组件提升到高层级（`api/@internal/component/ets/common.d.ts:4680`） | 正常 |
+| AC-6.2 | WHEN 设置 hierarchyStrategy = TransitionHierarchyStrategy.NONE THEN in/out 组件保持原层级，受父组件缩放/位置影响（`api/@internal/component/ets/common.d.ts:5031`） | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.4 | R-1, R-2 | TASK-GEOMETRY-01 | UT | geometry_transition 单测 |
-| AC-2.1 ~ AC-2.4 | R-3, R-4 | TASK-GEOMETRY-01 | UT | 状态机转换测试 |
-| AC-3.1 ~ AC-3.5 | R-5, R-6 | TASK-GEOMETRY-01 | UT | Layout 协同测试 |
-| AC-4.1 ~ AC-4.4 | R-7, R-8 | TASK-GEOMETRY-01 | UT | follow 模式测试 |
-| AC-5.1 ~ AC-5.5 | R-9, R-10 | TASK-GEOMETRY-01 | UT | ReSync 测试 |
-| AC-6.1 ~ AC-6.2 | R-11 | TASK-GEOMETRY-01 | 手工 | hierarchyStrategy 视觉验证 |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4 | R-1, R-2 | TASK-GEOMETRY-01 | UT | geometry_transition 单测 |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4 | R-3, R-4 | TASK-GEOMETRY-01 | UT | 状态机转换测试 |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5 | R-5, R-6 | TASK-GEOMETRY-01 | UT | Layout 协同测试 |
+| AC-4.1, AC-4.2, AC-4.3, AC-4.4 | R-7, R-8 | TASK-GEOMETRY-01 | UT | follow 模式测试 |
+| AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5 | R-9, R-10 | TASK-GEOMETRY-01 | UT | ReSync 测试 |
+| AC-6.1, AC-6.2 | R-11 | TASK-GEOMETRY-01 | 手工 | hierarchyStrategy 视觉验证 |
 
 ## 规则定义
 
@@ -145,18 +145,18 @@
 | R-8 | 边界 | follow=false 或未设置 | OnFollowWithoutTransition 返回 false，不创建 holder | `geometry_transition.cpp:495` | AC-4.4 |
 | R-9 | 行为 | outNode 动画中 inNode size/pos 变化 >1px | OnReSync → AnimateWithSandBox 重新驱动 outNode | sizeChanged || posChanged | AC-5.1 |
 | R-10 | 边界 | isSynced_=false 或 outNodeTargetAbsRect_ 无效 | OnReSync 直接返回，不处理 | `geometry_transition.cpp:628` | AC-5.4 |
-| R-11 | 行为 | 未设置 hierarchyStrategy | 使用 ADAPTIVE，低层级提升到高层级，解耦父组件 | 默认值 common.d.ts:4762 | AC-6.1 |
+| R-11 | 行为 | 未设置 hierarchyStrategy | 使用 ADAPTIVE，低层级提升到高层级，解耦父组件 | 默认值 api/@internal/component/ets/common.d.ts:4680 | AC-6.1 |
 
 ## 验证映射
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.4 | UT | id 匹配、空 id 清除、超过两组件限制 |
-| VM-2 | AC-2.1 ~ AC-2.4 | UT | 状态机 IDLE→ACTIVE→IDENTITY→IDLE 转换 |
-| VM-3 | AC-3.1 ~ AC-3.5 | UT | WillLayout Clone/Modify、DidLayout 状态推进、SyncGeometry activeFrameRect |
-| VM-4 | AC-4.1 ~ AC-4.4 | UT | follow holder 创建/销毁、disappearing 管理 |
-| VM-5 | AC-5.1 ~ AC-5.5 | UT | ReSync 触发条件、posChanged/sizeChanged 分支 |
-| VM-6 | AC-6.1 ~ AC-6.2 | 手工 | hierarchyStrategy ADAPTIVE/NONE 视觉效果 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4 | UT | id 匹配、空 id 清除、超过两组件限制 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 | UT | 状态机 IDLE→ACTIVE→IDENTITY→IDLE 转换 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5 | UT | WillLayout Clone/Modify、DidLayout 状态推进、SyncGeometry activeFrameRect |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3, AC-4.4 | UT | follow holder 创建/销毁、disappearing 管理 |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5 | UT | ReSync 触发条件、posChanged/sizeChanged 分支 |
+| VM-6 | AC-6.1, AC-6.2 | 手工 | hierarchyStrategy ADAPTIVE/NONE 视觉效果 |
 
 ## API 变更分析
 
@@ -223,7 +223,7 @@
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
 | id 唯一配对 | 一个 id 最多绑定两个组件作为 in/out | AC-1.4 |
-| State 三态 | IDLE/ACTIVE/IDENTITY 由 Build/DidLayout 驱动 | AC-2.1 ~ AC-2.3 |
+| State 三态 | IDLE/ACTIVE/IDENTITY 由 Build/DidLayout 驱动 | AC-2.1, AC-2.2, AC-2.3 |
 | isImplicitAnimationOpen 前置 | 无隐式动画上下文时不产生 Hero 动画 | AC-2.4 |
 | follow 仅 if 语法 | followWithoutTransition_ 仅在节点始终在树上时生效 | AC-4.1 |
 

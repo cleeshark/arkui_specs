@@ -55,35 +55,35 @@
 
 ### US-1: animateTo 显式动画
 
-**角色**: 应用开发者
-**期望**: 我想要使用 animateTo 在闭包中声明状态变化并自动插入过渡动画
-**价值**: 以便以命令式方式精确控制动画时机和参数
+**作为** 应用开发者
+**我想要** 使用 animateTo 在闭包中声明状态变化并自动插入过渡动画
+**以便** 以命令式方式精确控制动画时机和参数
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-1.1 | WHEN 调用 `animateTo({duration: 1000, curve: Curve.EaseInOut}, () => { this.width = 200 })` THEN 在闭包执行期间捕获 width 属性变化，插入 1000ms EaseInOut 过渡动画 | 正常 |
-| AC-1.2 | WHEN 在 API 18+ 调用全局 `animateTo` THEN 标记为 @deprecated since 18，建议使用 `UIContext.animateTo`（`common.d.ts:7079-7080`） | 正常 |
-| AC-1.3 | WHEN 设置 `duration` 超过上限 THEN API<26 钳为 1000ms，API≥26 钳为 2000ms（`common.d.ts:4307-4309`） | 边界 |
-| AC-1.4 | WHEN 设置 `tempo=0` THEN 无动画；设置 `tempo=+∞` THEN 当前帧完成并立即执行完成回调（`common.d.ts:4326-4329`） | 边界 |
+| AC-1.2 | WHEN 在 API 18+ 调用全局 `animateTo` THEN 标记为 @deprecated since 18，建议使用 `UIContext.animateTo`（`api/@internal/component/ets/common.d.ts:6871-6872`） | 正常 |
+| AC-1.3 | WHEN 设置 `duration` 超过上限 THEN API<26 钳为 1000ms，API≥26 钳为 2000ms（`api/@internal/component/ets/common.d.ts:4220-4222`） | 边界 |
+| AC-1.4 | WHEN 设置 `tempo=0` THEN 无动画；设置 `tempo=+∞` THEN 当前帧完成并立即执行完成回调（`api/@internal/component/ets/common.d.ts:4239,4241-4242`） | 边界 |
 | AC-1.5 | WHEN 设置 `iterations=-1` THEN 动画无限循环（`animation_constants.h:26`，ANIMATION_REPEAT_INFINITE=-1） | 边界 |
-| AC-1.6 | WHEN 设置 `finishCallbackType=FinishCallbackType.LOGICALLY` THEN 动画逻辑进入衰减态时触发 onFinish 回调（`common.d.ts:4229-4239`） | 正常 |
+| AC-1.6 | WHEN 设置 `finishCallbackType=FinishCallbackType.LOGICALLY` THEN 动画逻辑进入衰减态时触发 onFinish 回调（`api/@internal/component/ets/common.d.ts:4141-4152`） | 正常 |
 
 ### US-2: animateToImmediately 立即动画
 
-**角色**: 应用开发者
-**期望**: 我想要使用 animateToImmediately 立即交付显式动画
-**价值**: 以便在需要立即生效的场景中跳过延迟
+**作为** 应用开发者
+**我想要** 使用 animateToImmediately 立即交付显式动画
+**以便** 在需要立即生效的场景中跳过延迟
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN 调用 `animateToImmediately({duration: 1000, curve: Curve.Linear}, () => { this.width = 200 })` THEN 立即交付动画，不等待当前帧结束（`common.d.ts:7084-7095`） | 正常 |
+| AC-2.1 | WHEN 调用 `animateToImmediately({duration: 1000, curve: Curve.Linear}, () => { this.width = 200 })` THEN 立即交付动画，不等待当前帧结束（`api/@internal/component/ets/common.d.ts:6889`） | 正常 |
 | AC-2.2 | WHEN 在 API 18+ 调用全局 `animateToImmediately` THEN 建议使用 `UIContext.animateToImmediately` | 正常 |
 
 ### US-3: keyframeAnimateTo 关键帧动画
 
-**角色**: 应用开发者
-**期望**: 我想要使用 keyframeAnimateTo 创建关键帧动画
-**价值**: 以便定义多关键点的复杂动画路径
+**作为** 应用开发者
+**我想要** 使用 keyframeAnimateTo 创建关键帧动画
+**以便** 定义多关键点的复杂动画路径
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -91,35 +91,35 @@
 
 ### US-4: .animation() 声明式动画属性
 
-**角色**: 应用开发者
-**期望**: 我想要使用 .animation() 属性声明组件的动画参数
-**价值**: 以便以声明式方式为属性变化绑定动画
+**作为** 应用开发者
+**我想要** 使用 .animation() 属性声明组件的动画参数
+**以便** 以声明式方式为属性变化绑定动画
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN 在组件上设置 `.animation({duration: 300, curve: Curve.EaseInOut})` THEN 组件属性变化时自动插入 300ms EaseInOut 动画（`common.d.ts:21442-21450`） | 正常 |
+| AC-4.1 | WHEN 在组件上设置 `.animation({duration: 300, curve: Curve.EaseInOut})` THEN 组件属性变化时自动插入 300ms EaseInOut 动画（`api/@internal/component/ets/common.d.ts:22816`） | 正常 |
 | AC-4.2 | WHEN 在 `attributeModifier` 中调用 `.animation()` THEN 不可使用（已知限制） | 异常 |
 
 ### US-5: 曲线类型与解析
 
-**角色**: 应用开发者
-**期望**: 我想要通过多种形式（枚举/字符串/ICurve对象）指定动画曲线
-**价值**: 以便在不同场景下选择最合适的曲线表达方式
+**作为** 应用开发者
+**我想要** 通过多种形式（枚举/字符串/ICurve对象）指定动画曲线
+**以便** 在不同场景下选择最合适的曲线表达方式
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-5.1 | WHEN 设置 `curve: Curve.EaseInOut` THEN 使用预定义的三阶贝塞尔曲线 (0.42, 0.0, 0.58, 1.0)（`@ohos.curves.d.ts:77-85`） | 正常 |
-| AC-5.2 | WHEN 设置 `curve: "cubic-bezier(0.42, 0.0, 0.58, 1.0)"` THEN 解析为 CubicCurve，P1=(0.42,0.0), P2=(0.58,1.0)，MoveInternal 解 Bx(m)=time 返回 By(m)，cubicErrorBound_=0.001（`cubic_curve.h:30-74`） | 正常 |
+| AC-5.2 | WHEN 设置 `curve: "cubic-bezier(0.42, 0.0, 0.58, 1.0)"` THEN 解析为 CubicCurve，P1=(0.42,0.0), P2=(0.58,1.0)，MoveInternal 解 Bx(m)=time 返回 By(m)，cubicErrorBound_=0.001（`interfaces/inner_api/ace_kit/include/ui/animation/cubic_curve.h:30-74`） | 正常 |
 | AC-5.3 | WHEN 使用 `curves.init()` (返回 string) THEN @deprecated since 9，建议使用 `curves.initCurve()` (返回 ICurve)（`@ohos.curves.d.ts:206-210`） | 正常 |
-| AC-5.4 | WHEN 设置 `curve: "linear"` THEN 使用 LinearCurve，MoveInternal 返回 time（`curve.h:130-161`） | 正常 |
-| AC-5.5 | WHEN 设置 `curve: "steps(3, start)"` THEN 使用 StepsCurve，3 阶跃，step-position=start（`curve.h:213-278`） | 正常 |
-| AC-5.6 | WHEN 使用 `curves.customCurve((fraction) => fraction * 2)` THEN 创建自定义曲线，MoveInternal 调用回调函数（`curve.h:280-302`，`@ohos.curves.d.ts:245`） | 正常 |
+| AC-5.4 | WHEN 设置 `curve: "linear"` THEN 使用 LinearCurve，MoveInternal 返回 time（`interfaces/inner_api/ace_kit/include/ui/animation/curve.h:130-161`） | 正常 |
+| AC-5.5 | WHEN 设置 `curve: "steps(3, start)"` THEN 使用 StepsCurve，3 阶跃，step-position=start（`interfaces/inner_api/ace_kit/include/ui/animation/curve.h:213-278`） | 正常 |
+| AC-5.6 | WHEN 使用 `curves.customCurve((fraction) => fraction * 2)` THEN 创建自定义曲线，MoveInternal 调用回调函数（`interfaces/inner_api/ace_kit/include/ui/animation/curve.h:280-302`，`@ohos.curves.d.ts:245`） | 正常 |
 
 ### US-6: 求值管线
 
-**角色**: 引擎开发者
-**期望**: 我想要了解动画属性值的求值管线
-**价值**: 以便理解曲线插值如何映射到实际属性值
+**作为** 引擎开发者
+**我想要** 了解动画属性值的求值管线
+**以便** 理解曲线插值如何映射到实际属性值
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -130,26 +130,26 @@
 
 ### US-7: AnimationInterface 来源标记
 
-**角色**: 引擎开发者
-**期望**: 我想要通过 AnimationInterface 枚举追踪动画来源
-**价值**: 以便在 metrics/tracing 中区分不同动画接口的性能数据
+**作为** 引擎开发者
+**我想要** 通过 AnimationInterface 枚举追踪动画来源
+**以便** 在 metrics/tracing 中区分不同动画接口的性能数据
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-7.1 | WHEN 通过 animateTo 创建动画 THEN AnimationOption.animationInterface_ = ANIMATE_TO，GetAnimationInterfaceString() 返回 "animateTo"（`animation_option.h:31-40, 182-186`） | 正常 |
-| AC-7.2 | WHEN 未设置 AnimationInterface THEN 默认为 UNKNOWN，GetAnimationInterfaceString() 返回 "unknown"（`animation_constants.h:99`，`animation_option.h:233`） | 正常 |
+| AC-7.1 | WHEN 通过 animateTo 创建动画 THEN AnimationOption.animationInterface_ = ANIMATE_TO，GetAnimationInterfaceString() 返回 "animateTo"（`interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:31-40, 182-186`） | 正常 |
+| AC-7.2 | WHEN 未设置 AnimationInterface THEN 默认为 UNKNOWN，GetAnimationInterfaceString() 返回 "unknown"（`animation_constants.h:99`，`interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:233`） | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.6 | R-1, R-2, R-3, R-4, R-5, R-6 | TASK-ANIM-IFACE-01 | UT + 手工 | `test/unittest/core/animation/` |
-| AC-2.1 ~ AC-2.2 | R-7 | TASK-ANIM-IFACE-01 | UT + 手工 | animateToImmediately 单测 |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 | R-1, R-2, R-3, R-4, R-5, R-6, R-22, R-23, R-24 | TASK-ANIM-IFACE-01 | UT + 手工 | `test/unittest/core/animation/` |
+| AC-2.1, AC-2.2 | R-7 | TASK-ANIM-IFACE-01 | UT + 手工 | animateToImmediately 单测 |
 | AC-3.1 | R-8 | TASK-ANIM-IFACE-01 | 手工 | keyframeAnimateTo 集成测试 |
-| AC-4.1 ~ AC-4.2 | R-9, R-10 | TASK-ANIM-IFACE-01 | UT | .animation() 属性单测 |
-| AC-5.1 ~ AC-5.6 | R-11, R-12, R-13, R-14, R-15 | TASK-ANIM-IFACE-01 | UT | 曲线解析单测 |
-| AC-6.1 ~ AC-6.4 | R-16, R-17, R-18, R-19 | TASK-ANIM-IFACE-01 | UT | CurveAnimation 求值单测 |
-| AC-7.1 ~ AC-7.2 | R-20, R-21 | TASK-ANIM-IFACE-01 | UT | AnimationInterface 单测 |
+| AC-4.1, AC-4.2 | R-9, R-10 | TASK-ANIM-IFACE-01 | UT | .animation() 属性单测 |
+| AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5, AC-5.6 | R-11, R-12, R-13, R-14, R-15, R-25, R-27 | TASK-ANIM-IFACE-01 | UT | 曲线解析单测 |
+| AC-6.1, AC-6.2, AC-6.3, AC-6.4 | R-16, R-17, R-18, R-19, R-26 | TASK-ANIM-IFACE-01 | UT | CurveAnimation 求值单测 |
+| AC-7.1, AC-7.2 | R-20, R-21 | TASK-ANIM-IFACE-01 | UT | AnimationInterface 单测 |
 
 ## 规则定义
 
@@ -157,33 +157,33 @@
 
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
-| R-1 | 行为 | animateTo(AnimateParam, event) 调用 | 在 event 闭包执行期间捕获属性变化，按 AnimateParam 参数插入过渡动画 | `common.d.ts:7082` | AC-1.1 |
-| R-2 | 行为 | animateTo 设置 duration 超过上限 | API<26 钳为 1000ms，API≥26 钳为 2000ms，浮点值取整 | `common.d.ts:4307-4309` | AC-1.3 |
-| R-3 | 边界 | animateTo 设置 tempo=0 | 无动画 | `common.d.ts:4326` | AC-1.4 |
-| R-4 | 边界 | animateTo 设置 tempo=+∞ | 当前帧完成并立即执行完成回调 | `common.d.ts:4328-4329` | AC-1.4 |
+| R-1 | 行为 | animateTo(AnimateParam, event) 调用 | 在 event 闭包执行期间捕获属性变化，按 AnimateParam 参数插入过渡动画 | `api/@internal/component/ets/common.d.ts:6874` | AC-1.1 |
+| R-2 | 行为 | animateTo 设置 duration 超过上限 | API<26 钳为 1000ms，API≥26 钳为 2000ms，浮点值取整 | `api/@internal/component/ets/common.d.ts:4220-4222` | AC-1.3 |
+| R-3 | 边界 | animateTo 设置 tempo=0 | 无动画 | `api/@internal/component/ets/common.d.ts:4239` | AC-1.4 |
+| R-4 | 边界 | animateTo 设置 tempo=+∞ | 当前帧完成并立即执行完成回调 | `api/@internal/component/ets/common.d.ts:4241-4242` | AC-1.4 |
 | R-5 | 边界 | animateTo 设置 iterations=-1 | 无限循环（ANIMATION_REPEAT_INFINITE=-1） | `animation_constants.h:26` | AC-1.5 |
-| R-6 | 行为 | animateTo 设置 finishCallbackType=LOGICALLY | 动画逻辑进入衰减态时触发 onFinish 回调 | `common.d.ts:4229-4239` | AC-1.6 |
-| R-7 | 行为 | animateToImmediately(AnimateParam, event) 调用 | 立即交付显式动画，不等待当前帧结束 | `common.d.ts:7084-7095` | AC-2.1 |
+| R-6 | 行为 | animateTo 设置 finishCallbackType=LOGICALLY | 动画逻辑进入衰减态时触发 onFinish 回调 | `api/@internal/component/ets/common.d.ts:4141-4152` | AC-1.6 |
+| R-7 | 行为 | animateToImmediately(AnimateParam, event) 调用 | 立即交付显式动画，不等待当前帧结束 | `api/@internal/component/ets/common.d.ts:6889` | AC-2.1 |
 | R-8 | 行为 | UIContext.keyframeAnimateTo 调用 | 按关键帧定义的路径执行动画 | @since 11 | AC-3.1 |
-| R-9 | 行为 | .animation(AnimateParam) 属性设置 | 组件属性变化时自动插入动画 | `common.d.ts:21442-21450` | AC-4.1 |
+| R-9 | 行为 | .animation(AnimateParam) 属性设置 | 组件属性变化时自动插入动画 | `api/@internal/component/ets/common.d.ts:22816` | AC-4.1 |
 | R-10 | 异常 | .animation() 在 attributeModifier 中调用 | 不可使用（已知限制） | — | AC-4.2 |
 | R-11 | 行为 | AnimateParam.curve 设置为 Curve 枚举 | 使用预定义曲线（如 EaseInOut = cubic-bezier(0.42,0.0,0.58,1.0)） | `@ohos.curves.d.ts:77-85` | AC-5.1 |
-| R-12 | 行为 | AnimateParam.curve 设置为 string "cubic-bezier(x1,y1,x2,y2)" | 解析为 CubicCurve，MoveInternal 解 Bx(m)=time 求 m 返回 By(m)，cubicErrorBound_=0.001 | `cubic_curve.h:30-74` | AC-5.2 |
+| R-12 | 行为 | AnimateParam.curve 设置为 string "cubic-bezier(x1,y1,x2,y2)" | 解析为 CubicCurve，MoveInternal 解 Bx(m)=time 求 m 返回 By(m)，cubicErrorBound_=0.001 | `interfaces/inner_api/ace_kit/include/ui/animation/cubic_curve.h:30-74` | AC-5.2 |
 | R-13 | 行为 | 使用 curves.init/steps/cubicBezier/spring (返回 string) | @deprecated since 9，建议使用 ICurve 版本 | `@ohos.curves.d.ts:206-210, 256-260, 289-294, 345-350` | AC-5.3 |
-| R-14 | 行为 | AnimateParam.curve 设置为 "linear" | 使用 LinearCurve，MoveInternal 返回 time | `curve.h:130-161` | AC-5.4 |
-| R-15 | 行为 | AnimateParam.curve 设置为 "steps(count, position)" | 使用 StepsCurve，count 阶跃，position=start/end | `curve.h:213-278` | AC-5.5 |
+| R-14 | 行为 | AnimateParam.curve 设置为 "linear" | 使用 LinearCurve，MoveInternal 返回 time | `interfaces/inner_api/ace_kit/include/ui/animation/curve.h:130-161` | AC-5.4 |
+| R-15 | 行为 | AnimateParam.curve 设置为 "steps(count, position)" | 使用 StepsCurve，count 阶跃，position=start/end | `interfaces/inner_api/ace_kit/include/ui/animation/curve.h:213-278` | AC-5.5 |
 | R-16 | 行为 | CurveAnimation<T>::Calculate(time, curve) 调用 | evaluator_->Evaluate(begin_, end_, curve->Move(time)) 得到 currentValue，NotifyListener(currentValue) | `curve_animation.h:100-111, 120` | AC-6.1 |
 | R-17 | 行为 | 属性类型为 Color 时求值 | LinearEvaluator<Color> 特化，ARGB→gamma 线性空间插值→gamma 空间，GAMMA_FACTOR=2.2 | `evaluator.h:48-74, 77` | AC-6.2 |
 | R-18 | 边界 | normalizedTime=0.0 | currentValue=begin；normalizedTime=1.0，currentValue=end | `curve_animation.h:102-109` | AC-6.3 |
 | R-19 | 异常 | normalizedTime 超出 [0,1] | 输出 LOGE，不更新 currentValue | `curve_animation.h:115-118` | AC-6.4 |
-| R-20 | 行为 | animateTo 创建动画时 AnimationOption.animationInterface_ | 设置为 ANIMATE_TO，GetAnimationInterfaceString() 返回 "animateTo" | `animation_option.h:31-40, 182-186` | AC-7.1 |
-| R-21 | 行为 | 未设置 AnimationInterface | 默认 UNKNOWN，GetAnimationInterfaceString() 返回 "unknown" | `animation_constants.h:99, animation_option.h:233` | AC-7.2 |
-| R-22 | 边界 | AnimationOption::IsValid() 判定 | duration>0 || allowRunningAsynchronously | `animation_option.h:137-140` | — |
-| R-23 | 边界 | AnimationOption::SetIteration(iteration) | iteration<0 且 ≠-1 时忽略 | `animation_option.h:76-82` | — |
-| R-24 | 边界 | AnimationOption::SetTempo(tempo) | tempo<0 时忽略 | `animation_option.h:89-95` | — |
-| R-25 | 行为 | CubicCurve::MoveInternal(time) | 解 Bx(m)=3m(1-m)²*x0_+3m²*x1_+m³=time 求 m（二分法），返回 By(m)=3m(1-m)²*y0_+3m²*y1_+m³ | `cubic_curve.h:64-67` | — |
-| R-26 | 行为 | Interpolator::OnTimestampChanged(timestamp, normalizedTime, reverse) | 调用 OnNormalizedTimestampChanged(normalizedTime, reverse) | `interpolator.h:47-51` | — |
-| R-27 | 行为 | Curves 静态工厂单例 | EASE/LINEAR/FAST_OUT_SLOW_IN 等为 static const RefPtr 单例 | `curves.h:30-48` | — |
+| R-20 | 行为 | animateTo 创建动画时 AnimationOption.animationInterface_ | 设置为 ANIMATE_TO，GetAnimationInterfaceString() 返回 "animateTo" | `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:31-40, 182-186` | AC-7.1 |
+| R-21 | 行为 | 未设置 AnimationInterface | 默认 UNKNOWN，GetAnimationInterfaceString() 返回 "unknown" | `animation_constants.h:99, interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:233` | AC-7.2 |
+| R-22 | 边界 | AnimationOption::IsValid() 判定 | duration>0 || allowRunningAsynchronously | `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:137-140` | AC-1.1, AC-1.3 |
+| R-23 | 边界 | AnimationOption::SetIteration(iteration) | iteration<0 且 ≠-1 时忽略 | `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:76-82` | AC-1.5 |
+| R-24 | 边界 | AnimationOption::SetTempo(tempo) | tempo<0 时忽略 | `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:89-95` | AC-1.4 |
+| R-25 | 行为 | CubicCurve::MoveInternal(time) | 解 Bx(m)=3m(1-m)²*x0_+3m²*x1_+m³=time 求 m（二分法），返回 By(m)=3m(1-m)²*y0_+3m²*y1_+m³ | `interfaces/inner_api/ace_kit/include/ui/animation/cubic_curve.h:64-67` | AC-5.2 |
+| R-26 | 行为 | Interpolator::OnTimestampChanged(timestamp, normalizedTime, reverse) | 调用 OnNormalizedTimestampChanged(normalizedTime, reverse) | `interpolator.h:47-51` | AC-6.1 |
+| R-27 | 行为 | Curves 静态工厂单例 | EASE/LINEAR/FAST_OUT_SLOW_IN 等为 static const RefPtr 单例 | `interfaces/inner_api/ace_kit/include/ui/animation/curves.h:30-48` | AC-5.1 |
 
 ---
 
@@ -191,13 +191,13 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.6 | UT + 手工 | animateTo 参数解析、duration 上限、tempo 边界、iterations 无限循环、finishCallbackType |
-| VM-2 | AC-2.1 ~ AC-2.2 | UT + 手工 | animateToImmediately 立即交付、@deprecated 迁移 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 | UT + 手工 | animateTo 参数解析、duration 上限、tempo 边界、iterations 无限循环、finishCallbackType |
+| VM-2 | AC-2.1, AC-2.2 | UT + 手工 | animateToImmediately 立即交付、@deprecated 迁移 |
 | VM-3 | AC-3.1 | 手工 | keyframeAnimateTo 关键帧动画 |
-| VM-4 | AC-4.1 ~ AC-4.2 | UT | .animation() 属性声明、attributeModifier 限制 |
-| VM-5 | AC-5.1 ~ AC-5.6 | UT | Curve 枚举/string/ICurve 三种形式解析、CubicCurve 求解、string→ICurve 废弃迁移 |
-| VM-6 | AC-6.1 ~ AC-6.4 | UT | CurveAnimation 求值管线、Color gamma 插值、边界值处理 |
-| VM-7 | AC-7.1 ~ AC-7.2 | UT | AnimationInterface 枚举标记和字符串映射 |
+| VM-4 | AC-4.1, AC-4.2 | UT | .animation() 属性声明、attributeModifier 限制 |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5, AC-5.6 | UT | Curve 枚举/string/ICurve 三种形式解析、CubicCurve 求解、string→ICurve 废弃迁移 |
+| VM-6 | AC-6.1, AC-6.2, AC-6.3, AC-6.4 | UT | CurveAnimation 求值管线、Color gamma 插值、边界值处理 |
+| VM-7 | AC-7.1, AC-7.2 | UT | AnimationInterface 枚举标记和字符串映射 |
 
 ## API 变更分析
 
@@ -245,7 +245,7 @@
 | 返回值 | `void` |
 | 开放范围 | Public |
 | 错误码 | N/A |
-| 关联 AC | AC-1.1 ~ AC-1.6 |
+| 关联 AC | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 |
 
 **参数约束**
 
@@ -334,7 +334,7 @@
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
 | 统一参数模型 | animateTo / animateToImmediately / keyframeAnimateTo / .animation() 均使用 AnimateParam → AnimationOption | AC-1.1, AC-2.1, AC-3.1, AC-4.1 |
-| 三类型曲线解析 | AnimateParam.curve 支持 Curve \| string \| ICurve → RefPtr<Curve> | AC-5.1 ~ AC-5.3 |
+| 三类型曲线解析 | AnimateParam.curve 支持 Curve \| string \| ICurve → RefPtr<Curve> | AC-5.1, AC-5.2, AC-5.3 |
 | 求值管线 | CurveAnimation<T>::Calculate → evaluator_->Evaluate(begin, end, curve->Move(time)) → NotifyListener | AC-6.1, AC-6.2 |
 | Scheduler 驱动 | Interpolator::OnTimestampChanged → OnNormalizedTimestampChanged，由 Scheduler vsync 驱动 | AC-6.1 |
 | AnimationInterface 标记 | AnimationOption 通过 AnimationInterface 枚举标记动画来源 | AC-7.1, AC-7.2 |
@@ -350,7 +350,7 @@
 | 安全 | 无安全相关接口 | N/A | — |
 | 可靠性 | AnimateParam 参数非法时不崩溃（duration<0 钳为 0，tempo<0 钳为 0） | UT | 异常输入单测 |
 | 问题定位 | hilog 标签覆盖关键路径（normalized 超范围 LOGE，curve 为空 LOGW） | 代码审查 | `curve_animation.h:116, 35-36` |
-| 自动化维测 | AnimationInterface 枚举标记动画来源，支持 metrics/tracing 追踪 | 代码审查 | `animation_option.h:182-186` |
+| 自动化维测 | AnimationInterface 枚举标记动画来源，支持 metrics/tracing 追踪 | 代码审查 | `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h:182-186` |
 
 > N/A 判定见 proposal.md 不涉及项确认。本节仅为适用项填写具体指标。
 
@@ -485,4 +485,4 @@ context-queries:
 **关键文档:**
 - SDK 类型定义: `interface/sdk-js/api/@internal/component/ets/common.d.ts` / `enums.d.ts` / `@ohos.curves.d.ts`
 - 源码入口: `frameworks/core/animation/curve_animation.h` / `evaluator.h` / `interpolator.h`
-- InnerAPI: `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h` / `curve.h` / `cubic_curve.h`
+- InnerAPI: `interfaces/inner_api/ace_kit/include/ui/animation/animation_option.h` / `interfaces/inner_api/ace_kit/include/ui/animation/curve.h` / `interfaces/inner_api/ace_kit/include/ui/animation/cubic_curve.h`

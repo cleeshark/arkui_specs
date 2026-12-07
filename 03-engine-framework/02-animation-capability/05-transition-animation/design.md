@@ -22,7 +22,7 @@
 |----|------------------|
 | TransitionOptions 废弃 | TransitionOptions 自 API 10 起标注 @deprecated / @useinstead TransitionEffect，但 .transition(TransitionOptions \| TransitionEffect) 重载仍同时支持 |
 | SLIDE_SWITCH 内置参数 | 默认 600ms cubicBezier(0.24, 0.0, 0.5, 1.0) + 缩放 0.85（`rosen_transition_effect.cpp:24-29`） |
-| Asymmetric 效果链 | ChainedAsymmetricEffect 存储独立的 appearEffect_ 和 disappearEffect_（`transition_property.h:463-465`） |
+| Asymmetric 效果链 | ChainedAsymmetricEffect 存储独立的 appearEffect_ 和 disappearEffect_（`frameworks/core/components_ng/property/transition_property.h:463-465`） |
 | onFinish 回调 | .transition(effect, onFinish) 重载自 API 12 起支持 TransitionFinishCallback(transitionIn: boolean) |
 
 ## 上下文和现状
@@ -42,18 +42,18 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK API Layer | `interface/sdk-js/api/@internal/component/ets/common.d.ts:21465` | `.transition(value: TransitionOptions \| TransitionEffect): T` @since 7 | 无修改（规格补录） |
-| SDK API Layer | `interface/sdk-js/api/@internal/component/ets/common.d.ts:21486` | `.transition(effect: TransitionEffect, onFinish: Optional<TransitionFinishCallback>): T` @since 12 | 无修改（规格补录） |
-| SDK Type Layer | `common.d.ts:6335-6561` | TransitionEffect 类：IDENTITY/OPACITY/SLIDE/SLIDE_SWITCH 预设 + translate/rotate/scale/opacity/move/asymmetric 工厂 + combine/animation | 无修改（规格补录） |
-| SDK Type Layer | `common.d.ts:6062-6151` | TransitionOptions 接口（@deprecated since 10）：type/opacity/translate/scale/rotate | 无修改（规格补录） |
-| SDK Type Layer | `common.d.ts:6163-6211` | TransitionEdge 枚举（TOP/BOTTOM/START/END）@since 10 | 无修改（规格补录） |
-| SDK Type Layer | `common.d.ts:11412` | TransitionFinishCallback = (transitionIn: boolean) => void @since 12 | 无修改（规格补录） |
+| SDK API Layer | `interface/sdk-js/api/@internal/component/ets/common.d.ts:22833` | `.transition(value: TransitionOptions \| TransitionEffect): T` @since 7 | 无修改（规格补录） |
+| SDK API Layer | `interface/sdk-js/api/@internal/component/ets/common.d.ts:22854` | `.transition(effect: TransitionEffect, onFinish: Optional<TransitionFinishCallback>): T` @since 12 | 无修改（规格补录） |
+| SDK Type Layer | `api/@internal/component/ets/common.d.ts:6219-6445` | TransitionEffect 类：IDENTITY/OPACITY/SLIDE/SLIDE_SWITCH 预设 + translate/rotate/scale/opacity/move/asymmetric 工厂 + combine/animation | 无修改（规格补录） |
+| SDK Type Layer | `api/@internal/component/ets/common.d.ts:5892-5991` | TransitionOptions 接口（@deprecated since 10）：type/opacity/translate/scale/rotate | 无修改（规格补录） |
+| SDK Type Layer | `api/@internal/component/ets/common.d.ts:5993` | TransitionEdge 枚举（TOP/BOTTOM/START/END）@since 10 | 无修改（规格补录） |
+| SDK Type Layer | `api/@internal/component/ets/common.d.ts:11815` | TransitionFinishCallback = (transitionIn: boolean) => void @since 12 | 无修改（规格补录） |
 | JS Bridge | `js_view_abstract.cpp:2499` | `JsTransition` 入口，区分 successor_ 分支（ChainedTransition）和普通分支（TransitionOptions） | 无修改（规格补录） |
 | JS Bridge (Parser) | `js_view_abstract.cpp:2053` | `ParseChainedTransition` 递归解析 type_/effect_/animation_/successor_ | 无修改（规格补录） |
 | JS Bridge (Parser) | `js_view_abstract.cpp:2425` | `ParseJsTransition` 解析 TransitionOptions（旧 API） | 无修改（规格补录） |
-| Model Layer | `view_abstract.cpp:5940` | `ViewAbstract::SetTransition` 写入 ACE_UPDATE_RENDER_CONTEXT(Transition, options) | 无修改（规格补录） |
-| Model Layer | `view_abstract.cpp:5961` | `ViewAbstract::SetChainedTransition` 写入 RenderContext::UpdateChainedTransition + SetTransitionUserCallback | 无修改（规格补录） |
-| Property Layer | `transition_property.h:156-466` | ChainedTransitionEffect 基类 + 8 子类（Translate/Rotate/Scale/Opacity/Move/SlideSwitch/Identity/Asymmetric） | 无修改（规格补录） |
+| Model Layer | `frameworks/core/components_ng/base/view_abstract.cpp:5940` | `ViewAbstract::SetTransition` 写入 ACE_UPDATE_RENDER_CONTEXT(Transition, options) | 无修改（规格补录） |
+| Model Layer | `frameworks/core/components_ng/base/view_abstract.cpp:5961` | `ViewAbstract::SetChainedTransition` 写入 RenderContext::UpdateChainedTransition + SetTransitionUserCallback | 无修改（规格补录） |
+| Property Layer | `frameworks/core/components_ng/property/transition_property.h:156-466` | ChainedTransitionEffect 基类 + 8 子类（Translate/Rotate/Scale/Opacity/Move/SlideSwitch/Identity/Asymmetric） | 无修改（规格补录） |
 | Render Layer | `rosen_transition_effect.cpp:24-31` | SLIDE_SWITCH 内置参数：600ms cubicBezier(0.24,0,0.5,1.0) + scale 0.85 | 无修改（规格补录） |
 
 ### 适用架构规则
@@ -115,22 +115,22 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `CommonMethod.transition(value: TransitionOptions \| TransitionEffect): T` | Public | `common.d.ts:21465` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `CommonMethod.transition(effect: TransitionEffect, onFinish: Optional<TransitionFinishCallback>): T` | Public | `common.d.ts:21486` | 无 | 同上 |
-| `TransitionEffect.IDENTITY` | Public | `common.d.ts:6355` | 无 | 同上 |
-| `TransitionEffect.OPACITY` | Public | `common.d.ts:6368` | 无 | 同上 |
-| `TransitionEffect.SLIDE` | Public | `common.d.ts:6384` | 无 | 同上 |
-| `TransitionEffect.SLIDE_SWITCH` | Public | `common.d.ts:6406` | 无 | 同上 |
-| `TransitionEffect.translate(options: TranslateOptions)` | Public | `common.d.ts:6422` | 无 | 同上 |
-| `TransitionEffect.rotate(options: RotateOptions)` | Public | `common.d.ts:6442` | 无 | 同上 |
-| `TransitionEffect.scale(options: ScaleOptions)` | Public | `common.d.ts:6463` | 无 | 同上 |
-| `TransitionEffect.opacity(alpha: number)` | Public | `common.d.ts:6479` | 无 | 同上 |
-| `TransitionEffect.move(edge: TransitionEdge)` | Public | `common.d.ts:6495` | 无 | 同上 |
-| `TransitionEffect.asymmetric(appear, disappear)` | Public | `common.d.ts:6514` | 无 | 同上 |
-| `TransitionEffect.animation(value: AnimateParam)` | Public | `common.d.ts:6547` | 无 | 同上 |
-| `TransitionEffect.combine(transitionEffect)` | Public | `common.d.ts:6561` | 无 | 同上 |
-| `TransitionEdge` enum | Public | `common.d.ts:6163` | 无 | 同上 |
-| `TransitionFinishCallback` type | Public | `common.d.ts:11412` | 无 | 同上 |
+| `CommonMethod.transition(value: TransitionOptions \| TransitionEffect): T` | Public | `api/@internal/component/ets/common.d.ts:22833` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `CommonMethod.transition(effect: TransitionEffect, onFinish: Optional<TransitionFinishCallback>): T` | Public | `api/@internal/component/ets/common.d.ts:22854` | 无 | 同上 |
+| `TransitionEffect.IDENTITY` | Public | `api/@internal/component/ets/common.d.ts:6219` | 无 | 同上 |
+| `TransitionEffect.OPACITY` | Public | `api/@internal/component/ets/common.d.ts:6232` | 无 | 同上 |
+| `TransitionEffect.SLIDE` | Public | `api/@internal/component/ets/common.d.ts:6248` | 无 | 同上 |
+| `TransitionEffect.SLIDE_SWITCH` | Public | `api/@internal/component/ets/common.d.ts:6270` | 无 | 同上 |
+| `TransitionEffect.translate(options: TranslateOptions)` | Public | `api/@internal/component/ets/common.d.ts:6288` | 无 | 同上 |
+| `TransitionEffect.rotate(options: RotateOptions)` | Public | `api/@internal/component/ets/common.d.ts:6313` | 无 | 同上 |
+| `TransitionEffect.scale(options: ScaleOptions)` | Public | `api/@internal/component/ets/common.d.ts:6340` | 无 | 同上 |
+| `TransitionEffect.opacity(alpha: number)` | Public | `api/@internal/component/ets/common.d.ts:6359` | 无 | 同上 |
+| `TransitionEffect.move(edge: TransitionEdge)` | Public | `api/@internal/component/ets/common.d.ts:6375` | 无 | 同上 |
+| `TransitionEffect.asymmetric(appear, disappear)` | Public | `api/@internal/component/ets/common.d.ts:6396` | 无 | 同上 |
+| `TransitionEffect.animation(value: AnimateParam)` | Public | `api/@internal/component/ets/common.d.ts:6430` | 无 | 同上 |
+| `TransitionEffect.combine(transitionEffect)` | Public | `api/@internal/component/ets/common.d.ts:6444` | 无 | 同上 |
+| `TransitionEdge` enum | Public | `api/@internal/component/ets/common.d.ts:5993` | 无 | 同上 |
+| `TransitionFinishCallback` type | Public | `api/@internal/component/ets/common.d.ts:11815` | 无 | 同上 |
 
 ### 变更/废弃 API
 
@@ -174,8 +174,8 @@ graph TB
     end
 
     subgraph "Model Layer"
-        SET_T["ViewAbstract::SetTransition<br/>view_abstract.cpp:5940"]
-        SET_CT["ViewAbstract::SetChainedTransition<br/>view_abstract.cpp:5961"]
+        SET_T["ViewAbstract::SetTransition<br/>frameworks/core/components_ng/base/view_abstract.cpp:5940"]
+        SET_CT["ViewAbstract::SetChainedTransition<br/>frameworks/core/components_ng/base/view_abstract.cpp:5961"]
     end
 
     subgraph "Property Layer"
@@ -342,7 +342,7 @@ enum TransitionType { All = 0, Insert = 1, Delete = 2 }
 **框架层结构 (C++)**:
 
 ```cpp
-// ChainedTransitionEffect 基类 (transition_property.h:156)
+// ChainedTransitionEffect 基类 (frameworks/core/components_ng/property/transition_property.h:156)
 class ChainedTransitionEffect : public AceType {
     ChainedTransitionEffectType type_;
     std::shared_ptr<AnimationOption> animationOption_;  // tagged TRANSITION
@@ -366,7 +366,7 @@ const auto SLIDE_SWITCH_DEFAULT_CURVE = CubicCurve(0.24f, 0.0f, 0.50f, 1.0f);
 constexpr int32_t SLIDE_SWITCH_DEFAULT_DURATION = 600;
 const auto SLIDE_SWITCH_DEFAULT_OPTION = AnimationOption(SLIDE_SWITCH_DEFAULT_CURVE, SLIDE_SWITCH_DEFAULT_DURATION);
 
-// TransitionOptions (transition_property.h:106)
+// TransitionOptions (frameworks/core/components_ng/property/transition_property.h:106)
 struct TransitionOptions {
     TransitionType Type = TransitionType::ALL;
     ACE_DEFINE_PROPERTY_GROUP_ITEM(Opacity, float);
@@ -426,13 +426,13 @@ struct TransitionOptions {
 
 ### ChainedTransitionEffect 继承体系
 
-`ChainedTransitionEffect`（`transition_property.h:156`）是所有效果类的基类：
+`ChainedTransitionEffect`（`frameworks/core/components_ng/property/transition_property.h:156`）是所有效果类的基类：
 
 - **基类字段**：`type_`（ChainedTransitionEffectType）、`next_`（RefPtr 后继指针）、`animationOption_`（shared_ptr<AnimationOption>）
 - **SetAnimationOption**（`:178-184`）：设置时自动标记 `AnimationInterface::TRANSITION`
 - **GetNext**（`:166-169`）：返回 successor 链
 
-8 个子类（`transition_property.h:261-466`）：
+8 个子类（`frameworks/core/components_ng/property/transition_property.h:261-466`）：
 - **ChainedTranslateEffect**（`:261`）：持有 `TranslateOptions effect_`
 - **ChainedRotateEffect**（`:290`）：持有 `RotateOptions effect_`
 - **ChainedScaleEffect**（`:321`）：持有 `ScaleOptions effect_`
@@ -460,17 +460,17 @@ SLIDE_SWITCH 的关键帧（`:30-31`）：`{0.333f, Vector2f{0.85f, 0.85f}}`，�
 
 ### SetTransition / SetChainedTransition
 
-`ViewAbstract::SetTransition`（`view_abstract.cpp:5940`）：
+`ViewAbstract::SetTransition`（`frameworks/core/components_ng/base/view_abstract.cpp:5940`）：
 - 写入 `ACE_UPDATE_RENDER_CONTEXT(Transition, options)`
 
-`ViewAbstract::SetChainedTransition`（`view_abstract.cpp:5961`）：
+`ViewAbstract::SetChainedTransition`（`frameworks/core/components_ng/base/view_abstract.cpp:5961`）：
 - 获取 frameNode 的 RenderContext
 - `target->UpdateChainedTransition(effect)` 写入效果链
 - `target->SetTransitionUserCallback(std::move(finishCallback))` 设置完成回调
 
 ### TransitionOptions 兼容
 
-`TransitionOptions`（`transition_property.h:106`）是旧 API 的数据结构：
+`TransitionOptions`（`frameworks/core/components_ng/property/transition_property.h:106`）是旧 API 的数据结构：
 - `Type` 默认 `TransitionType::ALL`（`:107`）
 - `GetDefaultTransition(type)` 返回 opacity=0.0f 的默认 TransitionOptions（`:112-118`）
 - 所有字段使用 `ACE_DEFINE_PROPERTY_GROUP_ITEM` 宏定义

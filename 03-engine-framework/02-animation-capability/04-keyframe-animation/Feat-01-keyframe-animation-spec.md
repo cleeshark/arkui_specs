@@ -42,46 +42,46 @@
 
 ### US-1: 基础关键帧动画
 
-**角色**: 应用开发者
-**期望**: 我想要通过 keyframeAnimateTo 定义多个关键帧状态，每个状态指定时长和曲线
-**价值**: 以便实现复杂的多阶段动画，每个阶段使用不同的插值曲线
+**作为** 应用开发者
+**我想要** 通过 keyframeAnimateTo 定义多个关键帧状态，每个状态指定时长和曲线
+**以便** 实现复杂的多阶段动画，每个阶段使用不同的插值曲线
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-1.1 | WHEN 调用 `keyframeAnimateTo({ delay: 0, iterations: 1 }, [{ duration: 1000, curve: Curve.EaseIn, event: () => { ... } }])` THEN 打开隐式动画作用域，执行唯一关键帧的 event 闭包，1000ms 后触发 onFinish | 正常 |
 | AC-1.2 | WHEN 调用 keyframeAnimateTo 传入多个 KeyframeState THEN 各帧按数组顺序串行执行，每帧执行完毕后进入下一帧 | 正常 |
-| AC-1.3 | WHEN `info.Length() < 2` 或 `info[0]` 非对象或 `info[1]` 非数组 THEN 直接 return，不触发任何动画（`js_view_context.cpp:878-886`） | 异常 |
-| AC-1.4 | WHEN `info[1]` 为空数组 THEN 直接 return，不触发任何动画（`js_view_context.cpp:888-890`） | 异常 |
+| AC-1.3 | WHEN `info.Length() < 2` 或 `info[0]` 非对象或 `info[1]` 非数组 THEN 直接 return，不触发任何动画（`js_view_context.cpp:915-923`） | 异常 |
+| AC-1.4 | WHEN `info[1]` 为空数组 THEN 直接 return，不触发任何动画（`js_view_context.cpp:925-927`） | 异常 |
 
 ### US-2: 逐帧曲线与总时长
 
-**角色**: 应用开发者
-**期望**: 我想要为每个关键帧指定独立的动画曲线
-**价值**: 以便在不同阶段使用不同的加速/减速曲线
+**作为** 应用开发者
+**我想要** 为每个关键帧指定独立的动画曲线
+**以便** 在不同阶段使用不同的加速/减速曲线
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN KeyframeState.curve 未设置 THEN 该帧使用默认曲线 Curve.EaseInOut（SDK common.d.ts:30045-30052） | 正常 |
-| AC-2.2 | WHEN 设置多个 KeyframeState 的 duration THEN 总时长 = Σ 各帧 duration（`js_view_context.cpp:906-908`） | 正常 |
-| AC-2.3 | WHEN overallAnimationOption.SetCurve 被调用 THEN 强制设为 Curves::EASE_IN_OUT，用户不可覆盖（`js_view_context.cpp:911`） | 边界 |
+| AC-2.1 | WHEN KeyframeState.curve 未设置 THEN 该帧使用默认曲线 Curve.EaseInOut（SDK api/@internal/component/ets/common.d.ts:31861-31877） | 正常 |
+| AC-2.2 | WHEN 设置多个 KeyframeState 的 duration THEN 总时长 = Σ 各帧 duration（`js_view_context.cpp:944-946`） | 正常 |
+| AC-2.3 | WHEN overallAnimationOption.SetCurve 被调用 THEN 强制设为 Curves::EASE_IN_OUT，用户不可覆盖（`js_view_context.cpp:948`） | 边界 |
 
 ### US-3: 弹簧曲线排除
 
-**角色**: 应用开发者
-**期望**: 我想要了解哪些曲线不支持关键帧动画
-**价值**: 以便避免在不支持的场景下使用弹簧曲线
+**作为** 应用开发者
+**我想要** 了解哪些曲线不支持关键帧动画
+**以便** 避免在不支持的场景下使用弹簧曲线
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN KeyframeState.curve 为 springMotion THEN 降级为 EASE_IN_OUT，不报错（`js_view_context.cpp:430` ParseCurve exceptSpring=true） | 异常 |
+| AC-3.1 | WHEN KeyframeState.curve 为 springMotion THEN 降级为 EASE_IN_OUT，不报错（`js_view_context.cpp:466` ParseCurve exceptSpring=true） | 异常 |
 | AC-3.2 | WHEN KeyframeState.curve 为 responsiveSpringMotion THEN 降级为 EASE_IN_OUT | 异常 |
-| AC-3.3 | WHEN KeyframeState.curve 为 interpolatingSpring THEN 降级为 EASE_IN_OUT，SDK 文档 common.d.ts:30040-30043 明确标注不支持 | 异常 |
+| AC-3.3 | WHEN KeyframeState.curve 为 interpolatingSpring THEN 降级为 EASE_IN_OUT，SDK 文档 api/@internal/component/ets/common.d.ts:31867 明确标注不支持 | 异常 |
 
 ### US-4: KeyframeAnimation 模板行为
 
-**角色**: 框架开发者
-**期望**: 我想要了解 KeyframeAnimation<T> 的内部插值算法
-**价值**: 以便正确实现自定义类型的动画
+**作为** 框架开发者
+**我想要** 了解 KeyframeAnimation<T> 的内部插值算法
+**以便** 正确实现自定义类型的动画
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -92,9 +92,9 @@
 
 ### US-5: Color 插值特化
 
-**角色**: 应用开发者
-**期望**: 我想要在关键帧动画中实现颜色平滑过渡
-**价值**: 以便颜色动画不会有中间色偏暗的问题
+**作为** 应用开发者
+**我想要** 在关键帧动画中实现颜色平滑过渡
+**以便** 颜色动画不会有中间色偏暗的问题
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -104,27 +104,27 @@
 
 ### US-6: expectedFrameRateRange 与 onFinish
 
-**角色**: 应用开发者
-**期望**: 我想要控制关键帧动画的帧率和完成回调
-**价值**: 以便在功耗敏感场景降低帧率，在动画完成时执行后续逻辑
+**作为** 应用开发者
+**我想要** 控制关键帧动画的帧率和完成回调
+**以便** 在功耗敏感场景降低帧率，在动画完成时执行后续逻辑
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN KeyframeAnimateParam.expectedFrameRateRange 设置 {min: 30, max: 120, expected: 60} THEN 解析为 FrameRateRange 传入 overallAnimationOption（`js_view_context.cpp:389-398`） | 正常 |
-| AC-6.2 | WHEN 动画完成或被打断（UIAbility 后台 / 转场动画禁用）THEN 触发 onFinish 回调（SDK common.d.ts:29967-29969） | 正常 |
-| AC-6.3 | WHEN KeyframeAnimateParam.expectedFrameRateRange 未设置 THEN 默认 {min:0, max:0, expected:0}，跟随应用帧率（SDK common.d.ts:29990） | 正常 |
+| AC-6.1 | WHEN KeyframeAnimateParam.expectedFrameRateRange 设置 {min: 30, max: 120, expected: 60} THEN 解析为 FrameRateRange 传入 overallAnimationOption（`js_view_context.cpp:425`） | 正常 |
+| AC-6.2 | WHEN 动画完成或被打断（UIAbility 后台 / 转场动画禁用）THEN 触发 onFinish 回调（SDK api/@internal/component/ets/common.d.ts:31793） | 正常 |
+| AC-6.3 | WHEN KeyframeAnimateParam.expectedFrameRateRange 未设置 THEN 默认 {min:0, max:0, expected:0}，跟随应用帧率（SDK api/@internal/component/ets/common.d.ts:31822） | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.2 | R-1, R-3 | TASK-KEYFRAME-01 | UT | js_view_context 单测 |
-| AC-1.3 ~ AC-1.4 | R-2 | TASK-KEYFRAME-01 | UT | 参数校验单测 |
-| AC-2.1 ~ AC-2.3 | R-3, R-4, R-5 | TASK-KEYFRAME-01 | UT | 逐帧曲线和总时长单测 |
-| AC-3.1 ~ AC-3.3 | R-6 | TASK-KEYFRAME-01 | UT | 弹簧曲线降级单测 |
-| AC-4.1 ~ AC-4.4 | R-7, R-8, R-9 | TASK-KEYFRAME-01 | UT | KeyframeAnimation 模板单测 |
-| AC-5.1 ~ AC-5.3 | R-10, R-11 | TASK-KEYFRAME-01 | UT | Evaluator 特化单测 |
-| AC-6.1 ~ AC-6.3 | R-12, R-13 | TASK-KEYFRAME-01 | UT + 手工 | expectedFrameRateRange + onFinish |
+| AC-1.1, AC-1.2 | R-1, R-3 | TASK-KEYFRAME-01 | UT | js_view_context 单测 |
+| AC-1.3, AC-1.4 | R-2 | TASK-KEYFRAME-01 | UT | 参数校验单测 |
+| AC-2.1, AC-2.2, AC-2.3 | R-3, R-4, R-5 | TASK-KEYFRAME-01 | UT | 逐帧曲线和总时长单测 |
+| AC-3.1, AC-3.2, AC-3.3 | R-6 | TASK-KEYFRAME-01 | UT | 弹簧曲线降级单测 |
+| AC-4.1, AC-4.2, AC-4.3, AC-4.4 | R-7, R-8, R-9 | TASK-KEYFRAME-01 | UT | KeyframeAnimation 模板单测 |
+| AC-5.1, AC-5.2, AC-5.3 | R-10, R-11 | TASK-KEYFRAME-01 | UT | Evaluator 特化单测 |
+| AC-6.1, AC-6.2, AC-6.3 | R-12, R-13 | TASK-KEYFRAME-01 | UT + 手工 | expectedFrameRateRange + onFinish |
 
 ## 规则定义
 
@@ -133,18 +133,18 @@
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
 | R-1 | 行为 | 调用 keyframeAnimateTo(param, keyframes) | 解析 overallParam 和 keyframes，累加总时长，强制 EASE_IN_OUT，启动隐式作用域 | keyframes 必须非空数组 | AC-1.1, AC-1.2 |
-| R-2 | 异常 | info.Length() < 2 或 info[0] 非对象或 info[1] 非数组或空数组 | 直接 return，不触发动画 | `js_view_context.cpp:878-890` | AC-1.3, AC-1.4 |
-| R-3 | 行为 | KeyframeState.curve 未设置 | 使用默认曲线 Curve.EaseInOut | SDK common.d.ts:30045 | AC-2.1 |
-| R-4 | 行为 | 多帧 keyframeAnimateTo | 总时长 = Σ keyframe.duration，逐帧串行执行 | `js_view_context.cpp:906-908` | AC-2.2 |
-| R-5 | 边界 | overallAnimationOption.SetCurve | 强制设为 Curves::EASE_IN_OUT，用户不可覆盖 | `js_view_context.cpp:911` | AC-2.3 |
-| R-6 | 异常 | KeyframeState.curve 为 springMotion/responsiveSpringMotion/interpolatingSpring | 降级为 EASE_IN_OUT（ParseCurve exceptSpring=true） | `js_view_context.cpp:430` | AC-3.1, AC-3.2, AC-3.3 |
+| R-2 | 异常 | info.Length() < 2 或 info[0] 非对象或 info[1] 非数组或空数组 | 直接 return，不触发动画 | `js_view_context.cpp:915-927` | AC-1.3, AC-1.4 |
+| R-3 | 行为 | KeyframeState.curve 未设置 | 使用默认曲线 Curve.EaseInOut | SDK api/@internal/component/ets/common.d.ts:31861 | AC-2.1 |
+| R-4 | 行为 | 多帧 keyframeAnimateTo | 总时长 = Σ keyframe.duration，逐帧串行执行 | `js_view_context.cpp:944-946` | AC-2.2 |
+| R-5 | 边界 | overallAnimationOption.SetCurve | 强制设为 Curves::EASE_IN_OUT，用户不可覆盖 | `js_view_context.cpp:948` | AC-2.3 |
+| R-6 | 异常 | KeyframeState.curve 为 springMotion/responsiveSpringMotion/interpolatingSpring | 降级为 EASE_IN_OUT（ParseCurve exceptSpring=true） | `js_view_context.cpp:466` | AC-3.1, AC-3.2, AC-3.3 |
 | R-7 | 边界 | KeyframeAnimation::Calculate keyTime < 0 | currentValue_ = 首帧 keyValue | `keyframe_animation.h:148-150` | AC-4.1 |
 | R-8 | 边界 | keyTime > 1.0 或 keyframeNum_ == 1 | currentValue_ = 末帧 keyValue | `keyframe_animation.h:151-154` | AC-4.2 |
 | R-9 | 行为 | keyTime 在 [0,1] 区间 | evaluator_->Evaluate(begin, end, curve->Move(intervalKeyTime))，curve 为帧 curve 或 fallback EASE | `keyframe_animation.h:164-174` | AC-4.3 |
 | R-10 | 行为 | Color 类型关键帧动画 | 使用 LinearEvaluator<Color> gamma 空间特化 | GAMMA_FACTOR=2.2 | AC-5.1, AC-5.2 |
 | R-11 | 行为 | BorderStyle 类型关键帧动画 | fraction ≥ 0.5 取 end，否则 begin | `evaluator.h:110-116` | AC-5.3 |
 | R-12 | 行为 | expectedFrameRateRange 设置 | 解析为 FrameRateRange，SetFrameRateRange 到 option | min/max/expected ≥ 0 | AC-6.1 |
-| R-13 | 恢复 | UIAbility 后台或转场动画禁用 | 有限次数动画立即停止，触发 onFinish | SDK common.d.ts:29967-29969 | AC-6.2 |
+| R-13 | 恢复 | UIAbility 后台或转场动画禁用 | 有限次数动画立即停止，触发 onFinish | SDK api/@internal/component/ets/common.d.ts:31793 | AC-6.2 |
 
 ---
 
@@ -152,13 +152,13 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.2 | UT | keyframeAnimateTo 多帧串行执行 |
-| VM-2 | AC-1.3 ~ AC-1.4 | UT | 参数非法时安全退出 |
-| VM-3 | AC-2.1 ~ AC-2.3 | UT | 逐帧曲线默认值和总时长累加 |
-| VM-4 | AC-3.1 ~ AC-3.3 | UT | 弹簧曲线降级为 EASE_IN_OUT |
-| VM-5 | AC-4.1 ~ AC-4.4 | UT | KeyframeAnimation Calculate 边界和 RunAsync 流程 |
-| VM-6 | AC-5.1 ~ AC-5.3 | UT | Color gamma 插值和 BorderStyle 阶跃 |
-| VM-7 | AC-6.1 ~ AC-6.3 | UT + 手工 | expectedFrameRateRange 解析和 onFinish 回调 |
+| VM-1 | AC-1.1, AC-1.2 | UT | keyframeAnimateTo 多帧串行执行 |
+| VM-2 | AC-1.3, AC-1.4 | UT | 参数非法时安全退出 |
+| VM-3 | AC-2.1, AC-2.2, AC-2.3 | UT | 逐帧曲线默认值和总时长累加 |
+| VM-4 | AC-3.1, AC-3.2, AC-3.3 | UT | 弹簧曲线降级为 EASE_IN_OUT |
+| VM-5 | AC-4.1, AC-4.2, AC-4.3, AC-4.4 | UT | KeyframeAnimation Calculate 边界和 RunAsync 流程 |
+| VM-6 | AC-5.1, AC-5.2, AC-5.3 | UT | Color gamma 插值和 BorderStyle 阶跃 |
+| VM-7 | AC-6.1, AC-6.2, AC-6.3 | UT + 手工 | expectedFrameRateRange 解析和 onFinish 回调 |
 
 ## API 变更分析
 
@@ -251,7 +251,7 @@
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
 | 整体 curve 强制 EASE_IN_OUT | overallAnimationOption.SetCurve 硬编码，用户不可覆盖 | AC-2.3 |
-| 弹簧曲线排除 | ParseCurve exceptSpring=true 降级弹簧曲线为 EASE_IN_OUT | AC-3.1 ~ AC-3.3 |
+| 弹簧曲线排除 | ParseCurve exceptSpring=true 降级弹簧曲线为 EASE_IN_OUT | AC-3.1, AC-3.2, AC-3.3 |
 | 逐帧串行执行 | 各帧按数组顺序串行，不支持并行关键帧 | AC-1.2 |
 | Color gamma 插值 | Color 类型使用 LinearEvaluator<Color> 特化，GAMMA_FACTOR=2.2 | AC-5.1, AC-5.2 |
 
@@ -357,4 +357,4 @@ context-queries:
 **关键文档:**
 - SDK 类型定义: `interface/sdk-js/api/@ohos.arkui.UIContext.d.ts`（keyframeAnimateTo）
 - SDK 类型定义: `interface/sdk-js/api/@internal/component/ets/common.d.ts`（KeyframeAnimateParam / KeyframeState）
-- 源码入口: `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:870`（JSKeyframeAnimateTo）
+- 源码入口: `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:907`（JSKeyframeAnimateTo）

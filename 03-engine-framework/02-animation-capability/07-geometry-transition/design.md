@@ -41,15 +41,15 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK API | `common.d.ts:24152` `geometryTransition(id)` / `:24168` `geometryTransition(id, options?)` | ArkTS 属性入口，@since 7 / @since 11 | 无修改（规格补录） |
-| JS Bridge | `frameworks/bridge/declarative/frontend/jsview/js_view_abstract.cpp` | 解析 geometryTransition 属性 | 无修改（规格补录） |
+| SDK API | `api/@internal/component/ets/common.d.ts:25946` `geometryTransition(id)` / `:24168` `geometryTransition(id, options?)` | ArkTS 属性入口，@since 7 / @since 11 | 无修改（规格补录） |
+| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_abstract.cpp` | 解析 geometryTransition 属性 | 无修改（规格补录） |
 | View Layer | `frameworks/core/components_ng/base/view_abstract.cpp` | SetGeometryTransition：创建/更新 GeometryTransition 对象，注册到 FrameNode | 无修改（规格补录） |
 | Build Phase | `frameworks/core/components_ng/animation/geometry_transition.cpp:138-209` | Build：节点添加/移除时匹配 inNode/outNode，设置 hasInAnim_/hasOutAnim_，状态 IDLE→ACTIVE | 无修改（规格补录） |
 | Layout Phase | `geometry_transition.cpp:231-293` | WillLayout：克隆 LayoutProperty，ModifyLayoutConstraint 修改尺寸约束；DidLayout：状态 ACTIVE→IDENTITY→IDLE，AddAfterLayoutTask → SyncGeometry | 无修改（规格补录） |
 | Sync Phase | `geometry_transition.cpp:340-459` | SyncGeometry：计算 activeFrameRect，SetFrameWithoutAnimation，AnimationUtils::Animate 驱动属性动画 | 无修改（规格补录） |
 | ReSync Phase | `geometry_transition.cpp:626-681` | OnReSync：outNode 动画运行中 inNode 尺寸变化时重新同步，AnimateWithSandBox | 无修改（规格补录） |
 | Follow Mode | `geometry_transition.cpp:493-545` | OnFollowWithoutTransition：followWithoutTransition_ 时创建 holder，移入/移出 disappearing | 无修改（规格补录） |
-| Render | `render_context.h` | RegisterSharedTransition / SetSandBox / SyncGeometryProperties / IncrementGeometryTransitionCounter | 无修改（规格补录） |
+| Render | `frameworks/core/components_ng/render/render_context.h` | RegisterSharedTransition / SetSandBox / SyncGeometryProperties / IncrementGeometryTransitionCounter | 无修改（规格补录） |
 
 ### 适用架构规则
 
@@ -111,10 +111,10 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `geometryTransition(id: string): T` | Public | `common.d.ts:24152` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `geometryTransition(id: string, options?: GeometryTransitionOptions): T` | Public | `common.d.ts:24168` | 无 | 同上 |
-| `GeometryTransitionOptions` (interface: follow / hierarchyStrategy) | Public/System | `common.d.ts:4736` | 无 | 同上 |
-| `TransitionHierarchyStrategy` (enum: NONE / ADAPTIVE) | System | `common.d.ts:5108` | 无 | 同上 |
+| `geometryTransition(id: string): T` | Public | `api/@internal/component/ets/common.d.ts:25946` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `geometryTransition(id: string, options?: GeometryTransitionOptions): T` | Public | `api/@internal/component/ets/common.d.ts:25962` | 无 | 同上 |
+| `GeometryTransitionOptions` (interface: follow / hierarchyStrategy) | Public/System | `api/@internal/component/ets/common.d.ts:4654` | 无 | 同上 |
+| `TransitionHierarchyStrategy` (enum: NONE / ADAPTIVE) | System | `api/@internal/component/ets/common.d.ts:5029` | 无 | 同上 |
 
 ### 变更/废弃 API
 

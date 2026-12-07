@@ -21,10 +21,10 @@
 
 | 类型 | 内容 | 说明 |
 |------|------|------|
-| ADDED | sharedTransition(id, options?) 属性方法 | @since 7，common.d.ts:22889 |
-| ADDED | sharedTransitionOptions 接口（duration/curve/delay/motionPath/zIndex/type） | @since 7，common.d.ts:4638 |
-| ADDED | SharedTransitionEffectType 枚举（Static / Exchange） | @since 7，enums.d.ts:2790 |
-| ADDED | MotionPathOptions 接口（path/from/to/rotatable） | @since 7，common.d.ts:4553 |
+| ADDED | sharedTransition(id, options?) 属性方法 | @since 7，api/@internal/component/ets/common.d.ts:24440 |
+| ADDED | sharedTransitionOptions 接口（duration/curve/delay/motionPath/zIndex/type） | @since 7，api/@internal/component/ets/common.d.ts:4556 |
+| ADDED | SharedTransitionEffectType 枚举（Static / Exchange） | @since 7，enums.d.ts:2841 |
+| ADDED | MotionPathOptions 接口（path/from/to/rotatable） | @since 7，api/@internal/component/ets/common.d.ts:4470 |
 | MODIFIED | sharedTransitionOptions 跨平台支持 | @since 10，@crossplatform |
 | MODIFIED | sharedTransitionOptions 原子化服务支持 | @since 11，@atomicservice |
 
@@ -42,80 +42,80 @@
 
 ### US-1: 基础共享元素过渡
 
-**角色**: 应用开发者
-**期望**: 我想要在页面导航时让共享元素在两个页面间平滑过渡
-**价值**: 以便提供连贯的视觉导航体验
+**作为** 应用开发者
+**我想要** 在页面导航时让共享元素在两个页面间平滑过渡
+**以便** 提供连贯的视觉导航体验
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-1.1 | WHEN 在源页面和目标页面对同一元素设置 `sharedTransition("shareId")` THEN 页面导航时 SharedOverlayManager::StartSharedTransition 匹配两端 shareId 并创建 SharedTransitionEffect（`shared_overlay_manager.h:36`） | 正常 |
-| AC-1.2 | WHEN 设置 `sharedTransitionOptions.type = SharedTransitionEffectType.Static` THEN 仅创建 opacity 动画（`shared_transition_effect.cpp:268-282`），passenger 为 src_（离开方向）或 dest_（进入方向） | 正常 |
-| AC-1.3 | WHEN 设置 `sharedTransitionOptions.type = SharedTransitionEffectType.Exchange`（默认）THEN 同时创建 translate + size + opacity 三维度动画（`shared_transition_effect.cpp:100-118`） | 正常 |
-| AC-1.4 | WHEN shareId 为空字符串 THEN 不对该组件应用过渡动画（`shared_transition_effect.cpp:90-98`，Allow() 返回 false） | 边界 |
+| AC-1.2 | WHEN 设置 `sharedTransitionOptions.type = SharedTransitionEffectType.Static` THEN 仅创建 opacity 动画（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:268-282`），passenger 为 src_（离开方向）或 dest_（进入方向） | 正常 |
+| AC-1.3 | WHEN 设置 `sharedTransitionOptions.type = SharedTransitionEffectType.Exchange`（默认）THEN 同时创建 translate + size + opacity 三维度动画（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:100-118`） | 正常 |
+| AC-1.4 | WHEN shareId 为空字符串 THEN 不对该组件应用过渡动画（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:90-98`，Allow() 返回 false） | 边界 |
 | AC-1.5 | WHEN 源页面和目标页面的 shareId 不匹配 THEN 该 shareId 不产生 Effect，CheckAndPrepareTransition 过滤掉 | 异常 |
 
 ### US-2: MotionPath 路径动画集成
 
-**角色**: 应用开发者
-**期望**: 我想要 Exchange 类型的共享元素沿自定义 SVG 路径移动
-**价值**: 以便实现弧线等非直线过渡效果
+**作为** 应用开发者
+**我想要** Exchange 类型的共享元素沿自定义 SVG 路径移动
+**以便** 实现弧线等非直线过渡效果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN `sharedTransitionOptions.motionPath` 设置有效 SVG path 且 type=Exchange THEN Exchange 的 translate 动画使用 MotionPathEvaluator 替代默认 Evaluator（`shared_transition_effect.cpp:135-138`） | 正常 |
-| AC-2.2 | WHEN `sharedTransitionOptions.motionPath.rotatable = true` THEN 额外创建 rotate 动画，旋转角度由 MotionPathEvaluator::CreateRotateEvaluator 计算（`shared_transition_effect.cpp:139-152`） | 正常 |
+| AC-2.1 | WHEN `sharedTransitionOptions.motionPath` 设置有效 SVG path 且 type=Exchange THEN Exchange 的 translate 动画使用 MotionPathEvaluator 替代默认 Evaluator（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:135-138`） | 正常 |
+| AC-2.2 | WHEN `sharedTransitionOptions.motionPath.rotatable = true` THEN 额外创建 rotate 动画，旋转角度由 MotionPathEvaluator::CreateRotateEvaluator 计算（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:139-152`） | 正常 |
 | AC-2.3 | WHEN `sharedTransitionOptions.motionPath` 未设置或 path 为空 THEN Exchange translate 使用默认直线 DimensionOffset 插值 | 正常 |
-| AC-2.4 | WHEN type=Static 且设置 motionPath THEN motionPath 不生效（SDK 文档注明仅 Exchange 生效，`common.d.ts:4625`） | 边界 |
+| AC-2.4 | WHEN type=Static 且设置 motionPath THEN motionPath 不生效（SDK 文档注明仅 Exchange 生效，`api/@internal/component/ets/common.d.ts:4615`） | 边界 |
 
 ### US-3: 动画参数控制
 
-**角色**: 应用开发者
-**期望**: 我想要控制共享元素动画的时长、曲线、延迟和层级
-**价值**: 以便精细调整动画效果
+**作为** 应用开发者
+**我想要** 控制共享元素动画的时长、曲线、延迟和层级
+**以便** 精细调整动画效果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN 设置 `sharedTransitionOptions.duration = 500` THEN Animator 的 duration 设为 500ms（`shared_transition_effect.cpp:80`，ApplyAnimation → controller_->SetDuration） | 正常 |
+| AC-3.1 | WHEN 设置 `sharedTransitionOptions.duration = 500` THEN Animator 的 duration 设为 500ms（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:80`，ApplyAnimation → controller_->SetDuration） | 正常 |
 | AC-3.2 | WHEN 未设置 duration THEN 使用默认值 1000ms（`shared_transition_option.h:28`，duration = 0 → SDK 默认 1000） | 正常 |
-| AC-3.3 | WHEN 设置 `sharedTransitionOptions.delay = 200` THEN Animator 的 StartDelay 设为 200ms（`shared_transition_effect.cpp:81`，controller_->SetStartDelay） | 正常 |
-| AC-3.4 | WHEN 设置 `sharedTransitionOptions.curve = Curve.EaseIn` THEN CurveAnimation 使用该曲线插值（`shared_transition_effect.cpp:61`） | 正常 |
-| AC-3.5 | WHEN 未设置 curve THEN 使用默认 Curve.Linear（`common.d.ts:4664`） | 正常 |
-| AC-3.6 | WHEN 设置 `sharedTransitionOptions.zIndex = 10` THEN passenger 在 overlay 中的 zIndex 为 10（`shared_transition_effect.h:59-62`，GetZIndex → option_->zIndex） | 正常 |
+| AC-3.3 | WHEN 设置 `sharedTransitionOptions.delay = 200` THEN Animator 的 StartDelay 设为 200ms（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:81`，controller_->SetStartDelay） | 正常 |
+| AC-3.4 | WHEN 设置 `sharedTransitionOptions.curve = Curve.EaseIn` THEN CurveAnimation 使用该曲线插值（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:61`） | 正常 |
+| AC-3.5 | WHEN 未设置 curve THEN 使用默认 Curve.Linear（`api/@internal/component/ets/common.d.ts:4582`） | 正常 |
+| AC-3.6 | WHEN 设置 `sharedTransitionOptions.zIndex = 10` THEN passenger 在 overlay 中的 zIndex 为 10（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:59-62`，GetZIndex → option_->zIndex） | 正常 |
 
 ### US-4: 回退动画
 
-**角色**: 终端用户
-**期望**: 我想要在动画期间按下返回键时正确终止动画
-**价值**: 以便避免动画卡死或状态不一致
+**作为** 终端用户
+**我想要** 在动画期间按下返回键时正确终止动画
+**以便** 避免动画卡死或状态不一致
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN 共享过渡动画运行中按下返回键 THEN SharedOverlayManager::OnBackPressed → StopSharedTransition，对所有 effect 调用 StopPlayingEffect（`shared_overlay_manager.h:38`，`shared_transition_effect.h:63-69`） | 正常 |
+| AC-4.1 | WHEN 共享过渡动画运行中按下返回键 THEN SharedOverlayManager::OnBackPressed → StopSharedTransition，对所有 effect 调用 StopPlayingEffect（`shared_overlay_manager.h:38`，`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:63-69`） | 正常 |
 | AC-4.2 | WHEN StopPlayingEffect 调用时 controller_ 正在运行 THEN controller_->Finish() 使动画跳到终点 | 正常 |
-| AC-4.3 | WHEN StopPlayingEffect 调用时 controller_ 未运行 THEN 不执行 Finish（`shared_transition_effect.h:65`，IsRunning() 检查） | 边界 |
+| AC-4.3 | WHEN StopPlayingEffect 调用时 controller_ 未运行 THEN 不执行 Finish（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:65`，IsRunning() 检查） | 边界 |
 | AC-4.4 | WHEN 回退动画完成后 THEN GetOffShuttle 恢复 passenger 到原位置，移除 holder 节点（`shared_overlay_manager.h:48`） | 正常 |
 
 ### US-5: Passenger 节点管理
 
-**角色**: 框架开发者
-**期望**: 我想要了解 Passenger 节点在动画期间如何被管理
-**价值**: 以便理解 overlay 机制和布局一致性
+**作为** 框架开发者
+**我想要** 了解 Passenger 节点在动画期间如何被管理
+**以便** 理解 overlay 机制和布局一致性
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN AboardShuttle 执行 THEN PassengerAboard 将 passenger 从原父节点摘除，创建 passengerHolder_ 节点占位（`shared_overlay_manager.h:47-49`，`shared_transition_effect.h:103-106`） | 正常 |
-| AC-5.2 | WHEN passenger 被移入 overlay THEN passengerHolder_ 保持原位置和布局约束（initialPosition_ / initialMargin_ / initialFrameOffset_ / initialZIndex_，`shared_transition_effect.h:142-145`） | 正常 |
-| AC-5.3 | WHEN 动画完成 GetOffShuttle 执行 THEN PerformFinishCallback 清理 finishCallbacks_ 列表（`shared_transition_effect.cpp:44-52`），passenger 恢复到 holder 位置 | 正常 |
+| AC-5.1 | WHEN AboardShuttle 执行 THEN PassengerAboard 将 passenger 从原父节点摘除，创建 passengerHolder_ 节点占位（`shared_overlay_manager.h:47-49`，`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:103-106`） | 正常 |
+| AC-5.2 | WHEN passenger 被移入 overlay THEN passengerHolder_ 保持原位置和布局约束（initialPosition_ / initialMargin_ / initialFrameOffset_ / initialZIndex_，`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:142-145`） | 正常 |
+| AC-5.3 | WHEN 动画完成 GetOffShuttle 执行 THEN PerformFinishCallback 清理 finishCallbacks_ 列表（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:44-52`），passenger 恢复到 holder 位置 | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.5 | R-1, R-2, R-3 | TASK-SHARED-TRANSITION-01 | UT | shared_overlay_manager 单测 |
-| AC-2.1 ~ AC-2.4 | R-4, R-5 | TASK-SHARED-TRANSITION-01 | UT + 手工 | MotionPath 集成测试 |
-| AC-3.1 ~ AC-3.6 | R-6, R-7 | TASK-SHARED-TRANSITION-01 | UT | 参数传递测试 |
-| AC-4.1 ~ AC-4.4 | R-8, R-9 | TASK-SHARED-TRANSITION-01 | UT | 回退动画测试 |
-| AC-5.1 ~ AC-5.3 | R-10, R-11 | TASK-SHARED-TRANSITION-01 | UT | Passenger 管理测试 |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 | R-1, R-2, R-3 | TASK-SHARED-TRANSITION-01 | UT | shared_overlay_manager 单测 |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4 | R-4, R-5 | TASK-SHARED-TRANSITION-01 | UT + 手工 | MotionPath 集成测试 |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6 | R-6, R-7 | TASK-SHARED-TRANSITION-01 | UT | 参数传递测试 |
+| AC-4.1, AC-4.2, AC-4.3, AC-4.4 | R-8, R-9 | TASK-SHARED-TRANSITION-01 | UT | 回退动画测试 |
+| AC-5.1, AC-5.2, AC-5.3 | R-10, R-11 | TASK-SHARED-TRANSITION-01 | UT | Passenger 管理测试 |
 
 ## 规则定义
 
@@ -125,25 +125,25 @@
 |--------|------|----------|----------|-----------|--------|
 | R-1 | 行为 | 两页面元素设置相同 shareId 且 type=Exchange | SharedOverlayManager 创建 SharedTransitionExchange，CreateAnimation 创建 translate+size+opacity 三维度 | shareId 非空，src 和 dest 节点有效 | AC-1.1, AC-1.3 |
 | R-2 | 行为 | type=Static | 创建 SharedTransitionStatic，仅 CreateOpacityAnimation；passenger = src_.Invalid() ? dest_ : src_ | — | AC-1.2 |
-| R-3 | 边界 | shareId 为空字符串 | Allow() 返回 false，CheckAndPrepareTransition 过滤掉该 Effect | `shared_transition_effect.cpp:90-98, 261-266` | AC-1.4 |
-| R-4 | 行为 | Exchange + motionPathOption.IsValid() | CreateTranslateAnimation 创建 MotionPathEvaluator(option, Offset(0,0), diff)，调用 CreateDimensionOffsetEvaluator() | `shared_transition_effect.cpp:135-138` | AC-2.1 |
-| R-5 | 行为 | Exchange + motionPathOption.GetRotate() = true | 额外创建 CurveAnimation<float>，使用 CreateRotateEvaluator()，listener 调用 UpdateTransformRotate | `shared_transition_effect.cpp:139-152` | AC-2.2 |
+| R-3 | 边界 | shareId 为空字符串 | Allow() 返回 false，CheckAndPrepareTransition 过滤掉该 Effect | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:90-98, 261-266` | AC-1.4 |
+| R-4 | 行为 | Exchange + motionPathOption.IsValid() | CreateTranslateAnimation 创建 MotionPathEvaluator(option, Offset(0,0), diff)，调用 CreateDimensionOffsetEvaluator() | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:135-138` | AC-2.1 |
+| R-5 | 行为 | Exchange + motionPathOption.GetRotate() = true | 额外创建 CurveAnimation<float>，使用 CreateRotateEvaluator()，listener 调用 UpdateTransformRotate | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:139-152` | AC-2.2 |
 | R-6 | 行为 | ApplyAnimation 调用 | controller_->SetDuration(option_->duration) + SetStartDelay(option_->delay) | duration 默认 1000，delay 默认 0 | AC-3.1, AC-3.3 |
 | R-7 | 行为 | CreateOpacityAnimation 创建 | 使用 option_->curve 创建 CurveAnimation<float>，listener 调用 UpdateOpacity | curve 默认 Curve.Linear | AC-3.4, AC-3.5 |
 | R-8 | 恢复 | 动画运行中 OnBackPressed | StopSharedTransition → 遍历 effects，StopPlayingEffect → controller_->Finish() | IsRunning() 为 true 时才 Finish | AC-4.1, AC-4.2 |
-| R-9 | 边界 | StopPlayingEffect 调用时 controller_ 未运行 | 不执行 Finish，直接返回 | `shared_transition_effect.h:65` | AC-4.3 |
+| R-9 | 边界 | StopPlayingEffect 调用时 controller_ 未运行 | 不执行 Finish，直接返回 | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:65` | AC-4.3 |
 | R-10 | 行为 | AboardShuttle 执行 | PassengerAboard 摘除 passenger，创建 passengerHolder_ 占位，passenger 挂到 sharedManager_ overlay | holder 保持 initialPosition/Margin/FrameOffset/ZIndex | AC-5.1, AC-5.2 |
-| R-11 | 恢复 | 动画完成 | PerformFinishCallback 遍历 finishCallbacks_ 列表逐个调用后清空；GetOffShuttle 恢复 passenger | `shared_transition_effect.cpp:44-52` | AC-5.3 |
+| R-11 | 恢复 | 动画完成 | PerformFinishCallback 遍历 finishCallbacks_ 列表逐个调用后清空；GetOffShuttle 恢复 passenger | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:44-52` | AC-5.3 |
 
 ## 验证映射
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.5 | UT | shareId 匹配、Exchange/Static 类型分发、空 shareId 跳过 |
-| VM-2 | AC-2.1 ~ AC-2.4 | UT + 手工 | MotionPath Evaluator 集成、rotate 动画、Static 忽略 motionPath |
-| VM-3 | AC-3.1 ~ AC-3.6 | UT | duration/delay/curve/zIndex 参数传递 |
-| VM-4 | AC-4.1 ~ AC-4.4 | UT | 回退动画 Finish + GetOffShuttle |
-| VM-5 | AC-5.1 ~ AC-5.3 | UT | Passenger holder 创建与恢复 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 | UT | shareId 匹配、Exchange/Static 类型分发、空 shareId 跳过 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 | UT + 手工 | MotionPath Evaluator 集成、rotate 动画、Static 忽略 motionPath |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6 | UT | duration/delay/curve/zIndex 参数传递 |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3, AC-4.4 | UT | 回退动画 Finish + GetOffShuttle |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3 | UT | Passenger holder 创建与恢复 |
 
 ## API 变更分析
 
@@ -152,7 +152,7 @@
 | API 名称 | 开放范围 | 入参概要 | 返回值 | 错误码范围 | 功能描述 | 关联 AC |
 |----------|----------|----------|--------|-----------|----------|---------|
 | sharedTransition(id, options?) | Public | id: string, options?: sharedTransitionOptions | T | N/A | 设置共享元素过渡 | AC-1.1 |
-| sharedTransitionOptions | Public | duration/curve/delay/motionPath/zIndex/type | — | N/A | 过渡参数配置 | AC-3.1 ~ AC-3.6 |
+| sharedTransitionOptions | Public | duration/curve/delay/motionPath/zIndex/type | — | N/A | 过渡参数配置 | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6 |
 | SharedTransitionEffectType | Public | Static / Exchange | — | N/A | 过渡效果类型枚举 | AC-1.2, AC-1.3 |
 | MotionPathOptions | Public | path/from/to/rotatable | — | N/A | 路径动画配置 | AC-2.1 |
 
