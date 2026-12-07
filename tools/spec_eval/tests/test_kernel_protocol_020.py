@@ -1267,6 +1267,40 @@ class ValidateObservationTest(unittest.TestCase):
             "DEFECT_KEYS_REQUIRED", self._codes(copy.deepcopy(self.document))
         )
 
+    def test_invented_observation_outcome_and_breadth_flagged(self) -> None:
+        # issue #111 (job c3f7b3db): a correction appended an observation
+        # with the invented enum value "PARTIAL"; the kernel had no
+        # observation-row outcome/breadth check, so the row passed every
+        # kernel gate and the preflight rejected the whole job.  Both gates
+        # must see both fields.
+        document = copy.deepcopy(self.document)
+        observation = document["observations"][0]
+        observation["local_outcome"] = "PARTIAL"
+        observation["breadth"] = "partial_core"
+        errors = validate_observation_document(
+            document, valid_criterion_ids=CRITERIA
+        )
+        outcome_errors = [
+            error for error in errors
+            if error.code == "OBSERVATION_OUTCOME_INVALID"
+        ]
+        paths = {error.path for error in outcome_errors}
+        self.assertIn("observation.observations[0].local_outcome", paths)
+        self.assertIn("observation.observations[0].breadth", paths)
+        self.assertTrue(
+            all(error.repairability == SERVICE_NORMALIZATION for error in outcome_errors)
+        )
+        # Legal values stay clean.
+        self.assertNotIn(
+            "OBSERVATION_OUTCOME_INVALID",
+            [
+                error.code
+                for error in validate_observation_document(
+                    copy.deepcopy(self.document), valid_criterion_ids=CRITERIA
+                )
+            ],
+        )
+
     def test_unit_claim_outcome_conflict(self) -> None:
         document = copy.deepcopy(self.document)
         document["claim_reviews"][1]["unit_reviews"][0]["local_outcome"] = "CONFLICT"

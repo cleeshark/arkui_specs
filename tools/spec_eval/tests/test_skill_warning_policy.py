@@ -144,6 +144,40 @@ class EvidenceRequiredWarningPolicyTest(unittest.TestCase):
         self.assertEqual(blocking, [])
         self.assertEqual(len(warnings), 2)
 
+    def test_invented_outcome_enum_downgrades_via_sidecar(self) -> None:
+        # issue #111 (job c3f7b3db): the exact preflight errors — an
+        # invented local_outcome / breadth value — must downgrade when the
+        # kernel sidecar carries the OBSERVATION_OUTCOME_INVALID residual.
+        from aggregation_warning_policy import OBSERVATION_WARNING_MARKERS
+        self.assertIn(
+            "OBSERVATION_OUTCOME_INVALID", OBSERVATION_WARNING_MARKERS
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            (run_dir / "post-correction-warnings.json").write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "warnings": [{
+                        "work_item_id": "feature:Feat-02",
+                        "error": {"code": "OBSERVATION_OUTCOME_INVALID"},
+                    }],
+                }),
+                encoding="utf-8",
+            )
+            outcome_error = (
+                "observation[feature:Feat-02].observations[17].local_outcome: "
+                "unsupported value"
+            )
+            breadth_error = (
+                "observation[feature:Feat-02].observations[17].breadth: "
+                "unsupported value"
+            )
+            blocking, warnings = split_observation_warnings(
+                run_dir, [outcome_error, breadth_error]
+            )
+        self.assertEqual(blocking, [])
+        self.assertEqual(len(warnings), 2)
+
     def test_conclusion_aggregation_errors_downgrade(self) -> None:
         # issue #106 (job af50dc4e): the exact assemble error — a conclusion
         # contradicting mapped adverse units — must downgrade in both the

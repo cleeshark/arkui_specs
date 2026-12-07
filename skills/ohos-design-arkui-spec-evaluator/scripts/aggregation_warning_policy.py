@@ -161,6 +161,16 @@ OBSERVATION_WARNING_MARKERS = {
     "DEFECT_KEYS_REQUIRED": (
         ".defect_keys: required for conflict or missing claims",
     ),
+    # Issue #111 (job c3f7b3db): a correction-appended observation whose
+    # local_outcome / breadth stayed an invented enum value after the
+    # bounded turn (the model judged the aggregate differently than any
+    # legal enum).  The kernel registers the residual as a MAJOR deduction,
+    # so downgrade the matching checkpoint errors via the sidecar instead
+    # of rejecting the job at the aggregation preflight.
+    "OBSERVATION_OUTCOME_INVALID": (
+        ".local_outcome: unsupported value",
+        ".breadth: unsupported value",
+    ),
     # Issue #103 (jobs 81792106/deb7a6a5): correction-appended observations
     # whose evidence the service could not materialize, and check ids outside
     # the work item's registered checks.  The kernel registers both residuals

@@ -220,6 +220,23 @@ def validate_observation_document(
                 entity_id=observation_id,
             )
         outcome = entry.get("local_outcome")
+        # Mirror of the skill checkpoint rule (issue #111): an invented enum
+        # value (e.g. "PARTIAL") used to sail through the kernel gate and was
+        # rejected by the preflight after the whole run.  The claim rows
+        # already carry the symmetric CLAIM_OUTCOME_INVALID check.
+        if outcome not in K.LOCAL_OUTCOMES:
+            errors.append(_err(
+                "OBSERVATION_OUTCOME_INVALID", f"{obs_label}.local_outcome",
+                entity_type="observation", entity_id=str(entry.get("observation_id")),
+                actual=str(outcome),
+            ))
+        breadth = entry.get("breadth")
+        if breadth is not None and breadth not in K.BREADTHS:
+            errors.append(_err(
+                "OBSERVATION_OUTCOME_INVALID", f"{obs_label}.breadth",
+                entity_type="observation", entity_id=str(entry.get("observation_id")),
+                actual=str(breadth),
+            ))
         observation_claim_ids = _strings(entry.get("claim_ids"))
         if expected_claims and not observation_claim_ids:
             errors.append(_err(

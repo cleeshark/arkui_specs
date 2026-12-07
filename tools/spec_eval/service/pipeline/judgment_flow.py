@@ -1371,6 +1371,21 @@ class JudgmentFlow:
                     "Appended observations must use registered check_ids "
                     "only: " + ", ".join(registered_checks) + "."
                 )
+        if any(
+            str(path) == "/observations"
+            or str(path).endswith("/observations/-")
+            for path in allowed_paths
+        ):
+            # issue #111: "a valid local_outcome" without the value domain is
+            # how an invented "PARTIAL" was born — disclose both enums.
+            value_rules.append(
+                "Appended observations must use local_outcome exactly one of "
+                "SUPPORTED / CONFLICT / MISSING / NOT_APPLICABLE / "
+                "NOT_VERIFIABLE (never invented values like PARTIAL — "
+                "unsupported conclusions belong in the fact text or a "
+                "NOT_VERIFIABLE outcome), and breadth exactly one of "
+                "local / feat_core / function_shared."
+            )
         correction_contract = {
             "format": "json_patch",
             "base": candidate_kind,
