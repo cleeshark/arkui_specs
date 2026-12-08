@@ -38,8 +38,8 @@
 | ace_engine | `frameworks/core/components/theme/theme.h` | Theme 抽象基类：TypeId 机制、主题类型枚举 | 规格补录 |
 | ace_engine | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h` | TokenTheme InnerAPI：colors_/darkColors_、colorMode_、IsDark/Colors、SetResObjs/SetDarkResObjs | 规格补录 |
 | ace_engine | `frameworks/core/components_ng/token_theme/token_theme_storage.h/.cpp` | TokenThemeStorage 单例：themeScopeMap_/themeCache_、StoreThemeScope/GetTheme/SetDefaultTheme/CacheClear | 规格补录 |
-| ace_engine | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme_wrapper.h` | TokenThemeWrapper：继承 Theme，ApplyTokenTheme 纯虚函数 | 规格补录 |
-| ace_engine | `frameworks/core/components_ng/token_theme/token_theme_wrapper.h` | TokenThemeWrapper 框架层实现（与 InnerAPI 对应） | 规格补录 |
+| ace_engine | `interfaces/inner_api/ace_kit/include/ui/view/theme/theme.h` | Theme 基类：ApplyTokenTheme 虚函数（`:35`），Wrapper 语义由 Kit 子类覆写实现 | 规格补录 |
+| ace_engine | `frameworks/core/components/theme/theme_manager_impl.cpp` | 框架层消费点：wrapper->ApplyTokenTheme 调用（`:408` 等），Wrapper 实例由 Kit BuildThemeWrapperFunc 注册方提供 | 规格补录 |
 | ace_engine | `frameworks/core/components_ng/token_theme/token_colors.h` | TokenColors：主题色彩集合、colorMode、resObjs | 规格补录 |
 | interface/sdk-js | `api/@ohos.resourceManager.d.ts` | 公开 SDK：ColorMode 枚举间接访问主题模式 | 规格对照 |
 
@@ -47,11 +47,11 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| Component Layer | `frameworks/core/components_ng/pattern/*/pattern.cpp` | 组件 Pattern 通过 `ThemeManager::GetTheme<T>()` 获取主题 | 无修改（规格补录） |
+| Component Layer | frameworks/core/components_ng/pattern 各组件 pattern 实现 | 组件 Pattern 通过 `ThemeManager::GetTheme<T>()` 获取主题 | 无修改（规格补录） |
 | Manager Layer | `frameworks/core/components/theme/theme_manager_impl.h/.cpp` | ThemeManagerImpl：GetTheme/GetThemeNormal/GetThemeKit/GetThemeOrigin 四层解析、themes_ 缓存 | 无修改（规格补录） |
 | Token Storage Layer | `frameworks/core/components_ng/token_theme/token_theme_storage.h/.cpp` | TokenThemeStorage 单例：scope→themeId 映射、themeCache_ 缓存、defaultTheme 管理 | 无修改（规格补录） |
 | Token Theme Layer | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h` | TokenTheme：colors_/darkColors_ 持有、colorMode_ 判定、IsDark/Colors 切换 | 无修改（规格补录） |
-| Wrapper Layer | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme_wrapper.h` | TokenThemeWrapper：ApplyTokenTheme 纯虚，Kit 子类覆写 | 无修改（规格补录） |
+| Wrapper Layer | `interfaces/inner_api/ace_kit/include/ui/view/theme/theme.h` | Theme 基类 ApplyTokenTheme 虚函数，Kit 子类（如 calendar_theme_wrapper.h）覆写 | 无修改（规格补录） |
 | Constants Layer | `frameworks/core/components/theme/theme_constants.h` | ThemeConstants：封装 ResourceAdapter，GetColor/GetDimension/GetString/LoadTheme/ParseTheme | 无修改（规格补录） |
 | Resource Layer | `frameworks/core/components/theme/resource_adapter.h` | ResourceAdapter：底层资源查询（由 03-03-01 覆盖） | 无修改（规格补录） |
 | Singleton Layer | `frameworks/core/common/resource/resource_manager.h/.cpp` | ResourceManager：UpdateColorMode 色彩模式切换（由 03-03-01 覆盖） | 无修改（规格补录） |
@@ -82,11 +82,11 @@
 
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
-| ADR-1 | 主题解析采用几层结构 | 四层：TokenTheme scope → Kit → Origin → Resource adapter | 两层（TokenTheme + Resource） | 四层结构保留 Kit 层的注册式扩展能力，允许第三方主题覆盖 origin 主题；每层有明确 fallback | AC-1.1 ~ AC-1.4 |
-| ADR-2 | TokenTheme 是否独立于 ThemeManager | TokenThemeStorage 作为全局单例，ThemeManager 通过 scopeId 查询 | TokenTheme 内嵌于 ThemeManager | 全局单例允许跨实例共享主题缓存；scopeId 机制支持局部主题覆盖 | AC-2.1 ~ AC-2.4 |
-| ADR-3 | 本地色彩模式与系统色彩模式冲突如何处理 | 查询时临时切换 ResourceManager 到本地模式，查询后恢复系统模式 | 仅使用系统模式，忽略本地差异 | 支持 TokenTheme 级别的独立色彩模式（如某 scope 固定暗色），恢复机制保证系统全局一致性 | AC-3.1 ~ AC-3.4 |
-| ADR-4 | Light/Dark Wrapper 是否分离缓存 | themeWrappersLight_ 和 themeWrappersDark_ 分别缓存 | 单一 wrappers 缓存 + colorMode 标记 | 分离缓存避免频繁切换时重建 Wrapper；代价是双倍内存但 Wrapper 实例轻量 | AC-4.1 ~ AC-4.3 |
-| ADR-5 | 主题多线程构建策略 | 通过 MultiThreadBuildManager::IsThreadSafeNodeScope 判断是否启用多线程构建，themeMultiThreadMutex_ 保护 | 始终单线程构建 | 大型主题构建可并行加速；小主题单线程避免锁开销 | AC-5.1 ~ AC-5.3 |
+| ADR-1 | 主题解析采用几层结构 | 四层：TokenTheme scope → Kit → Origin → Resource adapter | 两层（TokenTheme + Resource） | 四层结构保留 Kit 层的注册式扩展能力，允许第三方主题覆盖 origin 主题；每层有明确 fallback | AC-1.1, AC-1.2, AC-1.3, AC-1.4 |
+| ADR-2 | TokenTheme 是否独立于 ThemeManager | TokenThemeStorage 作为全局单例，ThemeManager 通过 scopeId 查询 | TokenTheme 内嵌于 ThemeManager | 全局单例允许跨实例共享主题缓存；scopeId 机制支持局部主题覆盖 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
+| ADR-3 | 本地色彩模式与系统色彩模式冲突如何处理 | 查询时临时切换 ResourceManager 到本地模式，查询后恢复系统模式 | 仅使用系统模式，忽略本地差异 | 支持 TokenTheme 级别的独立色彩模式（如某 scope 固定暗色），恢复机制保证系统全局一致性 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 |
+| ADR-4 | Light/Dark Wrapper 是否分离缓存 | themeWrappersLight_ 和 themeWrappersDark_ 分别缓存 | 单一 wrappers 缓存 + colorMode 标记 | 分离缓存避免频繁切换时重建 Wrapper；代价是双倍内存但 Wrapper 实例轻量 | AC-4.1, AC-4.2, AC-4.3 |
+| ADR-5 | 主题多线程构建策略 | 通过 MultiThreadBuildManager::IsThreadSafeNodeScope 判断是否启用多线程构建；多线程路径 GetThemeMultiThread 同样在 themeMultiThreadMutex_ 递归锁保护下执行（`theme_manager_impl.cpp:380-382`），递归锁允许同线程重入 | 始终单线程构建 | 大型主题构建可并行加速；小主题单线程避免锁开销；递归锁语义：同线程可重入、跨线程互斥 | AC-5.1, AC-5.2, AC-5.3 |
 | ADR-6 | TokenThemeStorage 系统主题 ID 约定 | SYSTEM_THEME_LIGHT_ID = -1, SYSTEM_THEME_DARK_ID = -2, INVALID_THEME_SCOPE_ID = -3 | 使用正数 ID | 负数 ID 避免与用户自定义 themeId 冲突；INVALID = -3 作为哨兵值 | AC-2.3, AC-2.4 |
 | ADR-7 | Kit 主题与 Origin 主题优先级 | GetThemeNormal 先查 Kit（GetThemeKit），Kit 返回 nullptr 时 fallback 到 Origin（GetThemeOrigin） | Origin 优先 | Kit 主题为注册式扩展，应覆盖 Origin；保证向后兼容（无 Kit 注册时回退 Origin） | AC-1.1, AC-1.2 |
 
@@ -143,9 +143,9 @@
 | `TokenThemeStorage::GetTheme(scopeId): RefPtr<TokenTheme>` | InnerApi | ArkUI | `token_theme_storage.h:39` | 无 | 同上 |
 | `TokenThemeStorage::SetDefaultTheme(theme, colorMode)` | InnerApi | ArkUI | `token_theme_storage.h:42` | 无 | 同上 |
 | `TokenThemeStorage::CacheClear()` | InnerApi | ArkUI | `token_theme_storage.h:47` | 无 | 同上 |
-| `TokenTheme::Colors() const: RefPtr<TokenColors>&` | InnerApi | ArkUI | `token_theme.h:47-50` | 无 | 同上 |
-| `TokenTheme::IsDark() const: bool` | InnerApi | ArkUI | `token_theme.h:104-110` | 无 | 同上 |
-| `TokenThemeWrapper::ApplyTokenTheme(TokenTheme&): void` | InnerApi | ArkUI | `token_theme_wrapper.h:30` | 无 | 同上 |
+| `TokenTheme::Colors() const: RefPtr<TokenColors>&` | InnerApi | ArkUI | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:47-50` | 无 | 同上 |
+| `TokenTheme::IsDark() const: bool` | InnerApi | ArkUI | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:104-110` | 无 | 同上 |
+| `TokenThemeWrapper::ApplyTokenTheme(TokenTheme&): void` | InnerApi | ArkUI | `frameworks/core/components/theme/theme_manager_impl.cpp:408`（Wrapper 实例由 Kit BuildThemeWrapperFunc 注册方提供，头文件不在本仓） | 无 | 同上 |
 
 ### 变更/废弃 API
 
@@ -163,11 +163,12 @@
 ```
 # frameworks/core/components/theme/BUILD.gn
 # 编译目标：ace_engine 核心库
-# 包含文件：theme_manager.cpp, theme_manager_impl.cpp, theme_constants.cpp, theme_style.cpp
+# sources：theme_attributes.cpp, theme_constants.cpp, theme_manager_impl.cpp,
+#          theme_manager_multi_thread.cpp, theme_utils.cpp（无 theme_manager.cpp/token_theme_wrapper.cpp）
 # frameworks/core/components_ng/token_theme/BUILD.gn
-# 包含文件：token_theme_storage.cpp, token_theme_wrapper.cpp
+# sources：token_theme_storage.cpp（无 token_theme_wrapper.cpp）
 # interfaces/inner_api/ace_kit/BUILD.gn
-# 头文件路径：ui/view/theme/token_theme.h, token_theme_wrapper.h
+# 头文件路径：ui/view/theme/token_theme.h, theme.h
 ```
 
 ### bundle.json 变更
@@ -281,7 +282,7 @@ sequenceDiagram
 **InnerAPI 层类型 (C++)**:
 
 ```cpp
-// TokenTheme 关键字段 (token_theme.h:27-111)
+// TokenTheme 关键字段 (interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:27-111)
 class TokenTheme : public virtual AceType {
     int32_t id_;                        // 主题 ID
     RefPtr<TokenColors> colors_;        // 亮色色彩集合
@@ -360,6 +361,8 @@ stateDiagram-v2
 | UT | 本地色彩模式临时切换与恢复 | Mock ResourceManager::UpdateColorMode 和 PipelineContext | 验证切换和恢复调用序列 |
 | UT | Light/Dark Wrapper 缓存分离 | 构造不同 colorMode 的 TokenTheme | 验证 themeWrappersLight_/Dark_ 正确路由 |
 | UT | 多线程构建保护 | Mock MultiThreadBuildManager::IsThreadSafeNodeScope | 验证 themeMultiThreadMutex_ 加锁行为 |
+
+可执行验证资产说明：现有仓库无 theme 域专用 UT 目录；上述验证现阶段以代码审查（引用行见调用链与详细设计）+ 手工场景（深浅色切换、WithTheme 局部主题、多线程并发取主题）执行。gtest 计划建议：target 随 frameworks/core/components/theme 测试资产建设补充，建议过滤器 ThemeManagerImplTest.* / TokenThemeStorageTest.*；通过标准：四层解析优先级断言（Kit→Custom→System→Origin）、缓存命中断言、递归锁并发安全断言。
 | 集成 | TokenThemeWrapper ApplyTokenTheme 覆写 | 实现 TestTokenThemeWrapper 子类 | 验证 ApplyTokenTheme 被调用且色彩正确 |
 
 ### 异常传播时序图
@@ -398,9 +401,9 @@ sequenceDiagram
 
 | 资源 | 创建方 | 持有方 | 销毁触发 | 实际释放 | 异常回收 |
 |------|--------|--------|----------|----------|----------|
-| Theme 实例 | THEME_BUILDERS[type](themeConstants_) | ThemeManagerImpl themes_ | ThemeManagerImpl 析构 | RefPtr 引用计数归零 | 无跨模块传递 |
+| Theme 实例 | `THEME_BUILDERS[type]`(themeConstants_) | ThemeManagerImpl themes_ | ThemeManagerImpl 析构 | RefPtr 引用计数归零 | 无跨模块传递 |
 | TokenTheme 实例 | TokenThemeStorage::CreateSystemTokenTheme 或外部注册 | TokenThemeStorage themeCache_ / defaultLightTheme_ / defaultDarkTheme_ | CacheClear 或进程退出 | RefPtr 引用计数归零 | 全局静态变量在进程退出时自动释放 |
-| TokenThemeWrapper 实例 | TOKEN_THEME_WRAPPER_BUILDERS[type](themeConstants_) | ThemeManagerImpl themeWrappersLight_/Dark_ | themeWrappers.clear() 或析构 | RefPtr 引用计数归零 | 无跨模块传递 |
+| TokenThemeWrapper 实例 | `TOKEN_THEME_WRAPPER_BUILDERS[type]`(themeConstants_) | ThemeManagerImpl themeWrappersLight_/Dark_ | themeWrappers.clear() 或析构 | RefPtr 引用计数归零 | 无跨模块传递 |
 | ThemeConstants 实例 | ThemeManagerImpl 构造函数 | ThemeManagerImpl themeConstants_ | ThemeManagerImpl 析构 | RefPtr 引用计数归零 | 无跨模块传递 |
 | ThemeStyle 实例 | ThemeConstants::ParseTheme/LoadTheme | ThemeConstants currentThemeStyle_ | ThemeConstants 析构 | RefPtr 引用计数归零 | 无跨模块传递 |
 

@@ -48,50 +48,50 @@
 
 ### US-1: 配置变更位域分发
 
-**角色**: 框架开发者
-**期望**: 我想要通过位域标记区分不同类型的配置变更
-**价值**: 以便针对不同变更类型执行差异化的更新策略
+**作为** 框架开发者
+**我想要** 通过位域标记区分不同类型的配置变更
+**以便** 针对不同变更类型执行差异化的更新策略
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-1.1 | WHEN `ConfigurationChange` 所有标志为 false THEN `IsNeedUpdate()` 返回 false（`resource_configuration.h:32-36`） | 边界 |
-| AC-1.2 | WHEN 仅 `colorModeUpdate` 为 true THEN `OnlyColorModeChange()` 返回 true，其他标志任一为 true 时返回 false（`resource_configuration.h:38-42`） | 正常 |
-| AC-1.3 | WHEN 调用 `MergeConfig(other)` THEN 所有标志使用 `\|=` 累积，`iconUpdate` 也被累积（`resource_configuration.h:44-55`） | 正常 |
+| AC-1.1 | WHEN `ConfigurationChange` 所有标志为 false THEN `IsNeedUpdate()` 返回 false（`interfaces/inner_api/ace_kit/include/ui/resource/resource_configuration.h:32-36`） | 边界 |
+| AC-1.2 | WHEN 仅 `colorModeUpdate` 为 true THEN `OnlyColorModeChange()` 返回 true，其他标志任一为 true 时返回 false（`interfaces/inner_api/ace_kit/include/ui/resource/resource_configuration.h:38-42`） | 正常 |
+| AC-1.3 | WHEN 调用 `MergeConfig(other)` THEN 所有标志使用 `\|=` 累积，`iconUpdate` 也被累积（`interfaces/inner_api/ace_kit/include/ui/resource/resource_configuration.h:44-55`） | 正常 |
 
 ### US-2: 颜色模式快速路径
 
-**角色**: 终端用户
-**期望**: 我想要在仅切换深浅色模式时获得快速响应
-**价值**: 以便避免全量重建的开销，颜色切换更流畅
+**作为** 终端用户
+**我想要** 在仅切换深浅色模式时获得快速响应
+**以便** 避免全量重建的开销，颜色切换更流畅
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN `ConfigChangePerform()` 为 true 且 `OnlyColorModeChange()` 为 true THEN 走快速路径：`ReloadThemeCache()` → `OnFrontUpdated()` → `UpdateColorMode()`，跳过完整 FlushReload（`ace_container.cpp:3789-3793`） | 正常 |
-| AC-2.2 | WHEN `OnlyColorModeChange()` 为 false THEN 走完整路径：`NotifyConfigurationChange()` → `NotifyConfigToSubContainers()` → `ClearImageCache()`（`ace_container.cpp:3795-3809`） | 正常 |
-| AC-2.3 | WHEN `ConfigChangePerform()` 为 false 且 `OnlyColorModeChange()` 为 true THEN `TokenThemeStorage::CacheClear()` 被调用，不走快速路径（`ace_container.cpp:3673-3676`） | 边界 |
+| AC-2.1 | WHEN `ConfigChangePerform()` 为 true 且 `OnlyColorModeChange()` 为 true THEN 走快速路径：`ReloadThemeCache()` → `OnFrontUpdated()` → `UpdateColorMode()`，跳过完整 FlushReload（`adapter/ohos/entrance/ace_container.cpp:3789-3793`） | 正常 |
+| AC-2.2 | WHEN `OnlyColorModeChange()` 为 false THEN 走完整路径：`NotifyConfigurationChange()` → `NotifyConfigToSubContainers()` → `ClearImageCache()`（`adapter/ohos/entrance/ace_container.cpp:3795-3809`） | 正常 |
+| AC-2.3 | WHEN `ConfigChangePerform()` 为 false 且 `OnlyColorModeChange()` 为 true THEN `TokenThemeStorage::CacheClear()` 被调用，不走快速路径（`adapter/ohos/entrance/ace_container.cpp:3673-3676`） | 边界 |
 
 ### US-3: FlushReload 全量重建
 
-**角色**: 终端用户
-**期望**: 我想要在语言/方向/DPI 等配置变更后看到 UI 完整更新
-**价值**: 以便所有依赖配置的资源都正确刷新
+**作为** 终端用户
+**我想要** 在语言/方向/DPI 等配置变更后看到 UI 完整更新
+**以便** 所有依赖配置的资源都正确刷新
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN 应用在前台（onShow_=true）THEN `FlushReload` 使用 400ms FRICTION 动画曲线包裹 changeTask（`pipeline_context.cpp:5920-5923`） | 正常 |
-| AC-3.2 | WHEN 应用在后台（!onShow_）THEN `FlushReload` 同步执行 changeTask，无动画包裹（`pipeline_context.cpp:5917-5918`） | 边界 |
-| AC-3.3 | WHEN `FlushReload` 的 changeTask 执行 THEN `rootNode->UpdateConfigurationUpdate(configurationChange)` 被调用（`pipeline_context.cpp:5902-5903`） | 正常 |
-| AC-3.4 | WHEN `fullUpdate` 为 true 且 `IsNeedUpdate()` 为 true THEN `stageManager->ReloadStage()` + `FlushUITasks()` 被执行（`pipeline_context.cpp:5909-5915`） | 正常 |
+| AC-3.1 | WHEN 应用在前台（onShow_=true）THEN `FlushReload` 使用 400ms FRICTION 动画曲线包裹 changeTask（`frameworks/core/pipeline_ng/pipeline_context.cpp:5920-5923`） | 正常 |
+| AC-3.2 | WHEN 应用在后台（!onShow_）THEN `FlushReload` 同步执行 changeTask，无动画包裹（`frameworks/core/pipeline_ng/pipeline_context.cpp:5917-5918`） | 边界 |
+| AC-3.3 | WHEN `FlushReload` 的 changeTask 执行 THEN `rootNode->UpdateConfigurationUpdate(configurationChange)` 被调用（`frameworks/core/pipeline_ng/pipeline_context.cpp:5902-5903`） | 正常 |
+| AC-3.4 | WHEN `fullUpdate` 为 true 且 `IsNeedUpdate()` 为 true THEN `stageManager->ReloadStage()` + `FlushUITasks()` 被执行（`frameworks/core/pipeline_ng/pipeline_context.cpp:5909-5915`） | 正常 |
 
 ### US-4: 颜色模式变更树遍历
 
-**角色**: 组件开发者
-**期望**: 我想要在颜色模式变更时收到通知并更新组件颜色
-**价值**: 以便组件能正确响应深浅色切换
+**作为** 组件开发者
+**我想要** 在颜色模式变更时收到通知并更新组件颜色
+**以便** 组件能正确响应深浅色切换
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN `NotifyColorModeChange(colorMode)` 执行 THEN 使用 400ms FRICTION 动画包裹 `rootNode->NotifyColorModeChange(colorMode)` 树遍历（`pipeline_context.cpp:7621-7650`） | 正常 |
+| AC-4.1 | WHEN `NotifyColorModeChange(colorMode)` 执行 THEN 使用 400ms FRICTION 动画包裹 `rootNode->NotifyColorModeChange(colorMode)` 树遍历（`frameworks/core/pipeline_ng/pipeline_context.cpp:7621-7650`） | 正常 |
 | AC-4.2 | WHEN `FrameNode::NotifyColorModeChange` 执行 THEN 调用 `pattern_->OnColorModeChange(colorMode)` 和 `pattern_->OnColorConfigurationUpdate()`（`frame_node.cpp:1978-1981`） | 正常 |
 | AC-4.3 | WHEN `FrameNode` 有 `colorModeUpdateCallback_` THEN 在 `HandleColorModeConfigurationUpdate` 中被调用（`frame_node.cpp:2053-2056`） | 正常 |
 | AC-4.4 | WHEN `UINode::NotifyColorModeChange` 递归 THEN 子节点继承 `shouldClearCache`/`rerenderable`/`measureAnyway`/`forceDarkAllowed` 标志（`ui_node.cpp:2241-2244`） | 正常 |
@@ -99,61 +99,61 @@
 
 ### US-5: 后台 vsync 强制
 
-**角色**: 框架开发者
-**期望**: 我想要在后台时也能及时更新颜色模式
-**价值**: 以便切回前台时不会看到旧颜色的闪烁
+**作为** 框架开发者
+**我想要** 在后台时也能及时更新颜色模式
+**以便** 切回前台时不会看到旧颜色的闪烁
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN 应用在后台（!GetOnShow()）且 `parsedConfig.colorMode` 非空且 `GetWhiteListStatus()` 为 true THEN `window->SetForceVsyncRequests(true)` 被调用（`ace_container.cpp:3719-3728`） | 正常 |
+| AC-5.1 | WHEN 应用在后台（!GetOnShow()）且 `parsedConfig.colorMode` 非空且 `GetWhiteListStatus()` 为 true THEN `window->SetForceVsyncRequests(true)` 被调用（`adapter/ohos/entrance/ace_container.cpp:3719-3728`） | 正常 |
 | AC-5.2 | WHEN 应用不在白名单 THEN 不强制 vsync，延迟到前台处理 | 边界 |
 
 ### US-6: 图片缓存清理
 
-**角色**: 终端用户
-**期望**: 我想要在颜色模式切换后看到正确的图片资源
-**价值**: 以便深浅色模式使用不同的图片资源时不显示旧缓存
+**作为** 终端用户
+**我想要** 在颜色模式切换后看到正确的图片资源
+**以便** 深浅色模式使用不同的图片资源时不显示旧缓存
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN `UpdateColorMode` 执行且 `ConfigChangePerform()` 为 true THEN `pipelineContext_->ClearImageCache()` 和 `ImageDecoder::ClearPixelMapCache()` 被调用（`ace_container.cpp:3693-3696`） | 正常 |
-| AC-6.2 | WHEN 完整路径（非快速路径）THEN `pipelineContext_->ClearImageCache()` 和 `ImageDecoder::ClearPixelMapCache()` 在 `NotifyConfigToSubContainers` 后被调用（`ace_container.cpp:3805-3806`） | 正常 |
+| AC-6.1 | WHEN `UpdateColorMode` 执行且 `ConfigChangePerform()` 为 true THEN `pipelineContext_->ClearImageCache()` 和 `ImageDecoder::ClearPixelMapCache()` 被调用（`adapter/ohos/entrance/ace_container.cpp:3693-3696`） | 正常 |
+| AC-6.2 | WHEN 完整路径（非快速路径）THEN `pipelineContext_->ClearImageCache()` 和 `ImageDecoder::ClearPixelMapCache()` 在 `NotifyConfigToSubContainers` 后被调用（`adapter/ohos/entrance/ace_container.cpp:3805-3806`） | 正常 |
 
 ### US-7: 子容器配置传递
 
-**角色**: 框架开发者
-**期望**: 我想要子容器也收到配置变更通知
-**价值**: 以便 UIExtension 和动态组件也响应配置变更
+**作为** 框架开发者
+**我想要** 子容器也收到配置变更通知
+**以便** UIExtension 和动态组件也响应配置变更
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-7.1 | WHEN `NotifyConfigToSubContainers` 被调用 THEN 遍历 `configurationChangedCallbacks_` map，每个回调被调用（`ace_container.cpp:3824-3831`） | 正常 |
-| AC-7.2 | WHEN `UpdateSubContainerDensity` 被调用且 `instanceId_ >= MIN_SUBCONTAINER_ID` THEN 从父容器 PipelineContext 获取 density 设置到 resConfig（`ace_container.cpp:3742-3751`） | 正常 |
+| AC-7.1 | WHEN `NotifyConfigToSubContainers` 被调用 THEN 遍历 `configurationChangedCallbacks_` map，每个回调被调用（`adapter/ohos/entrance/ace_container.cpp:3824-3831`） | 正常 |
+| AC-7.2 | WHEN `UpdateSubContainerDensity` 被调用且 `instanceId_ >= MIN_SUBCONTAINER_ID` THEN 从父容器 PipelineContext 获取 density 设置到 resConfig（`adapter/ohos/entrance/ace_container.cpp:3742-3751`） | 正常 |
 
 ### US-8: 主题标签解析
 
-**角色**: 应用开发者
-**期望**: 我想要通过 themeTag 触发字体/图标/皮肤更新
-**价值**: 以便主题变更时相关资源同步更新
+**作为** 应用开发者
+**我想要** 通过 themeTag 触发字体/图标/皮肤更新
+**以便** 主题变更时相关资源同步更新
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-8.1 | WHEN `parsedConfig.themeTag` 非空 THEN 解析 JSON 获取 `fonts` 字段，设置 `configurationChange.fontUpdate`（`ace_container.cpp:3610-3613`） | 正常 |
-| AC-8.2 | WHEN `parsedConfig.themeTag` 非空 THEN 解析 JSON 获取 `icons` 字段，设置 `configurationChange.iconUpdate`（`ace_container.cpp:3614-3615`） | 正常 |
-| AC-8.3 | WHEN `parsedConfig.themeTag` 非空 THEN 解析 JSON 获取 `skin` 字段，设置 `configurationChange.skinUpdate`（`ace_container.cpp:3616-3622`） | 正常 |
+| AC-8.1 | WHEN `parsedConfig.themeTag` 非空 THEN 解析 JSON 获取 `fonts` 字段，设置 `configurationChange.fontUpdate`（`adapter/ohos/entrance/ace_container.cpp:3610-3613`） | 正常 |
+| AC-8.2 | WHEN `parsedConfig.themeTag` 非空 THEN 解析 JSON 获取 `icons` 字段，设置 `configurationChange.iconUpdate`（`adapter/ohos/entrance/ace_container.cpp:3614-3615`） | 正常 |
+| AC-8.3 | WHEN `parsedConfig.themeTag` 非空 THEN 解析 JSON 获取 `skin` 字段，设置 `configurationChange.skinUpdate`（`adapter/ohos/entrance/ace_container.cpp:3616-3622`） | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.3 | R-1, R-2, R-3 | TASK-RES-SWITCH-01 | UT | `test/unittest/core/resource/` |
-| AC-2.1 ~ AC-2.3 | R-4, R-5, R-6 | TASK-RES-SWITCH-01 | UT | ace_container 单测 |
-| AC-3.1 ~ AC-3.4 | R-7, R-8, R-9 | TASK-RES-SWITCH-01 | UT | pipeline_context 单测 |
-| AC-4.1 ~ AC-4.5 | R-10, R-11, R-12 | TASK-RES-SWITCH-01 | UT | frame_node/ui_node/pattern 单测 |
-| AC-5.1 ~ AC-5.2 | R-13 | TASK-RES-SWITCH-01 | UT | CheckForceVsync 单测 |
-| AC-6.1 ~ AC-6.2 | R-14 | TASK-RES-SWITCH-01 | UT | ClearImageCache 单测 |
-| AC-7.1 ~ AC-7.2 | R-15, R-16 | TASK-RES-SWITCH-01 | UT | 子容器配置传递测试 |
-| AC-8.1 ~ AC-8.3 | R-17 | TASK-RES-SWITCH-01 | UT | ProcessThemeUpdate 单测 |
+| AC-1.1, AC-1.2, AC-1.3 | R-1, R-2, R-3 | TASK-RES-SWITCH-01 | UT | `adapter/ohos/entrance/ace_container.cpp`（源码审查；resource 专用 UT 目录当前不存在） |
+| AC-2.1, AC-2.2, AC-2.3 | R-4, R-5, R-6 | TASK-RES-SWITCH-01 | UT | ace_container 单测 |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4 | R-7, R-8, R-9 | TASK-RES-SWITCH-01 | UT | pipeline_context 单测 |
+| AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5 | R-10, R-11, R-12 | TASK-RES-SWITCH-01 | UT | frame_node/ui_node/pattern 单测 |
+| AC-5.1, AC-5.2 | R-13 | TASK-RES-SWITCH-01 | UT | CheckForceVsync 单测 |
+| AC-6.1, AC-6.2 | R-14 | TASK-RES-SWITCH-01 | UT | ClearImageCache 单测 |
+| AC-7.1, AC-7.2 | R-15, R-16 | TASK-RES-SWITCH-01 | UT | 子容器配置传递测试 |
+| AC-8.1, AC-8.2, AC-8.3 | R-17 | TASK-RES-SWITCH-01 | UT | ProcessThemeUpdate 单测 |
 
 ## 规则定义
 
@@ -177,7 +177,7 @@
 | R-14 | 行为 | UpdateColorMode 或完整路径 | ClearImageCache + ClearPixelMapCache | — | AC-6.1, AC-6.2 |
 | R-15 | 行为 | NotifyConfigToSubContainers | 遍历 configurationChangedCallbacks_ | — | AC-7.1 |
 | R-16 | 行为 | instanceId >= MIN_SUBCONTAINER_ID | 从父容器获取 density 设置到 resConfig | — | AC-7.2 |
-| R-17 | 行为 | parsedConfig.themeTag 非空 | 解析 JSON 设置 fontUpdate/iconUpdate/skinUpdate | skin 回退检查 lastThemeHasSkin_ | AC-8.1 ~ AC-8.3 |
+| R-17 | 行为 | parsedConfig.themeTag 非空 | 解析 JSON 设置 fontUpdate/iconUpdate/skinUpdate | skin 回退检查 lastThemeHasSkin_ | AC-8.1, AC-8.2, AC-8.3 |
 
 ---
 
@@ -185,14 +185,14 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.3 | UT | ConfigurationChange 位域逻辑 |
-| VM-2 | AC-2.1 ~ AC-2.3 | UT | 颜色模式快速路径 vs 完整路径 |
-| VM-3 | AC-3.1 ~ AC-3.4 | UT | FlushReload 动画和重建 |
-| VM-4 | AC-4.1 ~ AC-4.5 | UT | 颜色模式树遍历通知 |
-| VM-5 | AC-5.1 ~ AC-5.2 | UT | 后台 vsync 强制 |
-| VM-6 | AC-6.1 ~ AC-6.2 | UT | 图片缓存清理 |
-| VM-7 | AC-7.1 ~ AC-7.2 | UT | 子容器配置传递 |
-| VM-8 | AC-8.1 ~ AC-8.3 | UT | themeTag JSON 解析 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3 | UT | ConfigurationChange 位域逻辑 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3 | UT | 颜色模式快速路径 vs 完整路径 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 | UT | FlushReload 动画和重建 |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5 | UT | 颜色模式树遍历通知 |
+| VM-5 | AC-5.1, AC-5.2 | UT | 后台 vsync 强制 |
+| VM-6 | AC-6.1, AC-6.2 | UT | 图片缓存清理 |
+| VM-7 | AC-7.1, AC-7.2 | UT | 子容器配置传递 |
+| VM-8 | AC-8.1, AC-8.2, AC-8.3 | UT | themeTag JSON 解析 |
 
 ## API 变更分析
 
@@ -203,9 +203,9 @@
 | ConfigurationChange::IsNeedUpdate | InnerApi | 无 | bool | N/A | 判断是否有配置变更 | AC-1.1 |
 | ConfigurationChange::OnlyColorModeChange | InnerApi | 无 | bool | N/A | 判断是否仅颜色模式变更 | AC-1.2 |
 | ConfigurationChange::MergeConfig | InnerApi | const ConfigurationChange& | void | N/A | 累积配置变更标志 | AC-1.3 |
-| AceContainer::UpdateConfiguration | InnerApi | ParsedConfig&, string&, bool | void | N/A | 配置变更主入口 | AC-2.1 ~ AC-2.2 |
-| AceContainer::FlushReloadTask | InnerApi | bool, ConfigurationChange& | void | N/A | 重建任务 | AC-3.1 ~ AC-3.4 |
-| PipelineContext::FlushReload | InnerApi | ConfigurationChange&, bool | void | N/A | Pipeline 全量重建 | AC-3.1 ~ AC-3.4 |
+| AceContainer::UpdateConfiguration | InnerApi | ParsedConfig&, string&, bool | void | N/A | 配置变更主入口 | AC-2.1, AC-2.2 |
+| AceContainer::FlushReloadTask | InnerApi | bool, ConfigurationChange& | void | N/A | 重建任务 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 |
+| PipelineContext::FlushReload | InnerApi | ConfigurationChange&, bool | void | N/A | Pipeline 全量重建 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 |
 | PipelineContext::NotifyColorModeChange | InnerApi | uint32_t | void | N/A | 颜色模式变更通知 | AC-4.1 |
 | FrameNode::SetColorModeUpdateCallback | InnerApi | function<void()>&& | void | N/A | 设置颜色模式回调 | AC-4.3 |
 | Pattern::OnColorModeChange | InnerApi | uint32_t | void | N/A | Pattern 颜色模式处理 | AC-4.5 |
@@ -333,7 +333,7 @@
 
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
-| 位域分发 | ConfigurationChange 10 个 bool 标志，BuildResConfig 逐字段判断 | AC-1.1 ~ AC-1.3 |
+| 位域分发 | ConfigurationChange 10 个 bool 标志，BuildResConfig 逐字段判断 | AC-1.1, AC-1.2, AC-1.3 |
 | 快速路径条件 | ConfigChangePerform() && OnlyColorModeChange() 同时满足 | AC-2.1 |
 | 400ms FRICTION 动画 | FlushReload 和 NotifyColorModeChange 均使用此曲线 | AC-3.1, AC-4.1 |
 | 树遍历传播 | UINode 递归传播 shouldClearCache/rerenderable/measureAnyway/forceDarkAllowed | AC-4.4 |
@@ -344,11 +344,11 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|----------|----------|------|
-| 性能 | 颜色模式快速路径 < 100ms，完整路径 < 500ms | UT + 性能测试 | UpdateConfiguration 端到端耗时 |
+| 性能 | 颜色模式快速路径 < 100ms，完整路径 < 500ms | 手工切换场景 HiTrace 打点 UpdateConfiguration→FlushReload 端到端耗时，断言阈值 | Trace 打点记录（执行时归档） |
 | 功耗 | 后台 vsync 仅白名单应用 | 配置检查 | CheckForceVsync 白名单验证 |
-| 内存 | 图片缓存清理后峰值内存下降 | 内存分析 | ClearImageCache 前后对比 |
-| 可靠性 | 配置变更后 UI 一致，无残留旧颜色 | 集成测试 | 端到端颜色切换验证 |
-| 可测试性 | ConfigurationChange 位域可独立测试 | UT | MergeConfig/IsNeedUpdate 单测 |
+| 内存 | 图片缓存清理后峰值内存下降 | 内存 Dump 对比：ClearImageCache 前后峰值断言 | Dump 快照记录（执行时归档） |
+| 可靠性 | 配置变更后 UI 一致，无残留旧颜色 | 手工端到端颜色切换场景（深浅色/语言/折叠展开）+ 代码审查（ChangeTask 分支守卫） | 审查记录 + 手工场景记录 |
+| 可测试性 | ConfigurationChange 位域可独立测试 | 代码审查（MergeConfig/IsNeedUpdate/OnlyColorModeChange 纯函数分支，`interfaces/inner_api/ace_kit/include/ui/resource/resource_configuration.h:36-55`） | 审查记录 |
 | 定界定位 | LOGI/LOGW 日志覆盖 UpdateConfiguration/FlushReload 关键节点 | hilog | 配置变更相关日志 |
 | 自动化维测 | CheckForceVsync 白名单状态可查询 | hilog | GetWhiteListStatus 日志 |
 
@@ -366,7 +366,7 @@
 |------|--------|------|----------|
 | 无障碍 | 否 | 配置变更不直接影响无障碍 | — |
 | 大字体 | 是 | fontScale/fontWeightScale 变更通过 SetFontScaleAndWeightScale 处理 | AC-8.1 |
-| 深色模式 | 是 | 颜色模式变更是核心场景，快速路径 + 树遍历通知 | AC-2.1, AC-4.1 ~ AC-4.5 |
+| 深色模式 | 是 | 颜色模式变更是核心场景，快速路径 + 树遍历通知 | AC-2.1, AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5 |
 | 多窗口/分屏 | 是 | 子容器通过 NotifyConfigToSubContainers 传递配置变更 | AC-7.1, AC-7.2 |
 | 多用户 | 否 | 配置变更为系统级 | — |
 | 版本升级 | 是 | API 7 基础框架 → API 12+ 快速路径和动画 | 兼容性声明 |

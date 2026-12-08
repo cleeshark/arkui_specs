@@ -51,9 +51,9 @@
 
 ### US-1: 四层主题解析
 
-**角色**: 组件框架开发者
-**期望**: 我想要通过 GetTheme(type, scopeId) 按四层优先级获取主题
-**价值**: 以便 TokenTheme scope 优先于 Kit/Origin 主题，支持局部主题覆盖
+**作为** 组件框架开发者
+**我想要** 通过 GetTheme(type, scopeId) 按四层优先级获取主题
+**以便** TokenTheme scope 优先于 Kit/Origin 主题，支持局部主题覆盖
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -64,9 +64,9 @@
 
 ### US-2: TokenThemeStorage scope 映射与缓存
 
-**角色**: 框架开发者
-**期望**: 我想要通过 TokenThemeStorage 管理 scopeId → themeId → TokenTheme 的映射和缓存
-**价值**: 以便支持局部主题覆盖和全局主题复用
+**作为** 框架开发者
+**我想要** 通过 TokenThemeStorage 管理 scopeId → themeId → TokenTheme 的映射和缓存
+**以便** 支持局部主题覆盖和全局主题复用
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -77,9 +77,9 @@
 
 ### US-3: 本地色彩模式临时切换
 
-**角色**: 框架开发者
-**期望**: 我想要在 TokenTheme 的 colorMode 与系统 colorMode 不一致时临时切换并恢复
-**价值**: 以便某个 scope 固定使用暗色主题，而系统全局保持亮色
+**作为** 框架开发者
+**我想要** 在 TokenTheme 的 colorMode 与系统 colorMode 不一致时临时切换并恢复
+**以便** 某个 scope 固定使用暗色主题，而系统全局保持亮色
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -90,9 +90,9 @@
 
 ### US-4: Light/Dark Wrapper 双缓存分离
 
-**角色**: 框架开发者
-**期望**: 我想要明暗模式的 TokenThemeWrapper 分别缓存
-**价值**: 以便切换色彩模式时无需重建 Wrapper
+**作为** 框架开发者
+**我想要** 明暗模式的 TokenThemeWrapper 分别缓存
+**以便** 切换色彩模式时无需重建 Wrapper
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -102,9 +102,9 @@
 
 ### US-5: 多线程主题构建
 
-**角色**: 框架开发者
-**期望**: 我想要大型主题构建支持多线程加速
-**价值**: 以便减少首帧渲染延迟
+**作为** 框架开发者
+**我想要** 大型主题构建支持多线程加速
+**以便** 减少首帧渲染延迟
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -114,22 +114,22 @@
 
 ### US-6: TokenTheme 亮暗色分离
 
-**角色**: 框架开发者
-**期望**: 我想要 TokenTheme 持有 colors_ 和 darkColors_ 两套色彩集合
-**价值**: 以便同一个 TokenTheme 实例支持亮暗模式切换
+**作为** 框架开发者
+**我想要** TokenTheme 持有 colors_ 和 darkColors_ 两套色彩集合
+**以便** 同一个 TokenTheme 实例支持亮暗模式切换
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN 调用 `TokenTheme::Colors()` 且 IsDark() 返回 true THEN 返回 darkColors_ 引用（`token_theme.h:47-50`） | 正常 |
-| AC-6.2 | WHEN 调用 `TokenTheme::Colors()` 且 IsDark() 返回 false THEN 返回 colors_ 引用（`token_theme.h:47-50`） | 正常 |
-| AC-6.3 | WHEN TokenTheme colorMode_ == COLOR_MODE_UNDEFINED THEN IsDark() 使用 TokenTheme::IsDarkMode() 系统模式判断（`token_theme.h:104-110`） | 边界 |
-| AC-6.4 | WHEN 调用 `TokenTheme::SetColorMode(mode)` THEN colorMode_ 更新，且当前活跃 colors 调用 SetColorMode（`token_theme.h:52-59`） | 正常 |
+| AC-6.1 | WHEN 调用 `TokenTheme::Colors()` 且 IsDark() 返回 true THEN 返回 darkColors_ 引用（`interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:47-50`） | 正常 |
+| AC-6.2 | WHEN 调用 `TokenTheme::Colors()` 且 IsDark() 返回 false THEN 返回 colors_ 引用（`interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:47-50`） | 正常 |
+| AC-6.3 | WHEN TokenTheme colorMode_ == COLOR_MODE_UNDEFINED THEN IsDark() 使用 TokenTheme::IsDarkMode() 系统模式判断（`interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:104-110`） | 边界 |
+| AC-6.4 | WHEN 调用 `TokenTheme::SetColorMode(mode)` THEN colorMode_ 更新，且当前活跃 colors 调用 SetColorMode（`interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:52-59`） | 正常 |
 
 ### US-7: ThemeConstants 资源查询
 
-**角色**: 组件开发者
-**期望**: 我想要通过 ThemeConstants 获取颜色、尺寸、字符串等主题资源值
-**价值**: 以便组件主题构建时从统一的资源适配器获取值
+**作为** 组件开发者
+**我想要** 通过 ThemeConstants 获取颜色、尺寸、字符串等主题资源值
+**以便** 组件主题构建时从统一的资源适配器获取值
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -140,7 +140,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
 | AC-1.1 | R-1 | TASK-THEME-01 | UT | `theme_manager_impl.cpp:369-373` |
 | AC-1.2 | R-2 | TASK-THEME-01 | UT | `theme_manager_impl.cpp:421-425, 317-348` |
@@ -160,10 +160,10 @@
 | AC-5.1 | R-14 | TASK-THEME-01 | UT | `theme_manager_impl.cpp:286-288, 362-364` |
 | AC-5.2 | R-15 | TASK-THEME-01 | UT | `theme_manager_impl.cpp:289-290, 365-366` |
 | AC-5.3 | R-16 | TASK-THEME-01 | UT | `theme_manager_impl.h:161` |
-| AC-6.1 | R-17 | TASK-THEME-01 | UT | `token_theme.h:47-50, 104-110` |
-| AC-6.2 | R-17 | TASK-THEME-01 | UT | `token_theme.h:47-50, 104-110` |
-| AC-6.3 | R-18 | TASK-THEME-01 | UT | `token_theme.h:106-108` |
-| AC-6.4 | R-19 | TASK-THEME-01 | UT | `token_theme.h:52-59` |
+| AC-6.1 | R-17 | TASK-THEME-01 | UT | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:47-50, 104-110` |
+| AC-6.2 | R-17 | TASK-THEME-01 | UT | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:47-50, 104-110` |
+| AC-6.3 | R-18 | TASK-THEME-01 | UT | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:106-108` |
+| AC-6.4 | R-19 | TASK-THEME-01 | UT | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:52-59` |
 | AC-7.1 | R-20 | TASK-THEME-01 | UT | `theme_constants.h:60` |
 | AC-7.2 | R-20 | TASK-THEME-01 | UT | `theme_constants.h:76` |
 | AC-7.3 | R-20 | TASK-THEME-01 | UT | `theme_constants.h:124` |
@@ -192,20 +192,20 @@
 | R-17 | 行为 | 调用 TokenTheme::Colors() | IsDark() 为 true 返回 darkColors_，false 返回 colors_ | colors_ 或 darkColors_ 可能为空 | AC-6.1, AC-6.2 |
 | R-18 | 边界 | TokenTheme colorMode_ == COLOR_MODE_UNDEFINED | IsDark() 使用 TokenTheme::IsDarkMode() 系统模式判断 | 无 | AC-6.3 |
 | R-19 | 行为 | 调用 TokenTheme::SetColorMode(mode) | colorMode_ 更新，当前活跃 colors 调用 SetColorMode(mode) | 无 | AC-6.4 |
-| R-20 | 行为 | 调用 ThemeConstants::GetColor/GetDimension/GetString(key) | 委托 resAdapter_->GetColor/GetDimension/GetString(key) 查询，未找到返回默认值 | BLACK/0.0/空字符串 | AC-7.1 ~ AC-7.3 |
+| R-20 | 行为 | 调用 ThemeConstants::GetColor/GetDimension/GetString(key) | 委托 resAdapter_->GetColor/GetDimension/GetString(key) 查询，未找到返回默认值 | BLACK/0.0/空字符串 | AC-7.1, AC-7.2, AC-7.3 |
 | R-21 | 行为 | 调用 ThemeConstants::LoadTheme(themeId) | 从系统资源加载主题到 currentThemeStyle_ | themeId 有效 | AC-7.4 |
 
 ## 验证映射
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.4 | UT | 四层主题解析优先级：TokenTheme scope → Kit → Origin → Resource |
-| VM-2 | AC-2.1 ~ AC-2.4 | UT | TokenThemeStorage scope 映射、缓存、默认主题、清空 |
-| VM-3 | AC-3.1 ~ AC-3.4 | UT | 本地色彩模式临时切换与恢复（GetThemeKit 和 GetThemeOrigin 两条路径） |
-| VM-4 | AC-4.1 ~ AC-4.3 | UT | Light/Dark Wrapper 双缓存分离 + GetThemeWrappers 路由 + LoadResourceThemesInner 清空 |
-| VM-5 | AC-5.1 ~ AC-5.3 | UT | 多线程构建（IsThreadSafeNodeScope 判断 + recursive_mutex 保护） |
-| VM-6 | AC-6.1 ~ AC-6.4 | UT | TokenTheme 亮暗色分离 + IsDark/Colors 切换 + SetColorMode |
-| VM-7 | AC-7.1 ~ AC-7.4 | UT | ThemeConstants 资源查询（GetColor/GetDimension/GetString + LoadTheme） |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4 | UT | 四层主题解析优先级：TokenTheme scope → Kit → Origin → Resource |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 | UT | TokenThemeStorage scope 映射、缓存、默认主题、清空 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 | UT | 本地色彩模式临时切换与恢复（GetThemeKit 和 GetThemeOrigin 两条路径） |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3 | UT | Light/Dark Wrapper 双缓存分离 + GetThemeWrappers 路由 + LoadResourceThemesInner 清空 |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3 | UT | 多线程构建（IsThreadSafeNodeScope 判断 + recursive_mutex 保护） |
+| VM-6 | AC-6.1, AC-6.2, AC-6.3, AC-6.4 | UT | TokenTheme 亮暗色分离 + IsDark/Colors 切换 + SetColorMode |
+| VM-7 | AC-7.1, AC-7.2, AC-7.3, AC-7.4 | UT | ThemeConstants 资源查询（GetColor/GetDimension/GetString + LoadTheme） |
 
 ## API 变更分析
 
@@ -216,8 +216,8 @@
 | API 名称 | 开放范围 | 入参概要 | 返回值 | 错误码范围 | 功能描述 | 关联 AC |
 |----------|----------|----------|--------|-----------|----------|---------|
 | ThemeManager::GetTheme(type) | InnerApi | ThemeType | RefPtr<Theme> | 无 | 获取主题（四层解析） | AC-1.4 |
-| ThemeManager::GetTheme(type, scopeId) | InnerApi | ThemeType, int32_t | RefPtr<Theme> | 无 | 获取带 scopeId 的主题 | AC-1.1 ~ AC-1.3 |
-| ThemeManager::GetThemeConstants() | InnerApi | 无 | RefPtr<ThemeConstants> | 无 | 获取主题常量 | AC-7.1 ~ AC-7.4 |
+| ThemeManager::GetTheme(type, scopeId) | InnerApi | ThemeType, int32_t | RefPtr<Theme> | 无 | 获取带 scopeId 的主题 | AC-1.1, AC-1.2, AC-1.3 |
+| ThemeManager::GetThemeConstants() | InnerApi | 无 | RefPtr<ThemeConstants> | 无 | 获取主题常量 | AC-7.1, AC-7.2, AC-7.3, AC-7.4 |
 | ThemeManager::LoadResourceThemes() | InnerApi | 无 | void | 无 | 加载资源主题 | AC-4.3 |
 | ThemeManager::GetResourceLimitKeys() | InnerApi | 无 | uint32_t | 无 | 获取资源限制键 | 无 |
 | ThemeManager::RegisterThemeKit(type, func) | InnerApi | ThemeType, BuildFunc | void | 无 | 注册 Kit 主题 builder | AC-1.2 |
@@ -228,7 +228,7 @@
 | ThemeConstants::LoadTheme(themeId) | InnerApi | int32_t | void | 无 | 从系统资源加载主题 | AC-7.4 |
 | ThemeConstants::ParseTheme() | InnerApi | 无 | void | 无 | 解析主题样式 | 无 |
 | ThemeConstants::GetThemeStyle() | InnerApi | 无 | RefPtr<ThemeStyle> | 无 | 获取当前主题样式 | 无 |
-| TokenThemeStorage::GetInstance() | InnerApi | 无 | TokenThemeStorage* | 无 | 获取单例 | AC-2.1 ~ AC-2.4 |
+| TokenThemeStorage::GetInstance() | InnerApi | 无 | TokenThemeStorage* | 无 | 获取单例 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
 | TokenThemeStorage::StoreThemeScope(scopeId, themeId) | InnerApi | TokenThemeScopeId, int32_t | void | 无 | 注册 scope 映射 | AC-2.1 |
 | TokenThemeStorage::GetTheme(scopeId) | InnerApi | TokenThemeScopeId | RefPtr<TokenTheme>& | 无 | 按 scopeId 获取 TokenTheme | AC-2.2 |
 | TokenThemeStorage::SetDefaultTheme(theme, colorMode) | InnerApi | RefPtr<TokenTheme>, ColorMode | void | 无 | 设置默认主题 | AC-2.3 |
@@ -257,7 +257,7 @@
 | 返回值 | `RefPtr<Theme>` — 四层解析结果，nullptr 表示无可用主题 |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-1.1 ~ AC-1.3 |
+| 关联 AC | AC-1.1, AC-1.2, AC-1.3 |
 
 **参数约束**
 
@@ -363,11 +363,11 @@
 
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
-| 四层解析优先级 | TokenTheme scope → Kit → Origin → Resource，上层命中则不继续下沉 | AC-1.1 ~ AC-1.4 |
-| 本地色彩模式原子性 | UpdateColorMode + 构建 + 恢复必须配对，中间异常可能残留错误模式 | AC-3.1 ~ AC-3.3 |
-| Light/Dark 双缓存 | themeWrappersLight_ 和 themeWrappersDark_ 分离缓存，切换时不重建 | AC-4.1 ~ AC-4.3 |
-| 多线程安全 | themeMultiThreadMutex_ (recursive_mutex) 保护 themes_ 和 themeWrappers | AC-5.1 ~ AC-5.3 |
-| TokenThemeStorage 全局单例 | 跨实例共享 themeCache_，通过 scopeId 区分 | AC-2.1 ~ AC-2.4 |
+| 四层解析优先级 | TokenTheme scope → Kit → Origin → Resource，上层命中则不继续下沉 | AC-1.1, AC-1.2, AC-1.3, AC-1.4 |
+| 本地色彩模式原子性 | UpdateColorMode + 构建 + 恢复必须配对，中间异常可能残留错误模式 | AC-3.1, AC-3.2, AC-3.3 |
+| Light/Dark 双缓存 | themeWrappersLight_ 和 themeWrappersDark_ 分离缓存，切换时不重建 | AC-4.1, AC-4.2, AC-4.3 |
+| 多线程安全 | themeMultiThreadMutex_ (recursive_mutex) 保护 themes_ 和 themeWrappers | AC-5.1, AC-5.2, AC-5.3 |
+| TokenThemeStorage 全局单例 | 跨实例共享 themeCache_，通过 scopeId 区分 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
 | 系统主题 ID 约定 | LIGHT=-1, DARK=-2, INVALID=-3，负数避免与用户 themeId 冲突 | AC-2.3 |
 
 ## 非功能性需求
@@ -396,10 +396,10 @@
 |------|--------|------|----------|
 | 无障碍 | 否 | 主题色彩间接用于无障碍前景/背景色，无独立逻辑 | 无 |
 | 大字体 | 否 | 字体大小由 ThemeConstants::GetDimension 返回，不改变解析机制 | 无 |
-| 深色模式 | 是 | 主题系统通过 Light/Dark 双缓存和 TokenTheme colorMode 支持深色模式 | AC-3.1 ~ AC-3.4, AC-4.1 ~ AC-4.3, AC-6.1 ~ AC-6.4 |
+| 深色模式 | 是 | 主题系统通过 Light/Dark 双缓存和 TokenTheme colorMode 支持深色模式 | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-4.1, AC-4.2, AC-4.3, AC-6.1, AC-6.2, AC-6.3, AC-6.4 |
 | 多窗口/分屏 | 是 | 不同窗口可能对应不同 scopeId，通过 TokenThemeStorage scope 映射隔离 | AC-2.1, AC-2.2 |
 | 多用户 | 否 | 多用户主题隔离由系统主题服务处理 | 无 |
-| 版本升级兼容 | 是 | 四层解析为增量演进，新增层不影响旧层 fallback | AC-1.1 ~ AC-1.4 |
+| 版本升级兼容 | 是 | 四层解析为增量演进，新增层不影响旧层 fallback | AC-1.1, AC-1.2, AC-1.3, AC-1.4 |
 | 生态兼容 | 否 | N/A | 无 |
 
 ## 行为场景（可选，Gherkin）
