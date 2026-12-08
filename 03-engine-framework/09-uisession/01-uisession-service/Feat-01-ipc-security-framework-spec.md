@@ -42,9 +42,9 @@
 
 ### US-1: SA-only 访问门控拒绝非 SA 进程
 
-- As a 框架安全维护者
-- I want OnRemoteRequest 入口处统一校验调用方为 SA 进程，非 SA 进程 IPC 调用被直接拒绝
-- So that UiSession IPC 接口仅对系统 SA 进程开放，防止第三方进程非法访问
+**作为** 框架安全维护者
+**我想要** OnRemoteRequest 入口处统一校验调用方为 SA 进程，非 SA 进程 IPC 调用被直接拒绝
+**以便** UiSession IPC 接口仅对系统 SA 进程开放，防止第三方进程非法访问
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -55,9 +55,9 @@
 
 ### US-2: Connect 连接生命周期建立
 
-- As a SA 进程开发者
-- I want ConnectInner 在 SA 进程首次请求时创建 reportStub、注册 handler、标记 isConnected，完成双向 IPC 通道建立
-- So that SA 进程可后续通过 UiReportProxy 接收 app 上报的事件数据
+**作为** SA 进程开发者
+**我想要** ConnectInner 在 SA 进程首次请求时创建 reportStub、注册 handler、标记 isConnected，完成双向 IPC 通道建立
+**以便** SA 进程可后续通过 UiReportProxy 接收 app 上报的事件数据
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -68,23 +68,23 @@
 
 ### US-3: UiReportProxyRecipient SA 死亡监听与清理
 
-- As a 框架稳定性维护者
-- I want UiReportProxyRecipient 监听 SA 进程死亡通知，触发 ordered cleanup 恢复 app 进程侧状态
-- So that SA 进程崩溃或退出后 app 进程侧的 IPC 资源和计数器被正确回收，避免悬空引用
+**作为** 框架稳定性维护者
+**我想要** UiReportProxyRecipient 监听 SA 进程死亡通知，触发 ordered cleanup 恢复 app 进程侧状态
+**以便** SA 进程崩溃或退出后 app 进程侧的 IPC 资源和计数器被正确回收，避免悬空引用
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-3.1 | WHEN SA 进程死亡触发 UiReportProxyRecipient::OnRemoteDied THEN 按 ordered locks → state reset → manager calls 顺序执行清理（ADR-6）。来源：`ui_content_proxy.cpp:134-162` | 正常 |
 | AC-3.2 | WHEN ordered locks 阶段 THEN 获取 processMapMutex_、webFocusEventMutex_ 等锁，防止并发访问已失效数据。来源：`ui_content_proxy.cpp:134-140` | 正常 |
 | AC-3.3 | WHEN state reset 阶段 THEN 执行 EraseProcessId(key, pid) 移除进程映射、reportObjectMap_ erase pid 移除 proxy 对象、fetch_sub 所有 9 个 atomic 事件计数器恢复注册计数、webFocusEventRegistered_ reset false。来源：`ui_content_proxy.cpp:141-152` | 正常 |
-| AC-3.4 | WHEN manager calls 阶段且 pageTranslateOwnerPid_ 匹配死亡进程 THEN 调用 ResetTranslate() 和 ResetPageTransition() 清理翻译回调资源。来源：`ui_content_proxy.cpp:153-162` | 正常 |
+| AC-3.4 | WHEN manager calls 阶段且 pageTranslateOwnerPid_ 匹配死亡进程 THEN 调用 ResetTranslate() 和 ResetPageTranslate() 清理翻译回调资源。来源：`ui_content_proxy.cpp:153-162` | 正常 |
 | AC-3.5 | WHEN SA 死亡清理违反 ordered locks → state reset → manager calls 顺序 THEN 可能导致悬空引用或并发访问已失效数据。来源：`ui_content_proxy.cpp:134-162`（ADR-6 强制要求此顺序） | 异常 |
 
 ### US-4: 事件广播模式（所有已连接 SA）
 
-- As a SA 工具开发者
-- I want 事件上报广播至所有已连接 SA 进程，不做定向发送
-- So that 多个 SA 工具（如 Inspector、HiSysEvent、DFX）可同时接收同一事件
+**作为** SA 工具开发者
+**我想要** 事件上报广播至所有已连接 SA 进程，不做定向发送
+**以便** 多个 SA 工具（如 Inspector、HiSysEvent、DFX）可同时接收同一事件
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -94,7 +94,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-SKELETON-1 | 集成测试：mock SA caller | 代码审查 |
 | AC-1.2 | R-1 | TASK-SKELETON-1 | 集成测试：mock 非 SA caller | 代码审查 |
@@ -123,13 +123,13 @@
 | R-4 | 行为 | SaveReportStub 存储 UiReportProxy | 按 pid 存入 reportObjectMap_，后续所有 Report* 方法通过该 proxy 广播上报至 SA 进程。 | reportObjectMap_ 为 map<int32_t, sptr<IRemoteObject>>，每 pid 一个 slot | AC-2.2 |
 | R-5 | 行为 | ConnectInner 成功后 SendBaseInfo 调用 | 将当前 app 基础信息（页面名、窗口尺寸等）通过 UiReportProxy 推送至 SA 进程，确保 SA 在连接建立后立即获得初始状态。 | SendBaseInfo 仅在首次 Connect 后调用一次 | AC-2.4 |
 | R-6 | 行为 | SA 进程死亡 OnRemoteDied ordered locks 阶段 | 获取 processMapMutex_、webFocusEventMutex_ 等锁，防止并发访问已失效数据。ordered locks 保证清理序列无并发干扰。 | 锁获取顺序必须固定，违反顺序可能导致死锁 | AC-3.1 / AC-3.2 |
-| R-7 | 行为 | SA 进程死亡 OnRemoteDied state reset + manager calls 阶段 | EraseProcessId(key, pid) 移除进程映射 → reportObjectMap_ erase pid → fetch_sub 所有 9 个 atomic 计数器 → webFocusEventRegistered_ reset false → if pageTranslateOwnerPid_ matches: ResetTranslate() + ResetPageTransition()。 | ResetTranslate/ResetPageTransition 仅在 pageTranslateOwnerPid_ 匹配时调用 | AC-3.3 / AC-3.4 |
+| R-7 | 行为 | SA 进程死亡 OnRemoteDied state reset + manager calls 阶段 | EraseProcessId(key, pid) 移除进程映射 → reportObjectMap_ erase pid → fetch_sub 所有 9 个 atomic 计数器 → webFocusEventRegistered_ reset false → if pageTranslateOwnerPid_ matches: ResetTranslate() + ResetPageTranslate()。 | ResetTranslate/ResetPageTranslate 仅在 pageTranslateOwnerPid_ 匹配时调用 | AC-3.3 / AC-3.4 |
 | R-8 | 异常 | SA 死亡清理违反 ordered locks → state reset → manager calls 顺序 | 可能导致悬空引用或并发访问已失效数据。规格要求严格遵循此顺序（ADR-6）。 | 不允许在 state reset 之前调 manager calls，不允许在 locks 释放后做 state reset | AC-3.5 |
 | R-9 | 行为 | Report*Event 方法事件广播 | 遍历 reportObjectMap_ 中所有已注册 SA 进程的 UiReportProxy 逐一发送 IPC 上报，不做定向发送。广播模式保证所有 SA 工具同步收到事件（ADR-1）。 | reportObjectMap_ 为空时不发送 IPC，atomic 计数器仍正确维护 | AC-4.1 / AC-4.2 / AC-4.3 |
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
 | VM-1 | AC-1.1 / AC-1.2 / R-1 | 集成测试 | mock SA caller vs mock 非 SA caller，验证 IsSACalling 门控 |
 | VM-2 | AC-1.3 / R-1 | 代码评审 | ui_content_stub.cpp:45-265 52 事务码统一门控对照 |
@@ -137,8 +137,8 @@
 | VM-4 | AC-2.1 / AC-2.3 / R-3 | 集成测试 | 首次 Connect vs 重复 Connect 行为对照 |
 | VM-5 | AC-2.2 / R-4 | 集成测试 | Connect 后验证 reportObjectMap_ 存入 proxy |
 | VM-6 | AC-2.4 / R-5 | 集成测试 | Connect 后验证 SendBaseInfo 推送 |
-| VM-7 | AC-3.1..3.5 / R-6 / R-7 / R-8 | 集成测试 | 触发 OnRemoteDied，验证 ordered cleanup 全序列 |
-| VM-8 | AC-4.1..4.3 / R-9 | 集成测试 | 2 SA proxy 注册，触发事件，验证均收到广播 |
+| VM-7 | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5 / R-6 / R-7 / R-8 | 集成测试 | 触发 OnRemoteDied，验证 ordered cleanup 全序列 |
+| VM-8 | AC-4.1、AC-4.2、AC-4.3 / R-9 | 集成测试 | 2 SA proxy 注册，触发事件，验证均收到广播 |
 
 ## API 变更分析
 
@@ -206,14 +206,14 @@ N/A，全部为 InnerApi（框架内部 IPC 接口）。无 Public/System API �
 | 返回值 | void |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-3.1..3.5 |
+| 关联 AC | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5 |
 
 **行为场景**
 
 | # | 触发条件 | 预期行为 | 关联 AC |
 |---|----------|----------|---------|
 | 1 | SA 进程死亡通知 | ordered locks → state reset → manager calls | AC-3.1 |
-| 2 | pageTranslateOwnerPid_ 匹配死亡进程 | ResetTranslate() + ResetPageTransition() | AC-3.4 |
+| 2 | pageTranslateOwnerPid_ 匹配死亡进程 | ResetTranslate() + ResetPageTranslate() | AC-3.4 |
 
 ## 兼容性声明
 

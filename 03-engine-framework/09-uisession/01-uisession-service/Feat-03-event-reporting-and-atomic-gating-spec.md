@@ -44,9 +44,9 @@
 
 ### US-1: atomic 计数器事件注册门控
 
-- As a SA 工具开发者
-- I want 9 类事件使用 atomic<int32_t> per-process 引用计数，Register 时递增、Unregister 和 SA 死亡时递减
-- So that 多 SA 进程可同时注册同一事件类型，计数器归零时停止上报 IPC 流量
+**作为** SA 工具开发者
+**我想要** 9 类事件使用 atomic<int32_t> per-process 引用计数，Register 时递增、Unregister 和 SA 死亡时递减
+**以便** 多 SA 进程可同时注册同一事件类型，计数器归零时停止上报 IPC 流量
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -58,23 +58,23 @@
 
 ### US-2: webFocusEvent bool+mutex 门控异常
 
-- As a 框架维护者
-- I want webFocusEvent 使用 bool + mutex 全局开关而非 per-process atomic 计数器（ADR-2 不一致性），规格标注此差异
-- So that WebFocus 事件门控行为明确，后续统一为 atomic 计数器为可选改进
+**作为** 框架维护者
+**我想要** webFocusEvent 使用 bool + mutex 全局开关而非 per-process atomic 计数器（ADR-2 不一致性），规格标注此差异
+**以便** WebFocus 事件门控行为明确，后续统一为 atomic 计数器为可选改进
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN RegisterWebFocusEventCallback 被调用 THEN webFocusEventRegistered_ 设为 true（mutex 保护下），所有进程共享此全局开关。来源：`ui_session_manager.h:310-380` | 正常 |
-| AC-2.2 | WHEN UnregisterWebFocusEventCallback 或 SA 进程死亡 THEN webFocusEventRegistered_ reset false（mutex 保护下），全局开关关闭，所有进程不再收到 WebFocus 事件。来源：`ui_session_manager_ohos.cpp:251-394` | 正常 |
-| AC-2.3 | WHEN webFocusEventRegistered_==true THEN ReportWebFocusEvent 遍历 reportObjectMap_ 发送 IPC 上报至所有已连接 SA 进程。来源：`ui_session_manager_ohos.cpp:815-937` | 正常 |
-| AC-2.4 | WHEN webFocusEventRegistered_==false THEN ReportWebFocusEvent 不发送 IPC 上报。来源：`ui_session_manager_ohos.cpp:815-937` | 边界 |
+| AC-2.1 | WHEN RegisterWebUnfocusEventCallback 被调用 THEN webFocusEventRegistered_ 设为 true（mutex 保护下），所有进程共享此全局开关。来源：`ui_session_manager.h:310-380` | 正常 |
+| AC-2.2 | WHEN UnregisterWebUnfocusEventCallback 或 SA 进程死亡 THEN webFocusEventRegistered_ reset false（mutex 保护下），全局开关关闭，所有进程不再收到 WebFocus 事件。来源：`ui_session_manager_ohos.cpp:251-394` | 正常 |
+| AC-2.3 | WHEN webFocusEventRegistered_==true THEN ReportWebUnfocusEvent 遍历 reportObjectMap_ 发送 IPC 上报至所有已连接 SA 进程。来源：`ui_session_manager_ohos.cpp:815-937` | 正常 |
+| AC-2.4 | WHEN webFocusEventRegistered_==false THEN ReportWebUnfocusEvent 不发送 IPC 上报。来源：`ui_session_manager_ohos.cpp:815-937` | 边界 |
 | AC-2.5 | WHEN webFocusEventRegistered_ 被 reset false THEN 即使有其他 SA 进程仍希望接收 WebFocus 事件，全局开关关闭导致所有进程不再收到（ADR-2 不一致性）。来源：`ui_session_manager.h:310-380` | 异常 |
 
 ### US-3: ComponentEventType bitmask 双重过滤
 
-- As a SA 工具开发者
-- I want ComponentChange 事件在上报时通过 atomic 计数器门控 + ComponentEventType bitmask 双重过滤
-- So that SA 工具可精确控制仅接收感兴趣的组件变更类型，减少无关事件通知
+**作为** SA 工具开发者
+**我想要** ComponentChange 事件在上报时通过 atomic 计数器门控 + ComponentEventType bitmask 双重过滤
+**以便** SA 工具可精确控制仅接收感兴趣的组件变更类型，减少无关事件通知
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -85,9 +85,9 @@
 
 ### US-4: SelectTextEvent 立即上报与 WebUnfocus 广播
 
-- As a SA 工具开发者
-- I want RegisterSelectTextEventCallback 后立即触发一次 SelectTextEvent 上报（提供当前选中文本状态），WebUnfocus 触发 NotifyAllWebPattern 广播
-- So that SA 工具注册后立即获取当前选中文本，Web 失焦时通知所有 Web Pattern 处理
+**作为** SA 工具开发者
+**我想要** RegisterSelectTextEventCallback 后立即触发一次 SelectTextEvent 上报（提供当前选中文本状态），WebUnfocus 触发 NotifyAllWebPattern 广播
+**以便** SA 工具注册后立即获取当前选中文本，Web 失焦时通知所有 Web Pattern 处理
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -97,7 +97,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-SKELETON-3 | 集成测试 | 代码审查 |
 | AC-1.2 | R-1 | TASK-SKELETON-3 | 集成测试 | 代码审查 |
@@ -131,12 +131,12 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
-| VM-1 | AC-1.1..1.5 / R-1 / R-4 | 集成测试 | Register/Unregister + atomic 计数器门控 + SA 死亡计数恢复 |
-| VM-2 | AC-2.1..2.5 / R-2 / R-4 / R-7 | 集成测试 | webFocusEvent bool+mutex 门控 + 全局开关不一致性 |
-| VM-3 | AC-3.1..3.4 / R-3 / R-4 | 集成测试 | ComponentEventType bitmask 双重过滤 |
-| VM-4 | AC-4.1 / R-5 | 集成测试 | SelectTextEvent 立即上报 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 / R-1 / R-4 | 集成测试 | Register/Unregister + atomic 计数器门控 + SA 死亡计数恢复 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 / R-2 / R-4 / R-7 | 集成测试 | webFocusEvent bool+mutex 门控 + 全局开关不一致性 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4 / R-3 / R-4 | 集成测试 | ComponentEventType bitmask 双重过滤 |
+| VM-4 | AC-4.1 / R-5、AC-4.3 | 集成测试 | SelectTextEvent 立即上报 |
 | VM-5 | AC-4.2 / R-6 | 集成测试 | WebUnfocus NotifyAllWebPattern 广播 |
 
 ## API 变更分析
@@ -170,11 +170,11 @@ N/A，全部为 InnerApi（框架内部 IPC 接口）。无 Public/System API �
 | 1 | SA 进程首次 RegisterClickEventCallback | fetch_add(1) + processMap_[key].insert(pid) + reportObjectMap_[pid] = proxy | AC-1.1 |
 | 2 | SA 进程 UnregisterClickEventCallback | fetch_sub(1) + processMap_[key].erase(pid) | AC-1.2 |
 
-**RegisterWebFocusEventCallback**
+**RegisterWebUnfocusEventCallback**
 
 | 属性 | 值 |
 |------|-----|
-| 函数签名 | `int32_t UiSessionManagerOhos::RegisterWebFocusEventCallback(int32_t pid, const sptr<IRemoteObject>& object)` |
+| 函数签名 | `int32_t UiSessionManagerOhos::RegisterWebUnfocusEventCallback(int32_t pid, const sptr<IRemoteObject>& object)` |
 | 返回值 | `int32_t` — ERR_OK 或错误码 |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
@@ -184,7 +184,7 @@ N/A，全部为 InnerApi（框架内部 IPC 接口）。无 Public/System API �
 
 | # | 触发条件 | 预期行为 | 关联 AC |
 |---|----------|----------|---------|
-| 1 | RegisterWebFocusEventCallback | mutex lock → webFocusEventRegistered_=true（全局开关） | AC-2.1 |
+| 1 | RegisterWebUnfocusEventCallback | mutex lock → webFocusEventRegistered_=true（全局开关） | AC-2.1 |
 | 2 | Unregister 或 SA 死亡 | mutex lock → webFocusEventRegistered_=false | AC-2.2 |
 | 3 | 其他 SA 进程仍需 WebFocus 事件但全局开关被 reset | 所有进程不再收到事件（ADR-2 不一致性） | AC-2.5 |
 

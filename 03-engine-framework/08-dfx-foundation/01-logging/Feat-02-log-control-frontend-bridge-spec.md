@@ -24,7 +24,7 @@
 | ADDED | 编译期日志控制开关系列规格 | ace_config.gni:213-240 定义 USE_HILOG / IS_RELEASE_VERSION / ACE_INSTANCE_LOG / ACE_DEBUG 四个开关；STRIP_RELEASE_LOG / ACE_UNITTEST 为外部注入编译宏 |
 | ADDED | STRIP_RELEASE_LOG 宏裁剪规格 | log_wrapper.h:75-116 定义 LOGD/LOGI/LOGW / TAG_LOGD/I/W / APP_LOGD/I/W 在 STRIP_RELEASE_LOG 下展开为 ((void)0) |
 | ADDED | IS_RELEASE_VERSION 文件名行号剥离规格 | log_wrapper.h:40-55 定义 PRINT_LOG 在 IS_RELEASE_VERSION 下省略 ACE_FMT_PREFIX 中的 filename:line |
-| ADDED | 运行时 DEBUG 门控规格 | log_wrapper.cpp:25-31 定义 JudgeLevel 对 DEBUG 级别额外检查 GetDebugEnabled()，log_wrapper.cpp:33-41 定义 SetLogLevel/GetLogLevel |
+| ADDED | 运行时 DEBUG 门控规格 | frameworks/base/log/log_wrapper.cpp:25-31 定义 JudgeLevel 对 DEBUG 级别额外检查 GetDebugEnabled()，frameworks/base/log/log_wrapper.cpp:33-41 定义 SetLogLevel/GetLogLevel |
 | ADDED | JS console.\* JSI 桥接规格 | jsi_declarative_engine.cpp:291-300 定义 PreloadConsole，将 console.log/debug/info/warn/error 绑定到 AppInfoLogPrint 等函数 |
 | ADDED | JS console.\* NAPI 桥接规格 | jsi_declarative_engine.cpp:1052-1069 将相同函数注册为 napi 函数 |
 | ADDED | 标签化 JsLogPrint 规格 | jsi_base_utils.cpp:694-800 定义 GetLogTag 解析数字 tag（0/1/default）并调用 TAG_LOG\* |
@@ -53,9 +53,9 @@
 
 ### US-1: STRIP_RELEASE_LOG 编译期裁剪
 
-- As a 发布构建工程师
-- I want STRIP_RELEASE_LOG 编译宏在定义后将 DEBUG/INFO/WARN 级别日志宏裁剪为空操作
-- So that Release 包体减小且不输出非关键日志，同时保留 ERROR/FATAL 用于线上诊断
+**作为** 发布构建工程师
+**我想要** STRIP_RELEASE_LOG 编译宏在定义后将 DEBUG/INFO/WARN 级别日志宏裁剪为空操作
+**以便** Release 包体减小且不输出非关键日志，同时保留 ERROR/FATAL 用于线上诊断
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -66,9 +66,9 @@
 
 ### US-2: USE_HILOG 编译开关切换后端
 
-- As a 跨平台构建工程师
-- I want USE_HILOG 编译开关在 OHOS 构建中默认启用、Preview 构建中关闭
-- So that OHOS 平台直接调用 HiLog 宏输出日志，Preview/非 OHOS 平台走 LogWrapper 跨平台 fallback
+**作为** 跨平台构建工程师
+**我想要** USE_HILOG 编译开关在 OHOS 构建中默认启用、Preview 构建中关闭
+**以便** OHOS 平台直接调用 HiLog 宏输出日志，Preview/非 OHOS 平台走 LogWrapper 跨平台 fallback
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -78,9 +78,9 @@
 
 ### US-3: IS_RELEASE_VERSION 文件名行号剥离
 
-- As a 发布构建工程师
-- I want IS_RELEASE_VERSION 编译宏在 Release(user) 构建中定义后剥离日志中的文件名和行号前缀
-- So that Release 日志不含源码路径信息，减少信息泄露和包体
+**作为** 发布构建工程师
+**我想要** IS_RELEASE_VERSION 编译宏在 Release(user) 构建中定义后剥离日志中的文件名和行号前缀
+**以便** Release 日志不含源码路径信息，减少信息泄露和包体
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -90,22 +90,22 @@
 
 ### US-4: JudgeLevel DEBUG 门控与运行时级别控制
 
-- As a 框架维护者
-- I want JudgeLevel 对 DEBUG 级别实施独立运行时门控（GetDebugEnabled），其余级别仅比较 level_ 阈值
-- So that DEBUG 日志受独立开关控制，INFO 以上日志受全局 level_ 控制
+**作为** 框架维护者
+**我想要** JudgeLevel 对 DEBUG 级别实施独立运行时门控（GetDebugEnabled），其余级别仅比较 level_ 阈值
+**以便** DEBUG 日志受独立开关控制，INFO 以上日志受全局 level_ 控制
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN JudgeLevel(LogLevel::DEBUG) 被调用 THEN 返回 SystemProperties::GetDebugEnabled() 的值，不检查 level_（`log_wrapper.cpp:27-28`）。来源：`log_wrapper.cpp:25-31` | 正常 |
-| AC-4.2 | WHEN JudgeLevel(LogLevel::INFO) 被调用 THEN 返回 `level_ <= level`，即 `level_ <= INFO(1)`。level_ 默认为 DEBUG(0)，0 <= 1 为 true。来源：`log_wrapper.cpp:30` | 正常 |
-| AC-4.3 | WHEN 调用 SetLogLevel(LogLevel::ERROR) 设置 level_=3 后，再调用 JudgeLevel(LogLevel::WARN) THEN 因 level_(3) <= WARN(2) 为 false，返回 false。来源：`log_wrapper.cpp:30,33-36` | 正常 |
-| AC-4.4 | WHEN 调用 GetLogLevel() THEN 返回当前 level_ 的值（`log_wrapper.cpp:38-41`）。level_ 初始值为 LogLevel::DEBUG(0)。来源：`log_wrapper.cpp:38-41` | 边界 |
+| AC-4.1 | WHEN JudgeLevel(LogLevel::DEBUG) 被调用 THEN 返回 SystemProperties::GetDebugEnabled() 的值，不检查 level_（`frameworks/base/log/log_wrapper.cpp:27-28`）。来源：`frameworks/base/log/log_wrapper.cpp:25-31` | 正常 |
+| AC-4.2 | WHEN JudgeLevel(LogLevel::INFO) 被调用 THEN 返回 `level_ <= level`，即 `level_ <= INFO(1)`。level_ 默认为 DEBUG(0)，0 <= 1 为 true。来源：`frameworks/base/log/log_wrapper.cpp:30` | 正常 |
+| AC-4.3 | WHEN 调用 SetLogLevel(LogLevel::ERROR) 设置 level_=3 后，再调用 JudgeLevel(LogLevel::WARN) THEN 因 level_(3) <= WARN(2) 为 false，返回 false。来源：`frameworks/base/log/log_wrapper.cpp:30,33-36` | 正常 |
+| AC-4.4 | WHEN 调用 GetLogLevel() THEN 返回当前 level_ 的值（`frameworks/base/log/log_wrapper.cpp:38-41`）。level_ 初始值为 LogLevel::DEBUG(0)。来源：`frameworks/base/log/log_wrapper.cpp:38-41` | 边界 |
 
 ### US-5: JSI/NAPI console.\* 桥接到 APP_LOG\*
 
-- As a JS 应用开发者
-- I want JS 的 console.log/debug/info/warn/error 在 JSI 和 NAPI 两种引擎模式下都能输出到 HiLog APP 域
-- So that 应用日志通过 APP_DOMAIN(0xC0D0) + LOG_APP 类型统一输出，与框架日志分离
+**作为** JS 应用开发者
+**我想要** JS 的 console.log/debug/info/warn/error 在 JSI 和 NAPI 两种引擎模式下都能输出到 HiLog APP 域
+**以便** 应用日志通过 APP_DOMAIN(0xC0D0) + LOG_APP 类型统一输出，与框架日志分离
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -116,9 +116,9 @@
 
 ### US-6: JsLogPrint 标签化日志映射
 
-- As a 状态管理/组件框架开发者
-- I want JsLogPrint 接受数字 tag 参数，将 JS 侧日志路由到对应的 AceLogTag 子域
-- So that 状态管理和 Ark 组件日志可通过 HiLog 子域独立过滤
+**作为** 状态管理/组件框架开发者
+**我想要** JsLogPrint 接受数字 tag 参数，将 JS 侧日志路由到对应的 AceLogTag 子域
+**以便** 状态管理和 Ark 组件日志可通过 HiLog 子域独立过滤
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -129,9 +129,9 @@
 
 ### US-7: Web console.log 事件桥接
 
-- As a Web 组件开发者
-- I want Web 组件的 onConsole 事件将 Web 控制台日志传递给 JS 回调
-- So that 应用可监听和处理 Web 页面的控制台输出
+**作为** Web 组件开发者
+**我想要** Web 组件的 onConsole 事件将 Web 控制台日志传递给 JS 回调
+**以便** 应用可监听和处理 Web 页面的控制台输出
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -141,9 +141,9 @@
 
 ### US-8: 专用 HiLog 封装器独立性与 ACE_UNITTEST mock
 
-- As a 独立模块维护者
-- I want UIService / UISession / FormRenderer / XComponentController 各自维护独立 domain 的 HiLog 封装器，绕过 LogWrapper
-- So that 这些模块的日志不依赖 LogWrapper 宏链，拥有独立的 domain 和 tag
+**作为** 独立模块维护者
+**我想要** UIService / UISession / FormRenderer / XComponentController 各自维护独立 domain 的 HiLog 封装器，绕过 LogWrapper
+**以便** 这些模块的日志不依赖 LogWrapper 宏链，拥有独立的 domain 和 tag
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -155,9 +155,9 @@
 
 ### US-9: ACE_INSTANCE_LOG / ACE_DEBUG / JsTrace 辅助开关
 
-- As a 框架调试开发者
-- I want ACE_INSTANCE_LOG 在日志中附加容器实例 ID，ACE_DEBUG 启用 ACE_DEBUG_SCOPED_TRACE，JS 侧 JsTraceBegin/End 由 GetDebugEnabled 门控
-- So that 多实例调试时可区分实例来源，调试 trace 可按需开启
+**作为** 框架调试开发者
+**我想要** ACE_INSTANCE_LOG 在日志中附加容器实例 ID，ACE_DEBUG 启用 ACE_DEBUG_SCOPED_TRACE，JS 侧 JsTraceBegin/End 由 GetDebugEnabled 门控
+**以便** 多实例调试时可区分实例来源，调试 trace 可按需开启
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -168,7 +168,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-02 | 宏展开验证 | 代码审查 |
 | AC-1.2 | R-1 | TASK-02 | 宏展开验证 | 代码审查 |
@@ -232,17 +232,17 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
-| VM-1 | AC-1.1..1.4 / R-1 / R-2 | 宏展开验证 + 编译变体验证 | 预处理器输出对照：STRIP_RELEASE_LOG defined/undefined |
-| VM-2 | AC-2.1..2.3 / R-3 / R-4 | 代码评审 + 构建配置验证 | ace_config.gni:119,213-214；log_wrapper.h:36-73 宏分支对照 |
-| VM-3 | AC-3.1..3.3 / R-5 | 宏展开验证 + 编译变体验证 | IS_RELEASE_VERSION 分支 PRINT_LOG 预处理器输出 |
-| VM-4 | AC-4.1..4.4 / R-6..R-8 | 单元测试 | test/unittest/core/base/log_wrapper_test.cpp（JudgeLevel / SetLogLevel / GetLogLevel） |
-| VM-5 | AC-5.1..5.4 / R-9 / R-10 | 代码评审 + HiLog 输出验证 | jsi_declarative_engine.cpp JSI/NAPI console 注册 + APP_LOG\* 域验证 |
-| VM-6 | AC-6.1..6.4 / R-11 / R-12 | 代码评审 | jsi_base_utils.cpp GetLogTag/JsLogPrint/TAG_LOG\* 对照 |
-| VM-7 | AC-7.1..7.3 / R-13 / R-14 | 代码评审 + 运行时验证 | js_web.cpp JSWebConsoleLog + OnConsoleLog + WebModel 回调 |
-| VM-8 | AC-8.1..8.5 / R-15 / R-16 | 代码评审 + 编译变体验证 | 4 个专用 hilog 头文件 domain/tag 对照 + ACE_UNITTEST mock 验证 |
-| VM-9 | AC-9.1..9.4 / R-6 / R-17 / R-18 | 宏展开验证 + 构建配置验证 + 运行时验证 | ACE_INSTANCE_LOG/ACE_DEBUG 宏分支 + GetDebugEnabled trace 门控 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4 / R-1 / R-2 | 宏展开验证 + 编译变体验证 | 预处理器输出对照：STRIP_RELEASE_LOG defined/undefined |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3 / R-3 / R-4 | 代码评审 + 构建配置验证 | ace_config.gni:119,213-214；log_wrapper.h:36-73 宏分支对照 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3 / R-5 | 宏展开验证 + 编译变体验证 | IS_RELEASE_VERSION 分支 PRINT_LOG 预处理器输出 |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4 / R-6..R-8 | 单元测试 | test/unittest/core/base/log_wrapper_test.cpp（JudgeLevel / SetLogLevel / GetLogLevel） |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3、AC-5.4 / R-9 / R-10 | 代码评审 + HiLog 输出验证 | jsi_declarative_engine.cpp JSI/NAPI console 注册 + APP_LOG\* 域验证 |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3、AC-6.4 / R-11 / R-12 | 代码评审 | jsi_base_utils.cpp GetLogTag/JsLogPrint/TAG_LOG\* 对照 |
+| VM-7 | AC-7.1、AC-7.2、AC-7.3 / R-13 / R-14 | 代码评审 + 运行时验证 | js_web.cpp JSWebConsoleLog + OnConsoleLog + WebModel 回调 |
+| VM-8 | AC-8.1、AC-8.2、AC-8.3、AC-8.4、AC-8.5 / R-15 / R-16 | 代码评审 + 编译变体验证 | 4 个专用 hilog 头文件 domain/tag 对照 + ACE_UNITTEST mock 验证 |
+| VM-9 | AC-9.1、AC-9.2、AC-9.3、AC-9.4 / R-6 / R-17 / R-18 | 宏展开验证 + 构建配置验证 + 运行时验证 | ACE_INSTANCE_LOG/ACE_DEBUG 宏分支 + GetDebugEnabled trace 门控 |
 
 ## API 变更分析
 
@@ -352,11 +352,11 @@ context-queries:
   - repo: "openharmony/ace_engine"
     query: "APP_LOGE/APP_LOGF 宏定义，不受 STRIP_RELEASE_LOG 裁剪 (log_wrapper.h:117-118)"
   - repo: "openharmony/ace_engine"
-    query: "JudgeLevel 实现：DEBUG 门控 GetDebugEnabled + level_ 比较 (log_wrapper.cpp:25-31)"
+    query: "JudgeLevel 实现：DEBUG 门控 GetDebugEnabled + level_ 比较 (frameworks/base/log/log_wrapper.cpp:25-31)"
   - repo: "openharmony/ace_engine"
-    query: "SetLogLevel 实现 (log_wrapper.cpp:33-36)"
+    query: "SetLogLevel 实现 (frameworks/base/log/log_wrapper.cpp:33-36)"
   - repo: "openharmony/ace_engine"
-    query: "GetLogLevel 实现 (log_wrapper.cpp:38-41)"
+    query: "GetLogLevel 实现 (frameworks/base/log/log_wrapper.cpp:38-41)"
   - repo: "openharmony/ace_engine"
     query: "ACE_DEBUG 条件下的 ACE_DEBUG_SCOPED_TRACE 宏定义 (ace_trace.h:54-58)"
   - repo: "openharmony/ace_engine"

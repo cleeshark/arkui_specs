@@ -74,7 +74,7 @@
 | ADR-3 | 框架日志 vs 应用日志域分离 | FRAMEWORK 使用 ACE_DOMAIN(0xD003900)，JS_APP 使用 APP_DOMAIN(0xC0D0) + LOG_APP 类型 | 统一使用 ACE_DOMAIN | 应用日志需要独立过滤，避免框架日志干扰 | APP_LOG* 宏使用独立域 |
 | ADR-4 | Release 版本日志裁剪策略 | STRIP_RELEASE_LOG 编译宏裁剪 LOGD/LOGI/LOGW（及 TAG_LOG*/APP_LOG* 对应级别），保留 LOGE/LOGF | 运行时级别控制 | Release 包体减小，同时保留错误日志用于线上诊断 | ace_config.gni:211-240 |
 | ADR-5 | Crash 上下文捕获 | CallbackLogger 通过 DFX_SetCrashObj (dlsym) 注册 crash 前最后执行的回调信息 | 不捕获 crash 上下文 | 提供崩溃前的关键上下文，大幅提升崩溃分析效率 | log_wrapper.h:300-311 |
-| ADR-F2-1 | DEBUG 级别运行时控制 | JudgeLevel 对 DEBUG 级额外检查 SystemProperties::GetDebugEnabled()，其余级别仅检查 level_<=level | 统一使用 level_ 控制 | DEBUG 日志含敏感信息，需要独立运行时开关 | log_wrapper.cpp:25-31 |
+| ADR-F2-1 | DEBUG 级别运行时控制 | JudgeLevel 对 DEBUG 级额外检查 SystemProperties::GetDebugEnabled()，其余级别仅检查 level_<=level | 统一使用 level_ 控制 | DEBUG 日志含敏感信息，需要独立运行时开关 | frameworks/base/log/log_wrapper.cpp:25-31 |
 | ADR-F2-2 | JS console.* 实现路径 | JSI 模式注册全局 console 对象；NAPI 模式注册 napi 函数。两者最终调用 APP_LOG* | 仅 JSI 或仅 NAPI | 兼容两种引擎模式（JSI 动态版 / NAPI 静态版） | jsi_declarative_engine.cpp:294-298,1052-1061 |
 | ADR-F2-3 | 标签化 JS 日志 | JsLogPrint 接受数字 tag 参数 (0=ACE_STATE_MGMT, 1=ACE_ARK_COMPONENT)，映射到 TAG_LOG* | 所有 JS 日志使用同一标签 | 状态管理和组件日志可独立过滤 | jsi_base_utils.cpp:769-800 |
 | ADR-F3-1 | 异常事件上报通道 | EventReport 统一封装 HiSysEvent::Write，domain=ACE | 各模块直接调用 HiSysEvent | 统一上报格式，便于 DFX 平台聚合分析 | event_report.h:229-303 |
@@ -154,7 +154,7 @@ graph TB
     end
 
     subgraph "适配层 adapter/ohos/osal/"
-        ADP["log_wrapper.cpp<br/>g_DOMAIN_CONTENTS_MAP"]
+        ADP["frameworks/base/log/log_wrapper.cpp<br/>g_DOMAIN_CONTENTS_MAP"]
         EVT["event_report.cpp<br/>HiSysEvent::Write"]
     end
 
@@ -238,7 +238,7 @@ APP_LOGD(fmt, ...) → PRINT_LOG(LogDomain::JS_APP, LogLevel::DEBUG, fmt, ...)
 | ACE_INSTANCE_LOG | `enable_ace_instance_log` | 每条日志附加容器实例 ID |
 | ACE_DEBUG | `enable_ace_debug` | 启用 ACE_DEBUG_SCOPED_TRACE |
 
-**运行时控制** (`log_wrapper.cpp:25-31`):
+**运行时控制** (`frameworks/base/log/log_wrapper.cpp:25-31`):
 - `JudgeLevel` 逻辑: `if (level == DEBUG) return GetDebugEnabled(); else return level_ <= level;`
 - `SetLogLevel` / `GetLogLevel`: 运行时程序化级别控制
 

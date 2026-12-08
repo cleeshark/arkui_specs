@@ -44,18 +44,18 @@
 - 关联设计：`03-engine-framework/09-uisession/01-uisession-service/design.md`
 - 关联需求：已有能力补录（无独立 requirement.md）
 - 源码定位（关键文件）：
-  - `adapter/ohos/entrance/ui_session/content_change_manager.cpp:246-313` — ContentChangeManager 核心流程 + Start/Stop
-  - `adapter/ohos/entrance/ui_session/content_change_manager.cpp:561-810` — throttling + 阈值检查 + ChangeType 事件 + text hash/version
-  - `adapter/ohos/entrance/ui_session/content_change_manager.cpp:949-1038` — vsync AABB 收集 + 过渡抑制 + image 延迟 + 聚合
+  - content_change_manager.cpp（OHOS 适配层 ui_session 模块，冻结基线尚未包含） — ContentChangeManager 核心流程 + Start/Stop
+  - content_change_manager.cpp（同上，冻结基线尚未包含） — throttling + 阈值检查 + ChangeType 事件 + text hash/version
+  - content_change_manager.cpp（同上，冻结基线尚未包含） — vsync AABB 收集 + 过渡抑制 + image 延迟 + 聚合
   - `interfaces/inner_api/ui_session/param_config.h:49-56` — ContentChangeConfig 阈值参数定义与默认值
 
 ## 用户故事
 
 ### US-1: ContentChangeConfig 阈值配置与校验
 
-- As a SA 工具开发者
-- I want ContentChangeConfig 提供阈值参数（minReportTime / reportDelayTime / textContentRatio / minWidth / minHeight），无效参数 clamp 至合法范围
-- So that SA 工具可自定义内容变化检测灵敏度，框架保证参数合法性
+**作为** SA 工具开发者
+**我想要** ContentChangeConfig 提供阈值参数（minReportTime / reportDelayTime / textContentRatio / minWidth / minHeight），无效参数 clamp 至合法范围
+**以便** SA 工具可自定义内容变化检测灵敏度，框架保证参数合法性
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -65,9 +65,9 @@
 
 ### US-2: StartContentChangeReport 启动检测与节点通知
 
-- As a SA 工具开发者
-- I want StartContentChangeReport 通知节点注册内容变化检测，根据 config 初始化阈值参数
-- So that 节点开始追踪内容变化并在变化发生时上报至 SA 进程
+**作为** SA 工具开发者
+**我想要** StartContentChangeReport 通知节点注册内容变化检测，根据 config 初始化阈值参数
+**以便** 节点开始追踪内容变化并在变化发生时上报至 SA 进程
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -76,9 +76,9 @@
 
 ### US-3: minReportTime 间隔 throttling 与 reportDelayTime 过渡抑制
 
-- As a 框架性能维护者
-- I want minReportTime 限流两次 TEXT/IMAGE 上报最小间隔，reportDelayTime 抑制页面过渡期间上报延迟
-- So that 内容变化上报频率可控，过渡期间避免噪声上报
+**作为** 框架性能维护者
+**我想要** minReportTime 限流两次 TEXT/IMAGE 上报最小间隔，reportDelayTime 抑制页面过渡期间上报延迟
+**以便** 内容变化上报频率可控，过渡期间避免噪声上报
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -89,9 +89,9 @@
 
 ### US-4: textContentRatio AABB 比率与 image 阈值检查
 
-- As a 框架精度维护者
-- I want textContentRatio 检查文本 AABB 占页面面积比率低于阈值时不上报，image minWidth/minHeight 检查图片尺寸低于阈值时不上报
-- So that 微小内容变化不上报至 SA 进程，减少噪声
+**作为** 框架精度维护者
+**我想要** textContentRatio 检查文本 AABB 占页面面积比率低于阈值时不上报，image minWidth/minHeight 检查图片尺寸低于阈值时不上报
+**以便** 微小内容变化不上报至 SA 进程，减少噪声
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -102,9 +102,9 @@
 
 ### US-5: ChangeType 9 类事件与上报策略
 
-- As a SA 工具开发者
-- I want 9 类 ChangeType 事件（PAGE/SCROLL/SWIPER/TABS/TEXT/DIALOG/ARKWEB_PAGE/ARKWEB_TEXT/IMAGE_LOADED）各有不同上报策略
-- So that SA 工具可区分不同内容变化类型并选择处理策略
+**作为** SA 工具开发者
+**我想要** 9 类 ChangeType 事件（PAGE/SCROLL/SWIPER/TABS/TEXT/DIALOG/ARKWEB_PAGE/ARKWEB_TEXT/IMAGE_LOADED）各有不同上报策略
+**以便** SA 工具可区分不同内容变化类型并选择处理策略
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -117,9 +117,9 @@
 
 ### US-6: vsync 对齐 AABB 收集与 text hash/version 追踪
 
-- As a 框架性能维护者
-- I want vsync 对齐 AABB 收集保证变化检测与渲染帧同步，text hash/version 追踪去重避免重复上报相同文本内容
-- So that 变化检测与渲染帧对齐，文本内容不变时不上报
+**作为** 框架性能维护者
+**我想要** vsync 对齐 AABB 收集保证变化检测与渲染帧同步，text hash/version 追踪去重避免重复上报相同文本内容
+**以便** 变化检测与渲染帧对齐，文本内容不变时不上报
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -129,9 +129,9 @@
 
 ### US-7: StopContentChangeReport 清理
 
-- As a SA 工具开发者
-- I want StopContentChangeReport 清理所有检测状态、回调、定时器
-- So that 停止内容变化检测后框架状态完全清理，不留残余检测回调
+**作为** SA 工具开发者
+**我想要** StopContentChangeReport 清理所有检测状态、回调、定时器
+**以便** 停止内容变化检测后框架状态完全清理，不留残余检测回调
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -139,7 +139,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-SKELETON-6 | 集成测试 | 代码审查 |
 | AC-1.2 | R-1 | TASK-SKELETON-6 | 集成测试：clamp 非法参数 | 代码审查 |
@@ -187,12 +187,12 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|---------|---------|
-| VM-1 | AC-1.1..1.3 / R-1 | 集成测试 | ContentChangeConfig 阈值校验 clamp + 默认值 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3 / R-1 | 集成测试 | ContentChangeConfig 阈值校验 clamp + 默认值 |
 | VM-2 | AC-2.1 / AC-2.2 / R-2 / R-1 | 集成测试 | StartContentChangeReport 节点通知 + 阈值初始化 |
-| VM-3 | AC-3.1..3.4 / R-3 / R-4 | 集成测试 | minReportTime throttling + reportDelayTime 过渡抑制 |
-| VM-4 | AC-4.1..4.4 / R-5 / R-6 | 集成测试 | textContentRatio AABB + image 阈值检查 |
-| VM-5 | AC-5.1..5.6 / R-7..R-11 | 集成测试 | 9 类 ChangeType 事件上报策略 |
-| VM-6 | AC-6.1..6.3 / R-8 / R-12 | 集成测试 | vsync AABB 收集 + text hash/version 去重 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4 / R-3 / R-4 | 集成测试 | minReportTime throttling + reportDelayTime 过渡抑制 |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4 / R-5 / R-6 | 集成测试 | textContentRatio AABB + image 阈值检查 |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3、AC-5.4、AC-5.5、AC-5.6 / R-7..R-11 | 集成测试 | 9 类 ChangeType 事件上报策略 |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3 / R-8 / R-12 | 集成测试 | vsync AABB 收集 + text hash/version 去重 |
 | VM-7 | AC-7.1 / R-13 | 集成测试 | StopContentChangeReport 清理 |
 
 ## API 变更分析

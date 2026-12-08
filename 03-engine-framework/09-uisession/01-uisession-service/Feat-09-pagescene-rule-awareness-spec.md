@@ -160,7 +160,7 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 
 以下每条 AC 是一个独立场景。注册用例除指定变项外满足规则定义中的约束；操作用例只统计本次操作对应的事件，排除注册、查询和场景退出事件。正向用例保持连接与 callback 有效，反向用例在操作处理完成并达到稳定点后核对事件数，不能只凭短时未收到就判断通过。
 
-| AC 编号 | 验收标准（GIVEN / WHEN / THEN） | 可观察表面 | 类型 |
+| AC编号 | 验收标准（GIVEN / WHEN / THEN） | 可观察表面 | 类型 |
 |---------|----------------------------------|------------|------|
 | AC-7.1 | GIVEN SA 连接正常、无未完成注册请求，合法配置：1 条 rule，pageType=Navigation+Router 任一、1 区域、1 关键词、1 类控件特征，未配置 `inspectorIds`，ruleSetId 未注册；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `NO_ERROR(0)`，注册成功。 | InnerAPI | 正常 |
 | AC-7.2 | GIVEN 除 `inspectorIds` 含空字符串元素外其余配置合法；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败，已有合法规则及其 callback 不被覆盖。 | InnerAPI | 异常 |
@@ -170,7 +170,7 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 | AC-7.6 | GIVEN 待注册 rule 的两个关键区域具有正面积交集，其他字段合法；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败。 | InnerAPI | 边界 |
 | AC-7.7 | GIVEN 当前 SA 尚有规则集名额，拟注册 ruleSet 仅含 1 条 rule，该 rule 含 6 个互不重叠的合法区域；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败。 | InnerAPI | 边界 |
 | AC-7.8 | GIVEN 待注册 rule 的关键词列表含 6 个互不相同的合法关键词（每个 ≤20 UTF-8 字节），其他字段合法；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败。 | InnerAPI | 边界 |
-| AC-7.9 | GIVEN 待注册 rule 含 1 个关键词，按 UTF-8 编码后长度为 21 字节（例如中文 7 个字符），其他字段合法；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败；不允许通过截断多字节序列把非法关键词转为合法值。 | InnerAPI | 国际化/边界 |
+| AC-7.9 | GIVEN 待注册 rule 含 1 个关键词，按 UTF-8 编码后长度为 21 字节（例如中文 7 个字符），其他字段合法；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败；不允许通过截断多字节序列把非法关键词转为合法值。 | InnerAPI | 边界 |
 | AC-7.10 | GIVEN 除 `inspectorIds` 含数值元素 123 外其余配置合法；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败。 | InnerAPI | 异常 |
 | AC-7.11 | GIVEN 除 ruleSetId 为空字符串外其余配置合法；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败。 | InnerAPI | 异常 |
 | AC-7.12 | GIVEN 除一条 rule 的 ruleId 为空字符串外其余配置合法；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，本次注册整体失败。 | InnerAPI | 异常 |
@@ -187,9 +187,9 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 | AC-8.4 | GIVEN 关键词 `search`，关键区域内存在自定义控件，其 Name（JSViewName/CustomTag）为 `SearchBar`；WHEN 页面稳定且首次命中；THEN 收到一条 true 事件，命中来源为自定义控件 Name。 | InnerAPI | 正常 |
 | AC-8.5 | GIVEN 关键词 `搜索`，关键区域内存在自定义控件，其自身 Name 不含关键词但子树文本为 `搜索入口`；WHEN 页面稳定且首次命中；THEN 收到一条 true 事件，命中来源为自定义控件子树文本。 | InnerAPI | 正常 |
 | AC-8.6 | GIVEN 关键词 `搜索`，关键区域内存在节点，其无障碍描述为 `搜索按钮`；WHEN 页面稳定且首次命中；THEN 收到一条 true 事件，命中来源为无障碍描述。 | InnerAPI | 正常 |
-| AC-8.7 | GIVEN 关键词为 `search`，关键区域内 Text 为 `SEARCH`；WHEN 页面稳定且首次命中；THEN 英文忽略大小写按子串匹配命中，收到一条 true 事件。 | InnerAPI | 国际化 |
+| AC-8.7 | GIVEN 关键词为 `search`，关键区域内 Text 为 `SEARCH`；WHEN 页面稳定且首次命中；THEN 英文忽略大小写按子串匹配命中，收到一条 true 事件。 | InnerAPI | 边界 |
 | AC-8.8 | GIVEN 关键词 `搜索`，滚动容器中文本 `搜索推荐` 仍在树上但已被裁剪出可视区域，其最终可见矩形为空；WHEN 页面稳定；THEN 该文本不参与关键词匹配，不因该节点产生 true 事件。 | InnerAPI | 边界 |
-| AC-8.9 | GIVEN 关键区域内存在多个含关键词的节点（Text、Button、Search 各一个），rule 含 1 个关键词；WHEN 页面稳定且首次命中；THEN 关键词查找在首个命中节点后立即停止本轮查找，不因后续节点重复构建证据。 | InnerAPI | 性能/正常 |
+| AC-8.9 | GIVEN 关键区域内存在多个含关键词的节点（Text、Button、Search 各一个），rule 含 1 个关键词；WHEN 页面稳定且首次命中；THEN 关键词查找在首个命中节点后立即停止本轮查找，不因后续节点重复构建证据。 | InnerAPI | 正常 |
 | AC-8.10 | GIVEN rule 关键词列表为 `["搜索","search"]`，关键区域内 Text 仅含 `search`；WHEN 页面稳定且首次命中；THEN 多关键词按 OR，任一命中即满足，收到一条 true 事件。 | InnerAPI | 正常 |
 | AC-8.11 | GIVEN rule 配置关键区域仅覆盖页面顶部，关键词 `搜索` 只出现在关键区域之外；WHEN 页面稳定；THEN 区域外文本不参与匹配，不产生 true 事件。 | InnerAPI | 边界 |
 | AC-9.1 | GIVEN rule 配置 Image 特征 `maxSize={width:40,height:40}`、`maxRatio=2.0`，关键区域内 Image 最终可见宽高为 30×20（中心点落区）；WHEN 页面稳定且首次命中；THEN 收到一条 true 事件，命中证据类型为关键控件，携带该 Image ID/Type/Rect。 | InnerAPI | 正常 |
@@ -201,22 +201,22 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 | AC-9.7 | GIVEN rule 配置 Swiper 特征 `autoPlay=true`、`maxSize={width:60,height:60}`、`maxRatio=1.0`，关键区域内 Swiper 满足 autoPlay 但不满足 maxSize；WHEN 页面稳定；THEN 同类型约束按 AND，任一不满足则不命中，不产生 true 事件。 | InnerAPI | 边界 |
 | AC-9.8 | GIVEN rule 配置 Button 特征且仅配置 `maxRatio`，关键区域内 Button 最终可见高度为 0；WHEN 页面稳定；THEN 该控件本次不命中，不产生 true 事件。 | InnerAPI | 边界 |
 | AC-9.9 | GIVEN rule 配置 Image 特征 `maxRatio=2.0`，关键区域内 Image 最终可见宽高为 40×20（比例恰等于 2.0）；WHEN 页面稳定且首次命中；THEN `maxRatio` 边界包含等于，复用框架通用浮点比较，命中并收到一条 true 事件。 | InnerAPI | 边界 |
-| AC-9.10 | GIVEN rule 关键区域为 `[100,100,60,60]`，Image 最终可见矩形为 `[80,80,40,40]`（中心点 (100,100) 恰在区域边界），其他特征满足；WHEN 页面稳定且首次命中；THEN 以最终可见矩形中心点落入区域判定，中心点位于区域内即命中。 | InnerAPI | 几何/边界 |
+| AC-9.10 | GIVEN rule 关键区域为 `[100,100,60,60]`，Image 最终可见矩形为 `[80,80,40,40]`（中心点 (100,100) 恰在区域边界），其他特征满足；WHEN 页面稳定且首次命中；THEN 以最终可见矩形中心点落入区域判定，中心点位于区域内即命中。 | InnerAPI | 边界 |
 | AC-10.1 | GIVEN rule 配置 `pageType=Navigation`、`pageName=HomePage`，当前顶部页面为 Navigation 且顶部 NavDestination 名匹配；WHEN 页面稳定且首次命中；THEN 收到一条 true 事件，PageName 为该 NavDestination 名。 | InnerAPI | 正常 |
 | AC-10.2 | GIVEN rule 配置 `pageType=Router`、`pageName=pages/Home`，当前顶部页面为 Router 且顶部 pageUrl 匹配；WHEN 页面稳定且首次命中；THEN 收到一条 true 事件，PageName 为该 pageUrl。 | InnerAPI | 正常 |
-| AC-10.3 | GIVEN rule 命中证据位于类弹窗（实例组件树内部的 Dialog/overlay 分支），其最终可见矩形中心点在关键区域内；WHEN 页面稳定且首次命中；THEN 类弹窗参与识别，收到一条 true 事件。 | InnerAPI | 几何/边界 |
-| AC-10.4 | GIVEN 当前 UIContent 存在 ArkUI 独立子窗，子窗内搜索控件在其子窗自身坐标系的 Rect 为 `[0,0,40,40]`，子窗相对主窗口偏移为 `[200,100]`，rule 关键区域在主窗坐标系 `[200,100,60,60]`；WHEN 页面稳定且首次命中；THEN 子窗 Rect 映射到主窗坐标后中心点落入关键区域，收到一条 true 事件。 | InnerAPI | 几何/边界 |
-| AC-10.5 | GIVEN 顶部主窗口页面名为 `HomePage`，ArkUI 子窗内命中搜索证据；WHEN 页面稳定且首次命中；THEN 子窗事件 PageName 为 `HomePage+Dialog`。 | InnerAPI | 几何/边界 |
+| AC-10.3 | GIVEN rule 命中证据位于类弹窗（实例组件树内部的 Dialog/overlay 分支），其最终可见矩形中心点在关键区域内；WHEN 页面稳定且首次命中；THEN 类弹窗参与识别，收到一条 true 事件。 | InnerAPI | 边界 |
+| AC-10.4 | GIVEN 当前 UIContent 存在 ArkUI 独立子窗，子窗内搜索控件在其子窗自身坐标系的 Rect 为 `[0,0,40,40]`，子窗相对主窗口偏移为 `[200,100]`，rule 关键区域在主窗坐标系 `[200,100,60,60]`；WHEN 页面稳定且首次命中；THEN 子窗 Rect 映射到主窗坐标后中心点落入关键区域，收到一条 true 事件。 | InnerAPI | 边界 |
+| AC-10.5 | GIVEN 顶部主窗口页面名为 `HomePage`，ArkUI 子窗内命中搜索证据；WHEN 页面稳定且首次命中；THEN 子窗事件 PageName 为 `HomePage+Dialog`。 | InnerAPI | 边界 |
 | AC-10.6 | GIVEN 页面无匹配的顶部 NavDestination/pageUrl；WHEN 页面稳定且存在关键词命中；THEN 该 rule 不参与该页面匹配，不产生 true 事件。 | InnerAPI | 边界 |
-| AC-10.7 | GIVEN 控件矩形经自身及祖先变换后为 C，窗口有效可见边界为 W，沿祖先链实际生效裁剪矩形为 K1…Kn，按 `V=C∩W∩K1…∩Kn` 计算，V 为空或中心点不在区域内；WHEN 页面稳定；THEN 无参与区域匹配的可见矩形，不产生 true 事件。 | InnerAPI | 几何/边界 |
-| AC-11.1 | GIVEN rule 已注册，页面首次具备搜索功能；WHEN 页面达到 ContentChange 稳定点；THEN 上报一次 `hasSearch=true` 事件；同页面后续稳定点证据仍命中时不重复上报。 | InnerAPI | 状态 |
-| AC-11.2 | GIVEN 页面已上报 true，命中证据由 Text 切换为 Button（状态仍为具备搜索功能）；WHEN 后续稳定点检测；THEN 命中证据/规则/关键词变化但状态不变时不重复上报 true。 | InnerAPI | 状态 |
-| AC-11.3 | GIVEN 页面处于转场、滚动或抛滑；WHEN 该时间段内触发 ContentChange；THEN 不在此时间段内完成搜索存在性扫描和最终上报。 | InnerAPI | 状态 |
-| AC-12.1 | GIVEN 页面已上报 true，同一路由页面内搜索特征动态消失；WHEN 下一 ContentChange 稳定点；THEN 上报一次 `hasSearch=false` 退出事件，携带 PageName 及退出的 `ruleSetId/ruleId`；重复退出通知不产生第二条 false。 | InnerAPI | 生命周期 |
-| AC-12.2 | GIVEN 页面已上报 true；WHEN 顶部页面路由离开；THEN 上报一次 `hasSearch=false` 退出事件，重复退出通知不产生第二条。 | InnerAPI | 生命周期 |
-| AC-12.3 | GIVEN 页面已上报 true；WHEN 应用进入后台；THEN 上报一次 `hasSearch=false` 退出事件；WHEN 应用回到前台且规则仍注册、页面重新具备搜索功能；THEN 无需重新注册，允许再次上报一次 true。 | InnerAPI | 生命周期 |
-| AC-12.4 | GIVEN 页面 A 已上报 true，进入具备搜索功能的页面 B；WHEN 路由切换稳定；THEN 先上报 A 的 `hasSearch=false`，再上报 B 的 `hasSearch=true`，顺序不颠倒。 | InnerAPI | 生命周期 |
-| AC-12.5 | GIVEN 页面已上报 true 后注册仍有效；WHEN 特征消失、路由离开和后台三种退出入口在同一次离开中先后触发；THEN 该次离开只产生一条 `hasSearch=false` 事件。 | InnerAPI | 生命周期 |
+| AC-10.7 | GIVEN 控件矩形经自身及祖先变换后为 C，窗口有效可见边界为 W，沿祖先链实际生效裁剪矩形为 K1…Kn，按 `V=C∩W∩K1…∩Kn` 计算，V 为空或中心点不在区域内；WHEN 页面稳定；THEN 无参与区域匹配的可见矩形，不产生 true 事件。 | InnerAPI | 边界 |
+| AC-11.1 | GIVEN rule 已注册，页面首次具备搜索功能；WHEN 页面达到 ContentChange 稳定点；THEN 上报一次 `hasSearch=true` 事件；同页面后续稳定点证据仍命中时不重复上报。 | InnerAPI | 正常 |
+| AC-11.2 | GIVEN 页面已上报 true，命中证据由 Text 切换为 Button（状态仍为具备搜索功能）；WHEN 后续稳定点检测；THEN 命中证据/规则/关键词变化但状态不变时不重复上报 true。 | InnerAPI | 正常 |
+| AC-11.3 | GIVEN 页面处于转场、滚动或抛滑；WHEN 该时间段内触发 ContentChange；THEN 不在此时间段内完成搜索存在性扫描和最终上报。 | InnerAPI | 正常 |
+| AC-12.1 | GIVEN 页面已上报 true，同一路由页面内搜索特征动态消失；WHEN 下一 ContentChange 稳定点；THEN 上报一次 `hasSearch=false` 退出事件，携带 PageName 及退出的 `ruleSetId/ruleId`；重复退出通知不产生第二条 false。 | InnerAPI | 正常 |
+| AC-12.2 | GIVEN 页面已上报 true；WHEN 顶部页面路由离开；THEN 上报一次 `hasSearch=false` 退出事件，重复退出通知不产生第二条。 | InnerAPI | 正常 |
+| AC-12.3 | GIVEN 页面已上报 true；WHEN 应用进入后台；THEN 上报一次 `hasSearch=false` 退出事件；WHEN 应用回到前台且规则仍注册、页面重新具备搜索功能；THEN 无需重新注册，允许再次上报一次 true。 | InnerAPI | 正常 |
+| AC-12.4 | GIVEN 页面 A 已上报 true，进入具备搜索功能的页面 B；WHEN 路由切换稳定；THEN 先上报 A 的 `hasSearch=false`，再上报 B 的 `hasSearch=true`，顺序不颠倒。 | InnerAPI | 正常 |
+| AC-12.5 | GIVEN 页面已上报 true 后注册仍有效；WHEN 特征消失、路由离开和后台三种退出入口在同一次离开中先后触发；THEN 该次离开只产生一条 `hasSearch=false` 事件。 | InnerAPI | 正常 |
 | AC-13.1 | GIVEN SA 已成功注册规则，页面匹配，响应控件满足区域/关键词条件，控件绑定开发者 `onClick`；WHEN 响应控件实际执行一次 `onClick`，操作结束且页面稳定；THEN SA 收到且仅收到一条本次搜索点击事件，命中列表包含该 `ruleSetId`/`ruleId`。 | InnerAPI | 正常 |
 | AC-13.2 | GIVEN SA 已成功注册规则，页面匹配，响应控件未绑定 onClick/onTouch；WHEN 输入到达控件并处理完成，页面稳定；THEN 未执行开发者回调时不产生候选，SA 不收到该 rule 对应的搜索点击事件。 | InnerAPI | 异常 |
 | AC-13.3 | GIVEN 响应控件自身 Inspector ID 为 `paySearchBtn`，`inspectorIds=["paySearchBtn"]`，稳定后控件矩形位于全部关键区域之外且不含关键词；WHEN 响应控件实际执行一次 `onClick`，操作结束且页面稳定；THEN Inspector ID 区分大小写完整精确命中，直接上报该 rule 搜索点击事件，不受列表滚动位置影响，命中类型为 Inspector ID。 | InnerAPI | 正常 |
@@ -227,67 +227,67 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 | AC-13.8 | GIVEN 响应控件自身 Inspector ID 为 `childBtn`，父节点 ID 为 `paySearchBtn`，`inspectorIds=["paySearchBtn"]`，稳定后无区域/关键词回退命中；WHEN 响应控件实际执行一次 `onClick`，操作结束且页面稳定；THEN 祖先节点 ID 不参与匹配，SA 不收到该 rule 对应的搜索点击事件。 | InnerAPI | 边界 |
 | AC-13.9 | GIVEN 响应控件自身 Inspector ID 为 `parentBtn`，子节点 ID 为 `paySearchBtn`，`inspectorIds=["paySearchBtn"]`，稳定后无区域/关键词回退命中；WHEN 响应控件实际执行一次 `onClick`，操作结束且页面稳定；THEN 后代节点 ID 不参与匹配，SA 不收到该 rule 对应的搜索点击事件。 | InnerAPI | 边界 |
 | AC-13.10 | GIVEN 响应控件自身 Inspector ID 为空，内部数值 nodeId 为 12345，`inspectorIds=["12345"]`，稳定后无区域/关键词回退命中；WHEN 响应控件实际执行一次 `onClick`，操作结束且页面稳定；THEN 内部数值 nodeId 不参与 Inspector ID 匹配，SA 不收到该 rule 对应的搜索点击事件。 | InnerAPI | 边界 |
-| AC-13.11 | GIVEN 响应控件实际执行 `onClick` 后页面发生滚动/转场（不稳定）；WHEN 滚动/转场进行中；THEN 候选被保留，不稳定期间不产生最终搜索点击事件；WHEN 页面达到稳定点；THEN 稳定后最多消费一次该候选并上报。 | InnerAPI | 状态 |
+| AC-13.11 | GIVEN 响应控件实际执行 `onClick` 后页面发生滚动/转场（不稳定）；WHEN 滚动/转场进行中；THEN 候选被保留，不稳定期间不产生最终搜索点击事件；WHEN 页面达到稳定点；THEN 稳定后最多消费一次该候选并上报。 | InnerAPI | 正常 |
 | AC-13.12 | GIVEN 响应控件同时绑定 onClick/onTouch；WHEN 先后执行两次独立点击，每次实际执行回调并分别结束、达到稳定点；THEN 分别收到两条搜索点击事件，每次各一条，不相互去重。 | InnerAPI | 正常 |
 | AC-13.13 | GIVEN rule 配置 `inspectorIds=["paySearchBtn"]`，页面关键区域内存在 Inspector ID 为 `paySearchBtn` 的节点但未触发开发者回调，关键词/控件特征均不命中；WHEN 页面稳定；THEN `inspectorIds` 按子串、英文忽略大小写模糊匹配参与存在性扫描，命中产生一条 true 事件，命中证据类型为关键词（Inspector ID）。 | InnerAPI | 边界 |
 | AC-14.1 | GIVEN 页面首次具备搜索功能；WHEN 组织 true 事件；THEN 事件至少携带 `hasSearch=true`、PageName、命中数组（含 `ruleSetId/ruleId`）、命中证据类型（关键词/关键控件）、命中关键词或命中控件 ID/Type/Rect；空字段省略。 | InnerAPI | 正常 |
 | AC-14.2 | GIVEN 搜索点击命中；WHEN 组织点击事件；THEN 事件至少携带 `ruleSetId/ruleId`、命中条件类型（Inspector ID/区域/关键词）、命中关键词（仅关键词命中时）、实际响应控件 ID/Type/Rect 和 PageName。 | InnerAPI | 正常 |
 | AC-14.3 | GIVEN 页面搜索功能退出；WHEN 组织 false 事件；THEN 事件至少携带 `hasSearch=false`、PageName 及退出的 `ruleSetId/ruleId` 数组，明确退出 rule。 | InnerAPI | 正常 |
-| AC-14.4 | GIVEN 同一 ruleSet 中两条不同 rule 对同一页面均命中 true（或同一操作均命中点击）；WHEN 组织事件；THEN 一份 JSON 包含两条 rule 的完整命中信息，应用向 SA 发送一次异步事件 IPC。 | InnerAPI | IPC/并发 |
-| AC-14.5 | GIVEN 同一 SA 的 ruleSet-A/B 对同一页面均命中；WHEN 组织事件；THEN 一份合并 JSON 包含两个 ruleSet 的命中信息，应用向 SA 发送一次异步事件 IPC，callback-A/B 各执行一次。 | InnerAPI | IPC/并发 |
-| AC-14.6 | GIVEN 页面退出时 ruleSet-A/B 均在该页面命中过 true；WHEN 组织 false 事件；THEN 退出事件通过数组列出 A/B 及其退出的 ruleId，分别触发对应 callback。 | InnerAPI | IPC/并发 |
-| AC-14.7 | GIVEN 命中证据为关键词；WHEN 组织事件；THEN 事件携带命中关键词但不携带页面其余文本正文；日志不输出规则 JSON、事件正文或文本/a11y 内容。 | InnerAPI | 数据最小化 |
+| AC-14.4 | GIVEN 同一 ruleSet 中两条不同 rule 对同一页面均命中 true（或同一操作均命中点击）；WHEN 组织事件；THEN 一份 JSON 包含两条 rule 的完整命中信息，应用向 SA 发送一次异步事件 IPC。 | InnerAPI | 边界 |
+| AC-14.5 | GIVEN 同一 SA 的 ruleSet-A/B 对同一页面均命中；WHEN 组织事件；THEN 一份合并 JSON 包含两个 ruleSet 的命中信息，应用向 SA 发送一次异步事件 IPC，callback-A/B 各执行一次。 | InnerAPI | 边界 |
+| AC-14.6 | GIVEN 页面退出时 ruleSet-A/B 均在该页面命中过 true；WHEN 组织 false 事件；THEN 退出事件通过数组列出 A/B 及其退出的 ruleId，分别触发对应 callback。 | InnerAPI | 边界 |
+| AC-14.7 | GIVEN 命中证据为关键词；WHEN 组织事件；THEN 事件携带命中关键词但不携带页面其余文本正文；日志不输出规则 JSON、事件正文或文本/a11y 内容。 | InnerAPI | 正常 |
 | AC-15.1 | GIVEN 待注册 rule 的两个关键区域具有正面积交集；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，整体失败，不保留部分规则。 | InnerAPI | 异常 |
 | AC-15.2 | GIVEN 待注册 ruleSet 与已注册 ruleSetId 重复（未注销）；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，整体失败，已有合法规则及其 callback 不被覆盖。 | InnerAPI | 异常 |
 | AC-15.3 | GIVEN 待注册 rule 的 `maxSize`/`maxRatio` 非法（非正、NaN、无穷值）；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，整体失败。 | InnerAPI | 异常 |
 | AC-15.4 | GIVEN 待注册 rule 任一字段类型错误（如 `inspectorIds` 含数值、`autoPlay` 为字符串）；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，整体失败。 | InnerAPI | 异常 |
 | AC-15.5 | GIVEN 待注册配置任一容量超限（rule 数、区域数、关键词数、关键词字节长度、ruleSet 数、同类型特征重复）；WHEN 调用 `RegisterPageSceneRules(ruleJson, callback)`；THEN 返回 `PARAM_INVALID(4)`，整体失败。 | InnerAPI | 异常 |
 | AC-15.6 | GIVEN 注册校验失败前 SA 已有合法 ruleSet-C；WHEN 发起包含非法项的注册请求；THEN 返回 `PARAM_INVALID(4)`，本次不保留任何部分规则，ruleSet-C 及其 callback 保持可用，可通过 ruleSet-C 独有命中验证原 callback 仍触发。 | InnerAPI | 异常 |
-| AC-16.1 | GIVEN ruleSet-A 已注册且匹配中；WHEN 成功调用 `UnregisterPageSceneRules(ruleSetId=A)`；THEN 返回 `NO_ERROR(0)`，立即停止该 ruleSet 的匹配和后续事件；WHEN 注销后再执行合格点击/页面稳定；THEN callback-A 不再收到后续事件，注销本身不生成 false 退出事件。 | InnerAPI | 生命周期 |
-| AC-16.2 | GIVEN ruleSet-A/B 均已注册且 SA 进程死亡；WHEN 应用继续执行合格点击和页面稳定；THEN 不向已死亡 SA 上报遗留事件，死亡清理只清理本地注册/pending，不生成场景退出报告，日志不含业务正文。 | InnerAPI | 生命周期 |
-| AC-16.3 | GIVEN SA 连接断开后重连；WHEN 重连后执行合格点击；THEN 原注册不自动恢复，SA 需重新注册；重新注册前无该 ruleSet 事件。 | InnerAPI | 生命周期 |
+| AC-16.1 | GIVEN ruleSet-A 已注册且匹配中；WHEN 成功调用 `UnregisterPageSceneRules(ruleSetId=A)`；THEN 返回 `NO_ERROR(0)`，立即停止该 ruleSet 的匹配和后续事件；WHEN 注销后再执行合格点击/页面稳定；THEN callback-A 不再收到后续事件，注销本身不生成 false 退出事件。 | InnerAPI | 正常 |
+| AC-16.2 | GIVEN ruleSet-A/B 均已注册且 SA 进程死亡；WHEN 应用继续执行合格点击和页面稳定；THEN 不向已死亡 SA 上报遗留事件，死亡清理只清理本地注册/pending，不生成场景退出报告，日志不含业务正文。 | InnerAPI | 正常 |
+| AC-16.3 | GIVEN SA 连接断开后重连；WHEN 重连后执行合格点击；THEN 原注册不自动恢复，SA 需重新注册；重新注册前无该 ruleSet 事件。 | InnerAPI | 正常 |
 | AC-16.4 | GIVEN 应用到 SA 的共享异步上报通道断开且存在待发送事件；WHEN 尝试发送该事件；THEN 该事件丢弃且不重试，记录不含业务正文的断链日志；清理后不再向该订阅发送事件。 | InnerAPI | 异常 |
 | AC-16.5 | GIVEN 一次包含 ruleSet-A/B 的合并事件已送达 SA，共享通道正常；接收侧保留 A 的规则路由但将 callback-A 置空，callback-B 有效；WHEN 接收侧分发该次事件；THEN callback-B 执行一次并获得 B 的命中结果，callback-A 缺失不阻断 B，诊断日志不含业务正文。 | InnerAPI | 异常 |
-| AC-16.6 | GIVEN 应用未注册搜索识别规则或 SA 已注销全部 ruleSet；WHEN 页面稳定、点击等事件到达；THEN 按搜索注册状态快速返回，不新增控件树扫描、不进行关键词/控件特征匹配。 | InnerAPI | 兼容 |
-| AC-17.1 | GIVEN 应用未注册本特性规则；WHEN 执行正常点击、触摸和页面稳定；THEN 无本特性新增上报，应用原有回调次数和无障碍呈现保持不变。 | InnerAPI | 兼容 |
-| AC-17.2 | GIVEN 目标设备已注册规则，典型规模约 500 个节点、最多 5 条规则、每规则最多 5 个区域；WHEN 测量页面稳定后单次搜索存在性扫描耗时并记录 P50/P95/P99；THEN 单次遍历匹配在 10 ms 内完成。 | InnerAPI | 性能 |
-| AC-17.3 | GIVEN 目标设备已注册规则；WHEN 测量搜索点击链路相对未配置基准的新增耗时并记录 P50/P95/P99；THEN Inspector ID 命中路径与区域/关键词回退路径（从响应节点向下最多 10 层）的新增处理时延均小于 1 ms。 | InnerAPI | 性能 |
-| AC-17.4 | GIVEN 目标设备连接正常；WHEN 测量同步配置 IPC 端到端耗时、异步事件上报端到端耗时并记录 P50/P95/P99；THEN 配置与上报 IPC 均不超过 5 ms。 | InnerAPI | 性能 |
-| AC-17.5 | GIVEN 已注册 6～10 条合法规则；WHEN 测量页面扫描耗时；THEN 记录耗时退化曲线，不作为 10 ms 强制指标，但提供诊断统计（扫描节点数、命中早停位置）。 | InnerAPI | 性能/兼容 |
-| AC-17.6 | GIVEN 目标设备已注册规则；WHEN 白盒评估 CPU、内存和功耗增量；THEN 无资源可感知增量。 | InnerAPI | 性能 |
-| AC-18.1 | GIVEN 页面内容来自 Web 组件或 UIExtension；WHEN 页面稳定；THEN 不参与搜索功能识别，不产生 true 事件。 | InnerAPI | 范围 |
-| AC-18.2 | GIVEN 应用处于多窗口或多实例场景；WHEN 页面稳定；THEN 搜索识别以当前 UIContent 主 Container 及其 ArkUI 子 Container 为边界，不使用无过滤的全进程容器遍历混入其他实例。 | InnerAPI | 范围 |
-| AC-18.3 | GIVEN 命中证据位于当前应用实例组件树内部的类弹窗场景；WHEN 页面稳定；THEN 类弹窗参与识别，命中按最终可见矩形中心点判定。 | InnerAPI | 范围 |
-| AC-18.4 | GIVEN 当前 UIContent 存在 ArkUI 内部框架创建的独立子窗；WHEN 页面稳定；THEN 子窗参与识别，Rect 映射到主窗口坐标后匹配，PageName 为 `<主窗口PageName>+Dialog`。 | InnerAPI | 范围 |
-| AC-18.5 | GIVEN Demo 应用覆盖 Navigation/Router、全部关键词信息来源、英文忽略大小写、五类关键控件、`maxSize/maxRatio/autoPlay`、中心点区域命中、ContentChange 稳定门控、true/退出状态、列表滚动后 Inspector ID 精确命中、ID 未命中区域/关键词回退、类弹窗和 ArkUI 独立子窗；WHEN 执行 Demo 验证；THEN 各场景与规则定义一致。 | InnerAPI | 范围/验证 |
-| AC-18.6 | GIVEN UT 覆盖 Inspector ID 大小写/前缀/子串/内部 nodeId/父子节点负例、空 ID 和未命中回退、Inspector ID 存在性模糊命中、不可见文本排除、多规则/多 ruleSet、非法配置（含关键区域缺失）、尺寸和比例边界、同操作去重、动态消失、后台切换、SA 死亡清理、事件字段完整性及排除范围；WHEN 执行 UT；THEN 用例全部通过。 | InnerAPI | 范围/验证 |
+| AC-16.6 | GIVEN 应用未注册搜索识别规则或 SA 已注销全部 ruleSet；WHEN 页面稳定、点击等事件到达；THEN 按搜索注册状态快速返回，不新增控件树扫描、不进行关键词/控件特征匹配。 | InnerAPI | 边界 |
+| AC-17.1 | GIVEN 应用未注册本特性规则；WHEN 执行正常点击、触摸和页面稳定；THEN 无本特性新增上报，应用原有回调次数和无障碍呈现保持不变。 | InnerAPI | 边界 |
+| AC-17.2 | GIVEN 目标设备已注册规则，典型规模约 500 个节点、最多 5 条规则、每规则最多 5 个区域；WHEN 测量页面稳定后单次搜索存在性扫描耗时并记录 P50/P95/P99；THEN 单次遍历匹配在 10 ms 内完成。 | InnerAPI | 正常 |
+| AC-17.3 | GIVEN 目标设备已注册规则；WHEN 测量搜索点击链路相对未配置基准的新增耗时并记录 P50/P95/P99；THEN Inspector ID 命中路径与区域/关键词回退路径（从响应节点向下最多 10 层）的新增处理时延均小于 1 ms。 | InnerAPI | 正常 |
+| AC-17.4 | GIVEN 目标设备连接正常；WHEN 测量同步配置 IPC 端到端耗时、异步事件上报端到端耗时并记录 P50/P95/P99；THEN 配置与上报 IPC 均不超过 5 ms。 | InnerAPI | 正常 |
+| AC-17.5 | GIVEN 已注册 6～10 条合法规则；WHEN 测量页面扫描耗时；THEN 记录耗时退化曲线，不作为 10 ms 强制指标，但提供诊断统计（扫描节点数、命中早停位置）。 | InnerAPI | 边界 |
+| AC-17.6 | GIVEN 目标设备已注册规则；WHEN 白盒评估 CPU、内存和功耗增量；THEN 无资源可感知增量。 | InnerAPI | 正常 |
+| AC-18.1 | GIVEN 页面内容来自 Web 组件或 UIExtension；WHEN 页面稳定；THEN 不参与搜索功能识别，不产生 true 事件。 | InnerAPI | 正常 |
+| AC-18.2 | GIVEN 应用处于多窗口或多实例场景；WHEN 页面稳定；THEN 搜索识别以当前 UIContent 主 Container 及其 ArkUI 子 Container 为边界，不使用无过滤的全进程容器遍历混入其他实例。 | InnerAPI | 正常 |
+| AC-18.3 | GIVEN 命中证据位于当前应用实例组件树内部的类弹窗场景；WHEN 页面稳定；THEN 类弹窗参与识别，命中按最终可见矩形中心点判定。 | InnerAPI | 正常 |
+| AC-18.4 | GIVEN 当前 UIContent 存在 ArkUI 内部框架创建的独立子窗；WHEN 页面稳定；THEN 子窗参与识别，Rect 映射到主窗口坐标后匹配，PageName 为 `<主窗口PageName>+Dialog`。 | InnerAPI | 正常 |
+| AC-18.5 | GIVEN Demo 应用覆盖 Navigation/Router、全部关键词信息来源、英文忽略大小写、五类关键控件、`maxSize/maxRatio/autoPlay`、中心点区域命中、ContentChange 稳定门控、true/退出状态、列表滚动后 Inspector ID 精确命中、ID 未命中区域/关键词回退、类弹窗和 ArkUI 独立子窗；WHEN 执行 Demo 验证；THEN 各场景与规则定义一致。 | InnerAPI | 正常 |
+| AC-18.6 | GIVEN UT 覆盖 Inspector ID 大小写/前缀/子串/内部 nodeId/父子节点负例、空 ID 和未命中回退、Inspector ID 存在性模糊命中、不可见文本排除、多规则/多 ruleSet、非法配置（含关键区域缺失）、尺寸和比例边界、同操作去重、动态消失、后台切换、SA 死亡清理、事件字段完整性及排除范围；WHEN 执行 UT；THEN 用例全部通过。 | InnerAPI | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
-| AC-1.1 | R-1 | TASK-09 | 集成测试：下发 TEXT_EDITOR 规则 | 代码审查 |
-| AC-1.2 | R-2 | TASK-09 | 集成测试：≥2 输入控件页面 | 代码审查 |
-| AC-1.3 | R-2 | TASK-09 | 集成测试：0-1 输入控件页面 | 代码审查 |
-| AC-1.4 | R-3 | TASK-09 | 集成测试：includeText=true | 代码审查 |
-| AC-2.1 | R-4 | TASK-09 | 集成测试：命中→退出 | 代码审查 |
-| AC-2.2 | R-4 | TASK-09 | 集成测试：退出后不重复上报 | 代码审查 |
-| AC-2.3 | R-4 | TASK-09 | 集成测试：主动 GetPageScene | 代码审查 |
-| AC-3.1 | R-5 | TASK-09 | 代码评审：OnVsyncEnd 收敛 | 代码审查 |
-| AC-3.2 | R-5 | TASK-09 | 集成测试：滚动中延后 | 代码审查 |
-| AC-3.3 | R-5 | TASK-09 | 代码评审 | 代码审查 |
-| AC-4.1 | R-6 | TASK-09 | 集成测试：仅页面场景规则化感知注册 | 代码审查 |
-| AC-4.2 | R-6 | TASK-09 | 代码评审 | 代码审查 |
-| AC-5.1 | R-7 | TASK-09 | 单元测试：注册成功开启检测 | 代码审查 |
-| AC-5.2 | R-7 | TASK-09 | 单元测试：最后一个规则集注销关闭检测 | 代码审查 |
-| AC-5.3 | R-8 | TASK-09 | 代码评审 | 代码审查 |
-| AC-6.1 | R-9 | TASK-09 | 集成测试 | 代码审查 |
-| AC-6.2 | R-9 | TASK-09 | 代码评审（预留） | 代码审查 |
-| AC-6.3 | R-10 | TASK-09 | 代码评审（预留） | 代码审查 |
+| AC-1.1 | R-1 | TASK-09 | 集成测试：下发 TEXT_EDITOR 规则 | 正常 |
+| AC-1.2 | R-2 | TASK-09 | 集成测试：≥2 输入控件页面 | 正常 |
+| AC-1.3 | R-2 | TASK-09 | 集成测试：0-1 输入控件页面 | 正常 |
+| AC-1.4 | R-3 | TASK-09 | 集成测试：includeText=true | 正常 |
+| AC-2.1 | R-4 | TASK-09 | 集成测试：命中→退出 | 正常 |
+| AC-2.2 | R-4 | TASK-09 | 集成测试：退出后不重复上报 | 正常 |
+| AC-2.3 | R-4 | TASK-09 | 集成测试：主动 GetPageScene | 正常 |
+| AC-3.1 | R-5 | TASK-09 | 代码评审：OnVsyncEnd 收敛 | 正常 |
+| AC-3.2 | R-5 | TASK-09 | 集成测试：滚动中延后 | 正常 |
+| AC-3.3 | R-5 | TASK-09 | 代码评审 | 正常 |
+| AC-4.1 | R-6 | TASK-09 | 集成测试：仅页面场景规则化感知注册 | 正常 |
+| AC-4.2 | R-6 | TASK-09 | 代码评审 | 正常 |
+| AC-5.1 | R-7 | TASK-09 | 单元测试：注册成功开启检测 | 正常 |
+| AC-5.2 | R-7 | TASK-09 | 单元测试：最后一个规则集注销关闭检测 | 正常 |
+| AC-5.3 | R-8 | TASK-09 | 代码评审 | 正常 |
+| AC-6.1 | R-9 | TASK-09 | 集成测试 | 正常 |
+| AC-6.2 | R-9 | TASK-09 | 代码评审（预留） | 正常 |
+| AC-6.3 | R-10 | TASK-09 | 代码评审（预留） | 正常 |
 
 ### 搜索增量追溯
 
-| AC | 关联规则 | 可观察表面 |
+| AC编号 | 关联规则 | 可观察表面 |
 |----|----------|------------|
 | AC-7.1、AC-7.16、AC-7.17、AC-7.18 | R-11 | InnerAPI |
 | AC-7.2～AC-7.15、AC-7.19、AC-15.1～AC-15.6 | R-12、R-18 | InnerAPI |
@@ -297,11 +297,11 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 | AC-11.1～AC-11.3 | R-19 | InnerAPI |
 | AC-12.1～AC-12.5 | R-20、R-21 | InnerAPI |
 | AC-13.1、AC-13.2、AC-13.12 | R-22 | InnerAPI |
-| AC-13.3 | R-23 | InnerAPI |
+| AC-13.3 | R-23 | 正常 |
 | AC-13.4～AC-13.11 | R-24 | InnerAPI |
-| AC-13.13 | R-23、R-13 | InnerAPI |
+| AC-13.13 | R-23、R-13 | 正常 |
 | AC-14.1～AC-14.7 | R-25、R-26 | InnerAPI |
-| AC-16.1 | R-27 | InnerAPI |
+| AC-16.1 | R-27 | 正常 |
 | AC-16.2、AC-16.3 | R-27、R-28 | InnerAPI |
 | AC-16.4、AC-16.5 | R-29 | InnerAPI |
 | AC-16.6、AC-17.1 | R-30 | InnerAPI |
@@ -329,7 +329,7 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 
 ### 搜索识别规则
 
-| 规则 ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联 AC |
+| 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |---------|------|----------|----------|-----------|---------|
 | R-11 | 行为 | SA 注册合法搜索识别 ruleJson | 注册返回 `NO_ERROR` 并参与后续存在性/点击判定 | 同一 SA 最多两个 ruleSet；每 ruleSet ≤10 rule；每 rule 关键区域必填（≥1）且 ≤5 区域/5 关键词；关键词 ≤20 UTF-8 字节；`inspectorIds` 每项非空字符串且注册时去重 | AC-7.1、AC-7.16、AC-7.17、AC-7.18 |
 | R-12 | 异常 | ruleJson 含空 ID、关键区域缺失/为空、非法字段/类型、容量超限、同 ruleSet 重复 ruleId、重复 ruleSetId、同 rule 区域重叠、同类型特征重复、非法 `maxSize`/`maxRatio` | 返回 `PARAM_INVALID`，配置整体不生效 | 不部分接受；多字节关键词按编码后字节数整体校验，不截断 | AC-7.2～AC-7.15、AC-7.19、AC-15.1～AC-15.6 |
@@ -337,22 +337,22 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 | R-14 | 行为 | Image/Swiper/Search/Button/TextInput 满足已配置特征且中心点落入关键区域 | 页面具备搜索功能（关键控件证据） | 不同类型 OR、同类型约束 AND；`maxRatio=width/height<=maxRatio` 含等于；最终可见高度 0 不命中；`maxSize`/`maxRatio` 为可选字段 | AC-9.1～AC-9.10 |
 | R-15 | 行为 | `pageType=Navigation` | 按顶部 NavDestination 名匹配页面 | 不以拼接字符串直接匹配；无匹配则不参与 | AC-10.1、AC-10.6 |
 | R-16 | 行为 | `pageType=Router` | 按顶部 pageUrl 匹配页面 | 无匹配则不参与 | AC-10.2、AC-10.6 |
-| R-17 | 几何/范围 | 主页面、类弹窗与当前 UIContent 的 ArkUI 子窗稳定 | 子窗 Rect 映射主窗坐标后参与区域匹配；PageName=`<主窗口PageName>+Dialog` | 不使用无过滤全进程容器遍历 | AC-10.3～AC-10.7、AC-18.3、AC-18.4 |
+| R-17 | 边界 | 主页面、类弹窗与当前 UIContent 的 ArkUI 子窗稳定 | 子窗 Rect 映射主窗坐标后参与区域匹配；PageName=`<主窗口PageName>+Dialog` | 不使用无过滤全进程容器遍历 | AC-10.3～AC-10.7、AC-18.3、AC-18.4 |
 | R-18 | 异常 | 任一非法配置项存在 | 整组 `PARAM_INVALID` 且不保留部分规则 | 已有合法规则与 callback 保持 | AC-7.2～AC-7.15、AC-15.1～AC-15.6 |
-| R-19 | 状态 | 页面稳定且首次具备搜索功能 | 上报一次 true；证据变化状态不变不重复 | 转场/滚动/抛滑期间不扫描不上报 | AC-11.1～AC-11.3 |
-| R-20 | 状态 | 特征消失、路由离开或后台 | 上报一次 false；恢复/重新出现允许再 true | 退出至多一次；A false 先于 B true | AC-12.1～AC-12.5 |
-| R-21 | 生命周期 | 重复退出入口 | false 幂等去重 | 同一次离开只产出一条 false | AC-12.5 |
+| R-19 | 行为 | 页面稳定且首次具备搜索功能 | 上报一次 true；证据变化状态不变不重复 | 转场/滚动/抛滑期间不扫描不上报 | AC-11.1～AC-11.3 |
+| R-20 | 恢复 | 特征消失、路由离开或后台 | 上报一次 false；恢复/重新出现允许再 true | 退出至多一次；A false 先于 B true | AC-12.1～AC-12.5 |
+| R-21 | 行为 | 重复退出入口 | false 幂等去重 | 同一次离开只产出一条 false | AC-12.5 |
 | R-22 | 行为 | 开发者 `onClick`/`onTouch` 实际执行 | 产生可去重的搜索点击候选 | 回调未执行不产生候选；同操作去重；两次独立点击分别上报 | AC-13.1、AC-13.2、AC-13.12 |
 | R-23 | 行为 | 响应控件自身 Inspector ID 区分大小写完整精确匹配 `inspectorIds` | 该 rule 搜索点击直接命中并跳过区域/关键词 | 不匹配内部 nodeId、前缀、子串、祖先/后代；存在性扫描使用独立子串模糊匹配，不受点击精确语义约束；不旁路页面/回调/去重/稳定门控/合并 | AC-13.3、AC-13.13 |
-| R-24 | 行为/边界 | ID 未配置、为空或未命中 | 从响应控件向下最多 10 层按“区域 OR 关键词”回退 | 命中立即返回；禁止全页面回退；不稳定时保留候选稳定后消费一次 | AC-13.4～AC-13.11 |
+| R-24 | 边界 | ID 未配置、为空或未命中 | 从响应控件向下最多 10 层按“区域 OR 关键词”回退 | 命中立即返回；禁止全页面回退；不稳定时保留候选稳定后消费一次 | AC-13.4～AC-13.11 |
 | R-25 | 行为 | true/点击/false 事件形成 | 字段符合契约，空字段省略 | 不携带回调类型、触摸阶段或原始事件参数 | AC-14.1～AC-14.3 |
-| R-26 | IPC/并发 | 多规则/多 ruleSet 命中 | 一份 JSON、一次异步 IPC，按 ruleSet 分别 callback | 退出事件明确退出 rule | AC-14.4～AC-14.7 |
-| R-27 | 生命周期 | 注销、SA 死亡、重连 | 停止匹配、幂等清理、按需重注册 | 注销/死亡不上报退出；清理后无遗留事件 | AC-16.1～AC-16.3 |
-| R-28 | 生命周期 | SA 死亡 | 本地注册/pending 清理 | 不向已死亡 SA 上报 | AC-16.2、AC-16.3 |
+| R-26 | 边界 | 多规则/多 ruleSet 命中 | 一份 JSON、一次异步 IPC，按 ruleSet 分别 callback | 退出事件明确退出 rule | AC-14.4～AC-14.7 |
+| R-27 | 恢复 | 注销、SA 死亡、重连 | 停止匹配、幂等清理、按需重注册 | 注销/死亡不上报退出；清理后无遗留事件 | AC-16.1～AC-16.3 |
+| R-28 | 异常 | SA 死亡 | 本地注册/pending 清理 | 不向已死亡 SA 上报 | AC-16.2、AC-16.3 |
 | R-29 | 异常 | IPC 断开或 callback 失败 | 当前事件丢弃不重试；其他 callback 独立处理 | 日志不含业务正文 | AC-16.4、AC-16.5 |
-| R-30 | 兼容 | 未注册搜索识别规则 | 按搜索注册状态快速返回，不新增扫描/匹配 | 原应用回调和无障碍呈现不变 | AC-16.6、AC-17.1 |
-| R-31 | 性能 | 已注册正常负载 | 满足 10ms/1ms/5ms 及资源预算 | 目标设备 P50/P95/P99；6～10 规则记录退化曲线 | AC-17.2～AC-17.6 |
-| R-32 | 范围 | 排除范围验证 | Web/UIExtension/多窗口/多实例不参与；类弹窗与当前 UIContent 的 ArkUI 子窗参与 | Demo/UT 基线覆盖 | AC-18.1～AC-18.6 |
+| R-30 | 边界 | 未注册搜索识别规则 | 按搜索注册状态快速返回，不新增扫描/匹配 | 原应用回调和无障碍呈现不变 | AC-16.6、AC-17.1 |
+| R-31 | 边界 | 已注册正常负载 | 满足 10ms/1ms/5ms 及资源预算 | 目标设备 P50/P95/P99；6～10 规则记录退化曲线 | AC-17.2～AC-17.6 |
+| R-32 | 边界 | 排除范围验证 | Web/UIExtension/多窗口/多实例不参与；类弹窗与当前 UIContent 的 ArkUI 子窗参与 | Demo/UT 基线覆盖 | AC-18.1～AC-18.6 |
 
 ## 搜索规则注册约束
 
@@ -521,12 +521,12 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|---------|---------|
-| VM-1 | AC-1.1..1.4 / R-1 / R-2 / R-3 | 集成测试 | TEXT_EDITOR 规则下发、命中检测、上报结果结构 |
-| VM-2 | AC-2.1..2.3 / R-4 | 集成测试 | TEXT_EDITOR_EXIT 退出上报、命中态清理 |
-| VM-3 | AC-3.1..3.3 / R-5 | 代码评审 | OnVsyncEnd FlushPageSceneNodeChanged 收敛 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4 / R-1 / R-2 / R-3 | 集成测试 | TEXT_EDITOR 规则下发、命中检测、上报结果结构 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3 / R-4 | 集成测试 | TEXT_EDITOR_EXIT 退出上报、命中态清理 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3 / R-5 | 代码评审 | OnVsyncEnd FlushPageSceneNodeChanged 收敛 |
 | VM-4 | AC-4.1 / AC-4.2 / R-6 | 集成测试 | 仅页面场景规则化感知注册时稳定点仍触发 |
-| VM-5 | AC-5.1..5.3 / R-7 / R-8 | 单元测试 + 代码评审 | 原子注册开关 + UI 线程调度 |
-| VM-6 | AC-6.1..6.3 / R-9 / R-10 | 代码评审 | ruleJson 下发 + Web/UIExtension 预留 |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3 / R-7 / R-8 | 单元测试 + 代码评审 | 原子注册开关 + UI 线程调度 |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3 / R-9 / R-10 | 代码评审 | ruleJson 下发 + Web/UIExtension 预留 |
 
 ### 搜索增量验证映射（计划）
 
@@ -534,14 +534,14 @@ PageScene 是 UISession 提供的页面场景感知能力。本规格定义文�
 
 | 编号 | 对应规格项 | 测试入口 | 验证方式 | 通过标准 |
 | ------ | ------------ | ---------- | ---------- | ---------- |
-| VM-7 | AC-7.1～AC-7.19、AC-15.1～AC-15.6 / R-11、R-12、R-18 | `test/unittest/core/manager/page_scene_rule_manager_test_ng.cpp`：搜索规则解析、容量、UTF-8、重叠、重复 ID、双 ruleSet 注册注销 | 单测 + Proxy/Stub 集成 | 合法配置成功；非法配置统一 `PARAM_INVALID`；容量与重叠边界符合规则 |
-| VM-8 | AC-8.1～AC-8.11、AC-9.1～AC-9.10 / R-13、R-14 | 关键词来源、大小写、多字节、可见性 UT；五类控件及尺寸/比例/autoPlay 边界 UT | 单测 + 集成 | 任一来源/特征命中均产生正确 true 证据；边界符合规则 |
-| VM-9 | AC-10.1～AC-10.7 / R-15、R-16、R-17 | Navigation/Router Demo；变换/裁剪、主窗偏移子窗和 Dialog Demo | 单测 + 集成 | 页面按 pageType 独立匹配；子窗映射后中心点判定正确；PageName 带 `+Dialog` |
-| VM-10 | AC-11.1～AC-11.3、AC-12.1～AC-12.5 / R-19、R-20、R-21 | ContentChange 正负例、动态刷新、路由替换、前后台和顺序测试 | 集成 | true/false 去重正确；A false 先于 B true；退出至多一次 |
-| VM-11 | AC-13.1～AC-13.13 / R-22、R-23、R-24 | 触屏/鼠标、onClick/onTouch、列表滚动、ID 正反例、区域/关键词回退、CANCEL/长按、稳定门控测试 | 单测 + 集成 | 仅实际回调形成候选；ID 精确命中越区域；未命中时 ≤10 层回退；负例全部不误匹配 |
-| VM-12 | AC-14.1～AC-14.7 / R-25、R-26 | JSON schema 断言、双 ruleSet/多 rule 事件字段、一次 IPC 计数 | 集成 | 三类事件字段完整；一份 JSON/一次 IPC；按 ruleSet 分别 callback |
-| VM-13 | AC-16.1～AC-16.6 / R-27、R-28、R-29 | 注销、死亡、重连、IPC 故障注入和日志扫描 | 集成 + 故障注入 | 注销/死亡幂等；重连需重注册；失败不重试；日志无正文 |
-| VM-14 | AC-17.1～AC-17.6、AC-18.1～AC-18.6 / R-30、R-31、R-32 | 目标设备 P50/P95/P99 benchmark；未配置/配置对照；排除范围与 Demo/UT 清单 | 性能测试 + 集成 | 未配置无新增扫描；10ms/1ms/5ms 达标；排除范围与测试资产符合基线 |
+| VM-7 | AC-7.1～AC-7.19、AC-15.1～AC-15.6 / R-11、R-12、R-18、AC-7.10、AC-7.11、AC-7.12、AC-7.13、AC-7.14、AC-7.15、AC-7.16、AC-7.17、AC-7.18、AC-7.2、AC-7.3、AC-7.4、AC-7.5、AC-7.6、AC-7.7、AC-7.8、AC-7.9 | `test/unittest/core/manager/page_scene_rule_manager_test_ng.cpp`：搜索规则解析、容量、UTF-8、重叠、重复 ID、双 ruleSet 注册注销 | 单测 + Proxy/Stub 集成 | 合法配置成功；非法配置统一 `PARAM_INVALID`；容量与重叠边界符合规则 |
+| VM-8 | AC-8.1～AC-8.11、AC-9.1～AC-9.10 / R-13、R-14、AC-8.10、AC-8.2、AC-8.3、AC-8.4、AC-8.5、AC-8.6、AC-8.7、AC-8.8、AC-8.9 | 关键词来源、大小写、多字节、可见性 UT；五类控件及尺寸/比例/autoPlay 边界 UT | 单测 + 集成 | 任一来源/特征命中均产生正确 true 证据；边界符合规则 |
+| VM-9 | AC-10.1～AC-10.7 / R-15、R-16、R-17、AC-10.2、AC-10.3、AC-10.4、AC-10.5、AC-10.6 | Navigation/Router Demo；变换/裁剪、主窗偏移子窗和 Dialog Demo | 单测 + 集成 | 页面按 pageType 独立匹配；子窗映射后中心点判定正确；PageName 带 `+Dialog` |
+| VM-10 | AC-11.1～AC-11.3、AC-12.1～AC-12.5 / R-19、R-20、R-21、AC-11.2 | ContentChange 正负例、动态刷新、路由替换、前后台和顺序测试 | 集成 | true/false 去重正确；A false 先于 B true；退出至多一次 |
+| VM-11 | AC-13.1～AC-13.13 / R-22、R-23、R-24、AC-13.10、AC-13.11、AC-13.12、AC-13.2、AC-13.3、AC-13.4、AC-13.5、AC-13.6、AC-13.7、AC-13.8、AC-13.9 | 触屏/鼠标、onClick/onTouch、列表滚动、ID 正反例、区域/关键词回退、CANCEL/长按、稳定门控测试 | 单测 + 集成 | 仅实际回调形成候选；ID 精确命中越区域；未命中时 ≤10 层回退；负例全部不误匹配 |
+| VM-12 | AC-14.1～AC-14.7 / R-25、R-26、AC-14.2、AC-14.3、AC-14.4、AC-14.5、AC-14.6 | JSON schema 断言、双 ruleSet/多 rule 事件字段、一次 IPC 计数 | 集成 | 三类事件字段完整；一份 JSON/一次 IPC；按 ruleSet 分别 callback |
+| VM-13 | AC-16.1～AC-16.6 / R-27、R-28、R-29、AC-16.2、AC-16.3、AC-16.4、AC-16.5 | 注销、死亡、重连、IPC 故障注入和日志扫描 | 集成 + 故障注入 | 注销/死亡幂等；重连需重注册；失败不重试；日志无正文 |
+| VM-14 | AC-17.1～AC-17.6、AC-18.1～AC-18.6 / R-30、R-31、R-32、AC-17.2、AC-17.3、AC-17.4、AC-17.5、AC-12.2、AC-12.3、AC-12.4、AC-15.2、AC-15.3、AC-15.4、AC-15.5、AC-18.2、AC-18.3、AC-18.4、AC-18.5、AC-9.2、AC-9.3、AC-9.4、AC-9.5、AC-9.6、AC-9.7、AC-9.8、AC-9.9 | 目标设备 P50/P95/P99 benchmark；未配置/配置对照；排除范围与 Demo/UT 清单 | 性能测试 + 集成 | 未配置无新增扫描；10ms/1ms/5ms 达标；排除范围与测试资产符合基线 |
 
 ## API 变更分析
 

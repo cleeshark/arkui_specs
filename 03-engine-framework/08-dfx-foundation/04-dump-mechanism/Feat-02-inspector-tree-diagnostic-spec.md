@@ -21,17 +21,17 @@
 
 | 类型 | 内容 | 说明 |
 |------|------|------|
-| ADDED | Inspector 类完整树形序列化规格 | inspector.h:56-87 声明 Inspector 静态工具类，包含 GetInspector / GetInspectorByKey / GetInspectorNodeByKey / GetFrameNodeByKey / GetInspectorOfNode / GetSubWindowInspector / GetInspectorTree / GetFreeNodesInspector 等方法 |
-| ADDED | GetInspector 主流程规格 | inspector.cpp:787-832 实现 GetInspector(isLayoutInspector, filter, needThrow)：创建 JSON root → GetContextInfo 写入 Width/Height/Resolution → 获取 StageManager 最后一页 → GetFrameNodeChildren 收集子节点 → GetInspectorInfo 递归构建 JSON 树 |
-| ADDED | GetInspectorByKey BFS 搜索规格 | inspector.cpp:857-891 实现 GetInspectorByKey(root, key, notDetach)：使用广度优先搜索，两层 vector 轮换，匹配 GetInspectorId() 返回的目标 UINode |
-| ADDED | GetContextInfo 上下文信息规格 | inspector.cpp:537-546 实现 GetContextInfo：Width = rootWidth * viewScale，Height = rootHeight * viewScale，Resolution = PipelineBase::GetCurrentDensity()，同时设置全局 deviceRect 用于 rect 约束 |
-| ADDED | PutNodeInfoToJsonNode 节点信息写入规格 | inspector.cpp:329-341 实现 PutNodeInfoToJsonNode：INSPECTOR_RECT（相对窗口的 bounds，格式 "left,top,width,height"）、INSPECTOR_DEBUGLINE（源码行号），isActive 为 false 时 rect 为空 |
-| ADDED | InspectorFilter 属性过滤规格 | inspector_filter.h:38-71 定义 FixedAttrBit 枚举（8 个位：ID/CONTENT/SRC/EDITABLE/SCROLLABLE/SELECTABLE/FOCUSABLE/FOCUSED）和 InspectorFilter 类（filterFixed 位掩码 / filterExt 向量 / filterId / filterDepth / isFreeNodesEnable） |
-| ADDED | GetInspectorChildren 递归树构建规格 | inspector.cpp:391-479 实现 GetInspectorChildren：SpanNode 特殊处理 / CustomNode 在非 LayoutInspector 时跳过 / 内部节点过滤 / NavDestination 自定义节点处理 / 深度递减控制 / JSON 非法字符串过滤 |
+| ADDED | Inspector 类完整树形序列化规格 | frameworks/core/components_ng/base/inspector.h:56-87 声明 Inspector 静态工具类，包含 GetInspector / GetInspectorByKey / GetInspectorNodeByKey / GetFrameNodeByKey / GetInspectorOfNode / GetSubWindowInspector / GetInspectorTree / GetFreeNodesInspector 等方法 |
+| ADDED | GetInspector 主流程规格 | frameworks/core/components_ng/base/inspector.cpp:787-832 实现 GetInspector(isLayoutInspector, filter, needThrow)：创建 JSON root → GetContextInfo 写入 Width/Height/Resolution → 获取 StageManager 最后一页 → GetFrameNodeChildren 收集子节点 → GetInspectorInfo 递归构建 JSON 树 |
+| ADDED | GetInspectorByKey BFS 搜索规格 | frameworks/core/components_ng/base/inspector.cpp:857-891 实现 GetInspectorByKey(root, key, notDetach)：使用广度优先搜索，两层 vector 轮换，匹配 GetInspectorId() 返回的目标 UINode |
+| ADDED | GetContextInfo 上下文信息规格 | frameworks/core/components_ng/base/inspector.cpp:537-546 实现 GetContextInfo：Width = rootWidth * viewScale，Height = rootHeight * viewScale，Resolution = PipelineBase::GetCurrentDensity()，同时设置全局 deviceRect 用于 rect 约束 |
+| ADDED | PutNodeInfoToJsonNode 节点信息写入规格 | frameworks/core/components_ng/base/inspector.cpp:329-341 实现 PutNodeInfoToJsonNode：INSPECTOR_RECT（相对窗口的 bounds，格式 "left,top,width,height"）、INSPECTOR_DEBUGLINE（源码行号），isActive 为 false 时 rect 为空 |
+| ADDED | InspectorFilter 属性过滤规格 | interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:38-71 定义 FixedAttrBit 枚举（8 个位：ID/CONTENT/SRC/EDITABLE/SCROLLABLE/SELECTABLE/FOCUSABLE/FOCUSED）和 InspectorFilter 类（filterFixed 位掩码 / filterExt 向量 / filterId / filterDepth / isFreeNodesEnable） |
+| ADDED | GetInspectorChildren 递归树构建规格 | frameworks/core/components_ng/base/inspector.cpp:391-479 实现 GetInspectorChildren：SpanNode 特殊处理 / CustomNode 在非 LayoutInspector 时跳过 / 内部节点过滤 / NavDestination 自定义节点处理 / 深度递减控制 / JSON 非法字符串过滤 |
 | ADDED | UINode::DumpTree 双模式树形 dump 规格 | ui_node.cpp:1385-1435 实现 DumpTree(depth, hasJson, desc)：JSON 模式输出 childSize/ID/Depth/InstanceId/AccessibilityId/IsDisappearing；文本模式输出 DumpBasicInfo + DumpInfo；不可见/非活跃节点跳过（除非 IsDumpAllNodes）；LazyForEach/Repeat 经 GetChildrenForInspector 处理；递归 children/disappearingChildren/overlay/cornerMark |
 | ADDED | FrameNode 多层 dump 规格 | frame_node.cpp:1579-1610 DumpInfo()（LastParent + CommonInfo + OnSizeChange + KeyboardShortcut + Pattern + RenderContext）、frame_node.cpp:8320-8330 DumpInfo(json)、frame_node.cpp:1186-1238 DumpCommonInfo()（FrameRect/PaintRect/BackgroundColor/ParentLayoutConstraint/Active/Freeze/Visible）、frame_node.cpp:8289-8318 DumpCommonInfo(json) |
-| ADDED | Pattern 虚函数 dump 覆盖规格 | pattern.h:335-345 声明 8 个 dump 虚函数（DumpInfo/DumpInfo(json)/DumpSimplifyInfo/DumpAdvanceInfo/DumpAdvanceInfo(json)/DumpViewDataPageNode/DumpSimplifyInfo(shared_ptr)/DumpSimplifyInfoOnlyForParamConfig），25+ Pattern 子类覆盖 |
-| ADDED | InspectorOffscreenNodesMgr 离屏节点管理规格 | inspector.h:44-54 定义 InspectorOffscreenNodesMgr：std::set<RefPtr<FrameNode>> 存储，AddOffscreenNode/RemoveOffscreenNode/GetOffscreenNodesSize/GetOffscreenNodes/ClearOffscreenNodes |
+| ADDED | Pattern 虚函数 dump 覆盖规格 | frameworks/core/components_ng/pattern/pattern.h:335-345 声明 8 个 dump 虚函数（DumpInfo/DumpInfo(json)/DumpSimplifyInfo/DumpAdvanceInfo/DumpAdvanceInfo(json)/DumpViewDataPageNode/DumpSimplifyInfo(shared_ptr)/DumpSimplifyInfoOnlyForParamConfig），25+ Pattern 子类覆盖 |
+| ADDED | InspectorOffscreenNodesMgr 离屏节点管理规格 | frameworks/core/components_ng/base/inspector.h:44-54 定义 InspectorOffscreenNodesMgr：std::set<RefPtr<FrameNode>> 存储，AddOffscreenNode/RemoveOffscreenNode/GetOffscreenNodesSize/GetOffscreenNodes/ClearOffscreenNodes |
 | ADDED | LayoutInspector IDE 集成规格 | layout_inspector.h:39-104 定义 LayoutInspector：SupportInspector / GetInspectorTreeJsonStr / CreateLayoutInfo / GetSnapshotJson / ProcessMessages / RegisterConnectCallback / StateProfiler / RSProfiler / NodeTrace / 3D 布局 |
 
 ## 输入文档
@@ -53,52 +53,52 @@
 
 ### US-1: GetInspector 完整树形序列化
 
-- As a IDE 可视化调试工具开发者
-- I want 调用 Inspector::GetInspector 获取当前页面的完整组件树 JSON
-- So that IDE 能渲染组件树结构并显示每个节点的位置和属性
+**作为** IDE 可视化调试工具开发者
+**我想要** 调用 Inspector::GetInspector 获取当前页面的完整组件树 JSON
+**以便** IDE 能渲染组件树结构并显示每个节点的位置和属性
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-1.1 | WHEN Inspector::GetInspector(isLayoutInspector) 被调用 THEN 创建 JSON root 并设置 "$type"="root"，通过 PipelineContext::GetCurrentContext() 获取上下文，context 为空时设 needThrow=true 并返回仅含 root 的 JSON。来源：`inspector.cpp:789-796` | 正常 |
-| AC-1.2 | WHEN GetContextInfo(context, jsonRoot) 执行 THEN 写入 width=rootWidth*scale、height=rootHeight*scale、$resolution=PipelineBase::GetCurrentDensity()，同时设置全局 deviceRect=(0,0,rootWidth*scale,rootHeight*scale)。来源：`inspector.cpp:537-546` | 正常 |
-| AC-1.3 | WHEN filter.GetFilterID() 返回空 THEN 通过 StageManager::GetLastPage() 获取最后一页作为根节点，pageId 从该页获取；filter.GetFilterID() 非空时经 GetInspectorByKey(rootNode, key) 定位子树根。来源：`inspector.cpp:800-814` | 正常 |
-| AC-1.4 | WHEN key 为空且收集子节点 THEN 遍历 pageRootNode 子节点调用 GetFrameNodeChildren 过滤，当 filter.IsFreeNodesEnabled() 时调用 GetAllPageNodes 追加其他页面节点，获取 GetOverlayNode 追加 overlay 节点。来源：`inspector.cpp:816-830` | 正常 |
-| AC-1.5 | WHEN isLayoutInspector 为 true THEN GetInspectorInfo 返回外层包装 {"type":"root","content":jsonRoot,"VsyncID":frameCount,"ProcessID":pid,"WindowID":windowId}，若 filter.IsFreeNodesEnabled() 追加 "other_contents" 字段。来源：`inspector.cpp:616-630` | 正常 |
-| AC-1.6 | WHEN pageRootNode 为空或 context 为空 THEN needThrow 设为 true，返回仅含 $type="root" 的最小 JSON。来源：`inspector.cpp:793-795,811-814` | 边界 |
+| AC-1.1 | WHEN Inspector::GetInspector(isLayoutInspector) 被调用 THEN 创建 JSON root 并设置 "$type"="root"，通过 PipelineContext::GetCurrentContext() 获取上下文，context 为空时设 needThrow=true 并返回仅含 root 的 JSON。来源：`frameworks/core/components_ng/base/inspector.cpp:789-796` | 正常 |
+| AC-1.2 | WHEN GetContextInfo(context, jsonRoot) 执行 THEN 写入 width=rootWidth*scale、height=rootHeight*scale、$resolution=PipelineBase::GetCurrentDensity()，同时设置全局 deviceRect=(0,0,rootWidth*scale,rootHeight*scale)。来源：`frameworks/core/components_ng/base/inspector.cpp:537-546` | 正常 |
+| AC-1.3 | WHEN filter.GetFilterID() 返回空 THEN 通过 StageManager::GetLastPage() 获取最后一页作为根节点，pageId 从该页获取；filter.GetFilterID() 非空时经 GetInspectorByKey(rootNode, key) 定位子树根。来源：`frameworks/core/components_ng/base/inspector.cpp:800-814` | 正常 |
+| AC-1.4 | WHEN key 为空且收集子节点 THEN 遍历 pageRootNode 子节点调用 GetFrameNodeChildren 过滤，当 filter.IsFreeNodesEnabled() 时调用 GetAllPageNodes 追加其他页面节点，获取 GetOverlayNode 追加 overlay 节点。来源：`frameworks/core/components_ng/base/inspector.cpp:816-830` | 正常 |
+| AC-1.5 | WHEN isLayoutInspector 为 true THEN GetInspectorInfo 返回外层包装 {"type":"root","content":jsonRoot,"VsyncID":frameCount,"ProcessID":pid,"WindowID":windowId}，若 filter.IsFreeNodesEnabled() 追加 "other_contents" 字段。来源：`frameworks/core/components_ng/base/inspector.cpp:616-630` | 正常 |
+| AC-1.6 | WHEN pageRootNode 为空或 context 为空 THEN needThrow 设为 true，返回仅含 $type="root" 的最小 JSON。来源：`frameworks/core/components_ng/base/inspector.cpp:793-795,811-814` | 边界 |
 
 ### US-2: GetInspectorByKey BFS 查找与单节点诊断
 
-- As a 自动化测试工程师
-- I want 通过组件 key 快速定位到目标 FrameNode 节点并获取其 Inspector 信息
-- So that 能对特定组件进行精准的诊断和事件注入
+**作为** 自动化测试工程师
+**我想要** 通过组件 key 快速定位到目标 FrameNode 节点并获取其 Inspector 信息
+**以便** 能对特定组件进行精准的诊断和事件注入
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN GetInspectorByKey(root, key, notDetach) 被调用 THEN 先检查 root 自身的 InspectorId 是否匹配 key，匹配则直接返回 root。来源：`inspector.cpp:858-863` | 正常 |
-| AC-2.2 | WHEN BFS 遍历执行 THEN 使用 elements 和 elementsNext 两个 vector 轮换，每层遍历检查 InspectorId 匹配，未匹配则展开子节点到 elementsNext（reserve 为 elements.size()*2），交换后继续。来源：`inspector.cpp:865-889` | 正常 |
-| AC-2.3 | WHEN 所有层遍历完毕未匹配 THEN 返回 nullptr。来源：`inspector.cpp:890` | 边界 |
-| AC-2.4 | WHEN GetFrameNodeByKey(key, notDetach, skipoffscreenNodes) 被调用 THEN 先检查 offscreenNodesMgr（skipoffscreenNodes=false 时），遍历离屏节点调用 GetInspectorByKey 查找，未命中再从 rootElement 搜索。来源：`inspector.cpp:636-660` | 正常 |
-| AC-2.5 | WHEN GetInspectorNodeByKey(key, filter) 被调用 THEN 返回包含 $type、$ID、$rect（相对窗口 transform rect）、$debugLine、$attrs（ToJsonValue 序列化）的单节点 JSON 字符串。来源：`inspector.cpp:663-688` | 正常 |
+| AC-2.1 | WHEN GetInspectorByKey(root, key, notDetach) 被调用 THEN 先检查 root 自身的 InspectorId 是否匹配 key，匹配则直接返回 root。来源：`frameworks/core/components_ng/base/inspector.cpp:858-863` | 正常 |
+| AC-2.2 | WHEN BFS 遍历执行 THEN 使用 elements 和 elementsNext 两个 vector 轮换，每层遍历检查 InspectorId 匹配，未匹配则展开子节点到 elementsNext（reserve 为 elements.size()*2），交换后继续。来源：`frameworks/core/components_ng/base/inspector.cpp:865-889` | 正常 |
+| AC-2.3 | WHEN 所有层遍历完毕未匹配 THEN 返回 nullptr。来源：`frameworks/core/components_ng/base/inspector.cpp:890` | 边界 |
+| AC-2.4 | WHEN GetFrameNodeByKey(key, notDetach, skipoffscreenNodes) 被调用 THEN 先检查 offscreenNodesMgr（skipoffscreenNodes=false 时），遍历离屏节点调用 GetInspectorByKey 查找，未命中再从 rootElement 搜索。来源：`frameworks/core/components_ng/base/inspector.cpp:636-660` | 正常 |
+| AC-2.5 | WHEN GetInspectorNodeByKey(key, filter) 被调用 THEN 返回包含 $type、$ID、$rect（相对窗口 transform rect）、$debugLine、$attrs（ToJsonValue 序列化）的单节点 JSON 字符串。来源：`frameworks/core/components_ng/base/inspector.cpp:663-688` | 正常 |
 
 ### US-3: InspectorFilter 属性过滤
 
-- As a 性能优化工程师
-- I want InspectorFilter 通过位掩码和扩展属性列表精确控制哪些属性被序列化
-- So that 大型组件树 dump 时可以只输出必要属性，减少序列化开销
+**作为** 性能优化工程师
+**我想要** InspectorFilter 通过位掩码和扩展属性列表精确控制哪些属性被序列化
+**以便** 大型组件树 dump 时可以只输出必要属性，减少序列化开销
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN FixedAttrBit 枚举被使用 THEN 定义 8 个位：FIXED_ATTR_ID=0、FIXED_ATTR_CONTENT=1、FIXED_ATTR_SRC=2、FIXED_ATTR_EDITABLE=3、FIXED_ATTR_SCROLLABLE=4、FIXED_ATTR_SELECTABLE=5、FIXED_ATTR_FOCUSABLE=6、FIXED_ATTR_FOCUSED=7。来源：`inspector_filter.h:38-47` | 正常 |
-| AC-3.2 | WHEN InspectorFilter 默认构造 THEN filterFixed=0、filterDepth=0、isFreeNodesEnable=false，无任何过滤属性设置。来源：`inspector_filter.h:51,67-70` | 正常 |
-| AC-3.3 | WHEN SetFilterDepth(depth) 被调用 THEN GetInspectorInfo 中使用 depth 作为递归深度限制，depth-1 传递给 GetInspectorChildren。来源：`inspector_filter.h:59`, `inspector.cpp:605,610` | 正常 |
-| AC-3.4 | WHEN EnableFreeNodes() 被调用 THEN IsFreeNodesEnabled() 返回 true，GetInspector 主流程在收集子节点时调用 GetAllPageNodes 追加非当前页节点，GetInspectorInfo 中追加 "other_contents" 字段。来源：`inspector_filter.h:61`, `inspector.cpp:625-627,821-823` | 正常 |
-| AC-3.5 | WHEN IsFastFilter() 返回 true THEN FrameNode::MouseToJsonValue 等扩展属性序列化路径直接 return，跳过非固定属性序列化。来源：`inspector_filter.h:55`, `frame_node.cpp:1631-1633` | 正常 |
+| AC-3.1 | WHEN FixedAttrBit 枚举被使用 THEN 定义 8 个位：FIXED_ATTR_ID=0、FIXED_ATTR_CONTENT=1、FIXED_ATTR_SRC=2、FIXED_ATTR_EDITABLE=3、FIXED_ATTR_SCROLLABLE=4、FIXED_ATTR_SELECTABLE=5、FIXED_ATTR_FOCUSABLE=6、FIXED_ATTR_FOCUSED=7。来源：`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:38-47` | 正常 |
+| AC-3.2 | WHEN InspectorFilter 默认构造 THEN filterFixed=0、filterDepth=0、isFreeNodesEnable=false，无任何过滤属性设置。来源：`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:51,67-70` | 正常 |
+| AC-3.3 | WHEN SetFilterDepth(depth) 被调用 THEN GetInspectorInfo 中使用 depth 作为递归深度限制，depth-1 传递给 GetInspectorChildren。来源：`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:59`, `frameworks/core/components_ng/base/inspector.cpp:605,610` | 正常 |
+| AC-3.4 | WHEN EnableFreeNodes() 被调用 THEN IsFreeNodesEnabled() 返回 true，GetInspector 主流程在收集子节点时调用 GetAllPageNodes 追加非当前页节点，GetInspectorInfo 中追加 "other_contents" 字段。来源：`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:61`, `frameworks/core/components_ng/base/inspector.cpp:625-627,821-823` | 正常 |
+| AC-3.5 | WHEN IsFastFilter() 返回 true THEN FrameNode::MouseToJsonValue 等扩展属性序列化路径直接 return，跳过非固定属性序列化。来源：`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:55`, `frame_node.cpp:1631-1633` | 正常 |
 
 ### US-4: UINode::DumpTree 双模式树形 dump
 
-- As a DFX 诊断工程师
-- I want DumpTree 支持文本模式和 JSON 模式两种输出格式
-- So that 既能通过命令行工具查看树形文本结构，又能通过 IDE 解析 JSON 结构化数据
+**作为** DFX 诊断工程师
+**我想要** DumpTree 支持文本模式和 JSON 模式两种输出格式
+**以便** 既能通过命令行工具查看树形文本结构，又能通过 IDE 解析 JSON 结构化数据
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -110,9 +110,9 @@
 
 ### US-5: FrameNode 多层 dump 信息
 
-- As a 组件调试开发者
-- I want FrameNode 的 dump 输出包含布局信息、Pattern 特有信息和 RenderContext 信息
-- So that 能完整诊断组件的布局状态、业务状态和渲染属性
+**作为** 组件调试开发者
+**我想要** FrameNode 的 dump 输出包含布局信息、Pattern 特有信息和 RenderContext 信息
+**以便** 能完整诊断组件的布局状态、业务状态和渲染属性
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -125,36 +125,36 @@
 
 ### US-6: Pattern 虚函数 dump 覆盖
 
-- As a 组件开发者
-- I want Pattern 子类通过覆盖 dump 虚函数输出组件特有诊断信息
-- So that 不同组件类型的诊断信息能自动集成到 Inspector 树和 DumpTree 中
+**作为** 组件开发者
+**我想要** Pattern 子类通过覆盖 dump 虚函数输出组件特有诊断信息
+**以便** 不同组件类型的诊断信息能自动集成到 Inspector 树和 DumpTree 中
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN Pattern 基类声明 dump 虚函数 THEN 定义 8 个虚函数：DumpInfo()、DumpInfo(json)、DumpSimplifyInfo(json)、DumpAdvanceInfo()、DumpAdvanceInfo(json)、DumpViewDataPageNode(viewDataWrap, needsRecordData)、DumpSimplifyInfo(shared_ptr json)、DumpSimplifyInfoOnlyForParamConfig(shared_ptr json, config)，全部默认空实现。来源：`pattern.h:335-344` | 正常 |
-| AC-6.2 | WHEN FrameNode::DumpInfo(json) 执行且 pattern_ 非空 THEN 调用 pattern_->DumpInfo(json)，由具体 Pattern 子类覆盖实现写入组件特有 JSON 属性。来源：`frame_node.cpp:8324-8326`, `pattern.h:336` | 正常 |
-| AC-6.3 | WHEN FrameNode::DumpAdvanceInfo(json) 执行且 pattern_ 非空 THEN 在 DumpInfo(json) 基础上额外调用 pattern_->DumpAdvanceInfo(json)，输出组件高级诊断信息。来源：`frame_node.cpp:8336-8338`, `pattern.h:339` | 正常 |
-| AC-6.4 | WHEN FrameNode::DumpViewDataPageNode(viewDataWrap, needsRecordData) 被调用 THEN 委托给 pattern_->DumpViewDataPageNode(viewDataWrap, needsRecordData)，由组件 Pattern 实现 ViewData 序列化。来源：`frame_node.cpp:1612-1617`, `pattern.h:340` | 正常 |
+| AC-6.1 | WHEN Pattern 基类声明 dump 虚函数 THEN 定义 8 个虚函数：DumpInfo()、DumpInfo(json)、DumpSimplifyInfo(json)、DumpAdvanceInfo()、DumpAdvanceInfo(json)、DumpViewDataPageNode(viewDataWrap, needsRecordData)、DumpSimplifyInfo(shared_ptr json)、DumpSimplifyInfoOnlyForParamConfig(shared_ptr json, config)，全部默认空实现。来源：`frameworks/core/components_ng/pattern/pattern.h:335-344` | 正常 |
+| AC-6.2 | WHEN FrameNode::DumpInfo(json) 执行且 pattern_ 非空 THEN 调用 pattern_->DumpInfo(json)，由具体 Pattern 子类覆盖实现写入组件特有 JSON 属性。来源：`frame_node.cpp:8324-8326`, `frameworks/core/components_ng/pattern/pattern.h:336` | 正常 |
+| AC-6.3 | WHEN FrameNode::DumpAdvanceInfo(json) 执行且 pattern_ 非空 THEN 在 DumpInfo(json) 基础上额外调用 pattern_->DumpAdvanceInfo(json)，输出组件高级诊断信息。来源：`frame_node.cpp:8336-8338`, `frameworks/core/components_ng/pattern/pattern.h:339` | 正常 |
+| AC-6.4 | WHEN FrameNode::DumpViewDataPageNode(viewDataWrap, needsRecordData) 被调用 THEN 委托给 pattern_->DumpViewDataPageNode(viewDataWrap, needsRecordData)，由组件 Pattern 实现 ViewData 序列化。来源：`frame_node.cpp:1612-1617`, `frameworks/core/components_ng/pattern/pattern.h:340` | 正常 |
 
 ### US-7: InspectorOffscreenNodesMgr 与 LayoutInspector IDE 集成
 
-- As a IDE DevTools 集成工程师
-- I want LayoutInspector 通过 Inspector 收集组件树快照并通过 connect server 通信
-- So that IDE 能实时展示组件树布局信息、截图、3D 布局和状态 profiling
+**作为** IDE DevTools 集成工程师
+**我想要** LayoutInspector 通过 Inspector 收集组件树快照并通过 connect server 通信
+**以便** IDE 能实时展示组件树布局信息、截图、3D 布局和状态 profiling
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-7.1 | WHEN InspectorOffscreenNodesMgr::AddOffscreenNode(node) 被调用 THEN 将 node 插入 std::set<RefPtr<FrameNode>> offscreenNodes_（按 RefPtr 排序去重）；RemoveOffscreenNode 执行 erase 删除。来源：`inspector.cpp:1213-1223` | 正常 |
-| AC-7.2 | WHEN Inspector::GetOffScreenTreeNodes(nodes) 被调用 THEN 从 offscreenNodesMgr 获取离屏节点集合，对每个节点调用 AddInspectorTreeNode 构建 RecNode 树。来源：`inspector.cpp:1154-1170` | 正常 |
-| AC-7.3 | WHEN LayoutInspector::GetInspectorTreeJsonStr(treeJsonStr, containerId, isNeedFreeNodes) 被调用 THEN 按 containerId 定位容器，isNeedFreeNodes 为 true 时调用 GetFreeNodesInspector（filter.EnableFreeNodes()），生成组件树 JSON 字符串。来源：`layout_inspector.h:43`, `inspector.cpp:773-778` | 正常 |
-| AC-7.4 | WHEN Inspector::ParseWindowIdFromMsg(message) 被调用 THEN 解析 JSON 的 "method" 字段，校验是否在 SUPPORT_METHOD（"ArkUI.tree"/"ArkUI.tree.3D"/"ArkUI.queryAbilities"）中，提取 "params.windowId"，返回 {windowId, methodIndex}。来源：`inspector.cpp:54,1172-1196` | 正常 |
+| AC-7.1 | WHEN InspectorOffscreenNodesMgr::AddOffscreenNode(node) 被调用 THEN 将 node 插入 std::set<RefPtr<FrameNode>> offscreenNodes_（按 RefPtr 排序去重）；RemoveOffscreenNode 执行 erase 删除。来源：`frameworks/core/components_ng/base/inspector.cpp:1213-1223` | 正常 |
+| AC-7.2 | WHEN Inspector::GetOffScreenTreeNodes(nodes) 被调用 THEN 从 offscreenNodesMgr 获取离屏节点集合，对每个节点调用 AddInspectorTreeNode 构建 RecNode 树。来源：`frameworks/core/components_ng/base/inspector.cpp:1154-1170` | 正常 |
+| AC-7.3 | WHEN LayoutInspector::GetInspectorTreeJsonStr(treeJsonStr, containerId, isNeedFreeNodes) 被调用 THEN 按 containerId 定位容器，isNeedFreeNodes 为 true 时调用 GetFreeNodesInspector（filter.EnableFreeNodes()），生成组件树 JSON 字符串。来源：`layout_inspector.h:43`, `frameworks/core/components_ng/base/inspector.cpp:773-778` | 正常 |
+| AC-7.4 | WHEN Inspector::ParseWindowIdFromMsg(message) 被调用 THEN 解析 JSON 的 "method" 字段，校验是否在 SUPPORT_METHOD（"ArkUI.tree"/"ArkUI.tree.3D"/"ArkUI.queryAbilities"）中，提取 "params.windowId"，返回 {windowId, methodIndex}。来源：`frameworks/core/components_ng/base/inspector.cpp:54,1172-1196` | 正常 |
 | AC-7.5 | WHEN LayoutInspector::ProcessMessages(message) 被调用 THEN 返回 {windowId, pageId} 对，用于定位目标窗口和页面。来源：`layout_inspector.h:51` | 正常 |
 | AC-7.6 | WHEN LayoutInspector::GetSnapshotJson(containerId, message) 被调用 THEN 生成包含 PixelMap 截图的 JSON 快照信息，用于 IDE 可视化展示。来源：`layout_inspector.h:49` | 正常 |
 | AC-7.7 | WHEN LayoutInspector 提供 StateProfiler / RSProfiler / NodeTrace 能力 THEN 通过 GetStateProfilerStatus/SetStateProfilerStatus（:58-60）、GetRsProfilerNodeMountCallback/HandleStartRecord/HandleStopRecord（:67-72）、GetEnableNodeTrace/SetEnableNodeTrace（:76-77）分别管理三种 profiling 状态。来源：`layout_inspector.h:57-81` | 正常 |
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|---------|------|
 | AC-1.1 | R-1 | TASK-02 | 代码评审 | 代码审查 |
 | AC-1.2 | R-2 | TASK-02 | 代码评审 | 代码审查 |
@@ -241,15 +241,15 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
-| VM-1 | AC-1.1..1.6 / R-1..R-6 | 代码评审 + 单元测试 | inspector.cpp:787-832,537-546,601-633 |
-| VM-2 | AC-2.1..2.5 / R-7..R-10 | 代码评审 + 单元测试 | inspector.cpp:857-891,636-688 |
-| VM-3 | AC-3.1..3.5 / R-11..R-15 | 代码评审 | inspector_filter.h:38-71, frame_node.cpp:1631-1633 |
-| VM-4 | AC-4.1..4.5 / R-16..R-20 | 代码评审 + 单元测试 | ui_node.cpp:1385-1435 |
-| VM-5 | AC-5.1..5.6 / R-21..R-26 | 代码评审 | frame_node.cpp:1186-1238,1579-1610,8289-8344 |
-| VM-6 | AC-6.1..6.4 / R-27..R-30 | 代码评审 | pattern.h:335-344, frame_node.cpp:1579-1617,8320-8344 |
-| VM-7 | AC-7.1..7.7 / R-31..R-37 | 代码评审 + 单元测试 | inspector.h:44-54, inspector.cpp:773-778,1154-1238,1172-1196, layout_inspector.h:39-104 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5、AC-1.6 / R-1..R-6 | 代码评审 + 单元测试 | frameworks/core/components_ng/base/inspector.cpp:787-832,537-546,601-633 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 / R-7..R-10 | 代码评审 + 单元测试 | frameworks/core/components_ng/base/inspector.cpp:857-891,636-688 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5 / R-11..R-15 | 代码评审 | interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:38-71, frame_node.cpp:1631-1633 |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5 / R-16..R-20 | 代码评审 + 单元测试 | ui_node.cpp:1385-1435 |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3、AC-5.4、AC-5.5、AC-5.6 / R-21..R-26 | 代码评审 | frame_node.cpp:1186-1238,1579-1610,8289-8344 |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3、AC-6.4 / R-27..R-30 | 代码评审 | frameworks/core/components_ng/pattern/pattern.h:335-344, frame_node.cpp:1579-1617,8320-8344 |
+| VM-7 | AC-7.1、AC-7.2、AC-7.3、AC-7.4、AC-7.5、AC-7.6、AC-7.7 / R-31..R-37 | 代码评审 + 单元测试 | frameworks/core/components_ng/base/inspector.h:44-54, frameworks/core/components_ng/base/inspector.cpp:773-778,1154-1238,1172-1196, layout_inspector.h:39-104 |
 
 ## API 变更分析
 
@@ -287,7 +287,7 @@ N/A，无新增 Public/System/InnerApi。
 | JSON 字段命名约定 | Inspector 树用 $ 前缀，DumpTree JSON 无 $ 前缀，两种格式不可混用 | AC-4.1 / AC-1.5 |
 | deviceRect 全局变量 | 匿名命名空间，GetContextInfo 初始化后供 PutNodeInfoToJsonNode 使用，每次 GetInspector 重新初始化 | AC-1.2 |
 
-## 非性能需求
+## 非功能性需求
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|----------|---------|------|

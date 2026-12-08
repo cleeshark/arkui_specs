@@ -10,7 +10,7 @@
 | 关联 Epic | 无 |
 | 目标 Feature | Feat-01 IPC安全框架; Feat-02 InspectorTree查询与Web子树聚合; Feat-03 事件上报与注册计数门控; Feat-04 命令下发与同步请求保护; Feat-05 翻译能力与DFX并发保护; Feat-06 内容变化检测与阈值管理; Feat-07 查询能力与辅助Dump; Feat-08 SA验证服务与hidumper命令路由; Feat-09 PageScene 规则感知与搜索功能识别; Feat-10 WM UIContentRemoteObj验证链路; Feat-13 键鼠非精确基础操控与结果回传; Feat-14 非精确操控安全管控与冲突管理 |
 | 复杂度 | 关键 |
-| 目标版本 | API 9+（存量能力）；PageScene 搜索功能识别为 OpenHarmony-7.1-Release |
+| 目标版本 | 基线 API 9+（存量能力）；例外：事件上报门控（Feat-03）最低 API 12，PageScene 规则识别（Feat-09）最低 API 13，PageScene 搜索功能识别为 OpenHarmony-7.1-Release |
 | Owner | ArkUI SIG |
 | 状态 | 存量设计 Baselined；Feat-09 Draft（实现对照见特性规格） |
 
@@ -28,7 +28,7 @@
 | HitTest 分包 IPC | 128KB 阈值分段传输（Ashmem），区别于 InspectorTree 常规单包上报 |
 | SendCommandAsync 错误码 | 返回 11（无回调）/ 12（自处理错误）/ 13（节点空），Code 10 已文档化但当前 lambda 未产出 |
 | 翻译双并发门控 | RegisterPageTranslateTextCallback（single-slot mutex）+ SyncRequestGuard（CAS atomic_bool） |
-| SA 死亡清理 | ordered locks → state reset → manager calls（ResetTranslate / ResetPageTransition） |
+| SA 死亡清理 | ordered locks → state reset → manager calls（ResetTranslate / ResetPageTranslate） |
 | InspectorJsonValue cJSON 所有权 | isRoot_ 标志：root 对象拥有整棵 cJSON 树（析构时 cJSON_Delete），child 引用非拥有 |
 | ContentChangeConfig | 5 字段阈值配置（默认 minReportTime=100ms, reportDelayTime=600ms, textContentRatio=0.15, minWidth=100px, minHeight=100px），ChangeType 9 值枚举，页面场景规则化感知规则检测 |
 | UiSaService SA | SA_ID=16666，DECLEAR_SYSTEM_ABILITY，Dump + DUMP_MAP 25 条路由 |
@@ -87,10 +87,10 @@
 | Report IPC 层 | UiReportProxy (ui_report_proxy.h) | 25 方法反向 IPC 代理（app→SA 上报） | 已有实现 |
 | Report Stub 层 | UiReportStub (ui_report_stub.cpp) | OnRemoteRequest 分发 25 事务码 + Register*Callback 管理 | 已有实现 |
 | JSON 工具层 | InspectorJsonValue (ui_session_json_util.h:30) | cJSON RAII 包装，isRoot_ 所有权控制 | 已有实现 |
-| 管线回调层 | UIContentImpl::InitUISessionManagerCallbacks (ui_content_impl.cpp:6253) | ~25 回调注册到 UiSessionManager | 已有实现 |
-| 管线执行层 | PipelineContext::GetInspectorTree (pipeline_context.cpp:7510) | Inspector/SimplifiedInspector 树生成 + PostSyncTaskTimeout 1500ms | 已有实现 |
+| 管线回调层 | UIContentImpl::InitUISessionManagerCallbacks (adapter/ohos/entrance/ui_content_impl.cpp:6253) | ~25 回调注册到 UiSessionManager | 已有实现 |
+| 管线执行层 | PipelineContext::GetInspectorTree (frameworks/core/pipeline_ng/pipeline_context.cpp:7510) | Inspector/SimplifiedInspector 树生成 + PostSyncTaskTimeout 1500ms | 已有实现 |
 | 翻译层 | UiTranslateManager (ui_translate_manager.h) | WebView + Page 双通道翻译管理 | 已有实现 |
-| 翻译实现层 | UiTranslateManagerImpl (ace_translate_manager.cpp) | 翻译回调存储 + 并发门控 | 已有实现 |
+| 翻译实现层 | UiTranslateManagerImpl (adapter/ohos/entrance/ace_translate_manager.cpp) | 翻译回调存储 + 并发门控 | 已有实现 |
 | 内容变更层 | ContentChangeManager | ChangeType 检测 + ContentChangeConfig 阈值 | 已有实现 |
 | 预览层 | InspectorClient + JsInspectorManager | preview-only 回调机制 | 已有实现 |
 | IPC 工具层 | SyncRequestGuard (ui_session_request_guard.h:23) | RAII compare_exchange_strong 单请求互斥 | 已有实现 |
@@ -126,10 +126,10 @@
 | ADR-3 | 双并发门控模式 | RegisterPageTranslateTextCallback 使用 single-slot mutex（互斥占位）；GetCurrentAbilityLanguageInfo 使用 SyncRequestGuard（CAS atomic_bool compare_exchange_strong） | 统一为 SyncRequestGuard 或统一为 mutex | Page 翻译为单回调插槽，mutex 保护"谁占位"；语言查询为一次性同步请求，CAS 保证"谁先到谁执行"——两种语义不同 | ui_session_manager_ohos.cpp RegisterPageTranslateTextCallback vs ui_session_request_guard.h:25-41 |
 | ADR-4 | Web 子树聚合与分包 | InspectorTree 使用 webTaskNums_ atomic 计数器等待异步 Web 子树合并后单包上报；HitTest 使用 128KB 阈值分段 IPC（Ashmem 分割） | InspectorTree 也采用分段上报 | InspectorTree JSON 通常 < 1MB 不需分包；HitTest 数据可达 131KB+ 需分段；接口预留 partNum/isLastPart 分包参数但当前 InspectorTree 始终单包 | ui_session_manager_ohos.cpp:1023-1024 vs :1098-1118 |
 | ADR-5 | SendCommandAsync 错误码语义 | 返回 11（TaskExecutor null / 回调未注册）/ 12（自处理错误 / 默认返回值）/ 13（node null）；Code 10 在接口注释中文档化但当前 lambda 未产出 | 统一返回 bool 或单一错误码 | 不同错误类型需不同处理策略：11 表示回调未注册需重新初始化，13 表示节点已销毁需 UI 更新；Code 10 为 Pipeline null 但当前 lambda 在 Pipeline 为空时不执行到返回路径 | ui_content_service_interface.h:206-217 |
-| ADR-6 | SA 死亡清理顺序 | ordered locks → state reset → manager calls（ResetTranslate / ResetPageTransition） | 无序清理或仅 reset state 不调 manager | 有序清理保证：先持锁防止并发访问已失效数据，再重置状态使后续请求立即失败，最后调 manager 清理回调资源避免悬空引用 | ui_content_proxy.cpp OnRemoteDied |
+| ADR-6 | SA 死亡清理顺序 | ordered locks → state reset → manager calls（ResetTranslate / ResetPageTranslate） | 无序清理或仅 reset state 不调 manager | 有序清理保证：先持锁防止并发访问已失效数据，再重置状态使后续请求立即失败，最后调 manager 清理回调资源避免悬空引用 | ui_content_proxy.cpp OnRemoteDied |
 | ADR-7 | InspectorJsonValue cJSON 所有权 | isRoot_ 标志控制：root 对象析构时 cJSON_Delete 释放整棵树，child 引用析构时不释放（非拥有） | 引用计数共享所有权 | cJSON 库不支持引用计数，isRoot_ 方式最简单且与 cJSON_Delete 语义匹配；child 引用生命周期由 root 保证 | ui_session_json_util.h:30-70, ui_session_json_util.cpp |
 | ADR-8 | 页面场景规则化感知检测收敛模式 | 页面场景规则化感知复用 ContentChange 的页面级稳定上报点，检测统一收敛到 OnVsyncEnd FlushPageSceneNodeChanged | 页面场景规则化感知独立定时检测 | 复用稳定上报点保证检测仅在页面内容真正稳定后触发，避免帧率影响；独立定时检测增加额外调度开销和不确定性 | ui_session_manager_ohos.h:181-197, content_change_manager.cpp |
-| ADR-9 | WM 验证链路跨仓定界 | 本规格为跨仓验证性规格，WindowSessionImpl fallback 为验证性逻辑，正式修复需由 window_manager 评估焦点窗口选择和安全边界 | 将 WM 变更纳入 ace_engine 规格 | WM 仓独立维护窗口策略和安全边界；ace_engine 仅定义 UIContent::GetRemoteObj 返回值语义 | ui_sa_service.cpp:241, ui_content_impl.h:383 |
+| ADR-9 | WM 验证链路跨仓定界 | 本规格为跨仓验证性规格，WindowSessionImpl fallback 为验证性逻辑，正式修复需由 window_manager 评估焦点窗口选择和安全边界 | 将 WM 变更纳入 ace_engine 规格 | WM 仓独立维护窗口策略和安全边界；ace_engine 仅定义 UIContent::GetRemoteObj 返回值语义 | ui_sa_service.cpp:241, adapter/ohos/entrance/ui_content_impl.h:383 |
 | ADR-10 | 搜索存在性如何匹配 | 收集当前 UIContent 主页面、overlay 与 ArkUI 子 Container，构建一次轻量快照；多条规则共享节点特征，关键词/Inspector ID 模糊/五类控件特征按 OR 判定 | 每条规则独立遍历组件树 | 复用节点特征，避免多规则重复读取组件树 | pageType 分别匹配顶部 NavDestination 或 pageUrl；区域为必填，禁止无过滤全进程容器遍历；不读取 Web/UIExtension 内部内容 |
 | ADR-11 | 几何和文本来源如何统一 | 组件变换矩形与窗口有效边界、实际裁剪祖先求交；子窗坐标先映射主窗，使用最终可见矩形中心点判定 | 仅使用组件 layout Rect | 统一变换、裁剪和子窗偏移，避免不可见节点误命中 | 目标数据契约见 Feat-09；当前快照实现使用 vp，配置区域/maxSize 与结果 rect 应使用同一单位；无裁剪祖先不得仅按 layout Rect 截断 |
 | ADR-12 | 页面状态与操作状态如何区分 | presence 按订阅归属和页面身份维护，首次 true、离开/后台/特征消失 false；点击只来自已执行开发者 onClick/onTouch 的响应节点 | 以每条规则独立维护页面状态 | 页面状态与操作去重分离，保证退出顺序与事件语义 | 证据变化不重复 true；A false 先于 B true；Inspector ID 精确只旁路区域/关键词，不旁路页面、真实回调、稳定门控和聚合 |
@@ -159,15 +159,15 @@
 | Task ID | 目标 | 受影响文件 | AC |
 |---------|------|-----------|-----|
 | TASK-SKELETON-1 | IPC 安全框架与连接生命周期 | ui_content_stub.cpp, ui_content_proxy.cpp, ui_session_manager.h, ui_session_manager_ohos.cpp, ui_sa_service.h, ui_session_request_guard.h | Feat-01 AC |
-| TASK-SKELETON-2 | InspectorTree 查询与 Web 子树聚合 | ui_session_manager_ohos.cpp, pipeline_context.cpp, ui_session_json_util.h, ui_session_json_util.cpp, param_config.h | Feat-02 AC |
+| TASK-SKELETON-2 | InspectorTree 查询与 Web 子树聚合 | ui_session_manager_ohos.cpp, frameworks/core/pipeline_ng/pipeline_context.cpp, ui_session_json_util.h, ui_session_json_util.cpp, param_config.h | Feat-02 AC |
 | TASK-SKELETON-3 | 事件上报与注册计数门控 | ui_session_manager.h, ui_session_manager_ohos.cpp, ui_report_stub.cpp, ui_content_proxy.cpp | Feat-03 AC |
-| TASK-SKELETON-4 | 命令下发与同步请求保护 | ui_content_service_interface.h, ui_content_proxy.cpp, ui_session_request_guard.h, ui_content_impl.cpp | Feat-04 AC |
-| TASK-SKELETON-5 | 翻译能力与 DFX 并发保护 | ui_translate_manager.h, ui_translate_type.h, ace_translate_manager.cpp, ui_report_stub.cpp, ui_session_manager_ohos.cpp | Feat-05 AC |
+| TASK-SKELETON-4 | 命令下发与同步请求保护 | ui_content_service_interface.h, ui_content_proxy.cpp, ui_session_request_guard.h, adapter/ohos/entrance/ui_content_impl.cpp | Feat-04 AC |
+| TASK-SKELETON-5 | 翻译能力与 DFX 并发保护 | ui_translate_manager.h, ui_translate_type.h, adapter/ohos/entrance/ace_translate_manager.cpp, ui_report_stub.cpp, ui_session_manager_ohos.cpp | Feat-05 AC |
 | TASK-SKELETON-6 | 内容变化检测与阈值管理 | param_config.h, content_change_manager.h, page_scene_rule_manager.h, ui_session_manager_ohos.cpp | Feat-06 AC |
-| TASK-SKELETON-7 | 查询能力与辅助 Dump | ui_content_service_interface.h, navigation_manager.cpp, pipeline_context.cpp, ui_content_impl.cpp | Feat-07 AC |
+| TASK-SKELETON-7 | 查询能力与辅助 Dump | ui_content_service_interface.h, navigation_manager.cpp, frameworks/core/pipeline_ng/pipeline_context.cpp, adapter/ohos/entrance/ui_content_impl.cpp | Feat-07 AC |
 | TASK-SKELETON-8 | SA 验证服务与 hidumper 命令路由 | ui_sa_service.h, ui_sa_service.cpp, ui_content_stub.cpp, ui_session_json_util.h, ui_session_ipc_util.h | Feat-08 AC |
-| TASK-SKELETON-9 | PageScene 文本编辑与搜索识别 | page_scene/、content_change_manager/、ui_session/、ui_content_impl.cpp | Feat-09 AC-1～AC-18 |
-| TASK-SKELETON-10 | WM UIContentRemoteObj 验证链路 | ui_sa_service.cpp:241, ui_content.h:518, ui_content_impl.h:383, window_manager (跨仓) | Feat-10 AC |
+| TASK-SKELETON-9 | PageScene 文本编辑与搜索识别 | page_scene/、content_change_manager/、ui_session/、adapter/ohos/entrance/ui_content_impl.cpp | Feat-09 AC-1～AC-18 |
+| TASK-SKELETON-10 | WM UIContentRemoteObj 验证链路 | ui_sa_service.cpp:241, ui_content.h:518, adapter/ohos/entrance/ui_content_impl.h:383, window_manager (跨仓) | Feat-10 AC |
 
 ## 后续 Task 拆分
 
@@ -361,7 +361,7 @@ sequenceDiagram
 | `UiSessionManagerOhos::GetInspectorTree()` | 初始化 InspectorTree 聚合 JSON，触发保存的 Pipeline 查询回调。 | `ui_session_manager_ohos.cpp:360` |
 | `UiSessionManagerOhos::GetPageTranslateText()` | 解析页面翻译请求，并投递到当前 `UiTranslateManager`。 | `ui_session_manager_ohos.cpp:819` |
 | `UiSessionManagerOhos::StartPageTranslate()` | 校验请求后记录页面翻译会话 scope 与 started 状态。 | `ui_session_manager_ohos.cpp:837` |
-| `UIContentImpl::InitializeCallback()` | 注册 InspectorTree、Web、图片、页面名、HitTest、内容变化等回调。 | `ui_content_impl.cpp:6180` |
+| `UIContentImpl::InitializeCallback()` | 注册 InspectorTree、Web、图片、页面名、HitTest、内容变化等回调。 | `adapter/ohos/entrance/ui_content_impl.cpp:6180` |
 | `ContentChangeManager::StartContentChangeReport()` | 开启内容变化检测，修正非法阈值并通知已注册节点。 | `content_change_manager.cpp:247` |
 | `UiSessionManagerOhos::RegisterPageSceneRules()` / `UnregisterPageSceneRules()` | 规则注册、按集注销与检测开关维护。 | `ui_session_manager_ohos.cpp` |
 | `ContentChangeManager::FlushPageSceneNodeChanged()` | 页面稳定后通知 PageScene 消费待检测规则和操作候选。 | `content_change_manager.cpp` |
@@ -389,13 +389,13 @@ sequenceDiagram
 | 连接链路 | `ui_content_stub.cpp:266` + `ui_session_manager_ohos.cpp:208` | ConnectInner / SaveReportStub |
 | 事件注册 | `ui_content_stub_impl.cpp:30-80` | 各类事件注册回调 |
 | 组件事件过滤 | `ui_session_manager_ohos.cpp:115` + `:340` | mask 过滤与广播上报 |
-| InspectorTree | `ui_content_impl.cpp:6182` + `ui_session_manager_ohos.cpp:360` + `:429` | 查询与 Web 聚合 |
+| InspectorTree | `adapter/ohos/entrance/ui_content_impl.cpp:6182` + `ui_session_manager_ohos.cpp:360` + `:429` | 查询与 Web 聚合 |
 | 页面翻译 | `ui_session_manager_ohos.cpp:819` + `:837` + `:903` | Get/Start/End/Reset |
 | 翻译 DFX | `ui_content_proxy.cpp:691` + `ui_report_stub.cpp:496` + `:618` + `:640` | callback 超时与 watchdog |
 | 翻译高频调用限制 | `ui_content_proxy.cpp:717` + `ui_report_stub.cpp:568` | 重复 Get/Start 返回 LAST_UNFINISH |
 | 语言查询高频调用限制 | `ui_content_proxy.cpp:1296` | 重复查询返回 LAST_UNFINISH |
 | 死亡恢复 | `ui_session_manager_ohos.cpp:208` | OnRemoteDied ordered cleanup |
-| 内容变化 | `pipeline_context.cpp:4382` | 非 release 版 `-contentChange` DumpInfo 入口 |
+| 内容变化 | `frameworks/core/pipeline_ng/pipeline_context.cpp:4382` | 非 release 版 `-contentChange` DumpInfo 入口 |
 
 ### 数据模型设计
 
@@ -455,7 +455,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> Lock: acquire ordered locks
     Lock --> Reset: reset state (processMap_, reportObjectMap_)
-    Reset --> ManagerCalls: ResetTranslate, ResetPageTransition
+    Reset --> ManagerCalls: ResetTranslate, ResetPageTranslate
     ManagerCalls --> [*]: release locks
 ```
 
@@ -501,7 +501,7 @@ sequenceDiagram
     SA->>SA: restore event counters and clear PageScene rules
     SA->>SA: webFocusEventRegistered_ reset false
     SA->>SA: if pageTranslateOwnerPid_: ResetTranslate
-    SA->>SA: ResetPageTransition
+    SA->>SA: ResetPageTranslate
     SA->>SA: release locks
 ```
 
@@ -624,7 +624,7 @@ Protected member fields (h:310-380)：
 ordered cleanup sequence:
 1. acquire ordered locks (processMapMutex_, webFocusEventMutex_, etc.)
 2. reset state — EraseProcessId(key, pid), reportObjectMap_ erase pid, restore event counters and clear PageScene rules, webFocusEventRegistered_ reset false
-3. manager calls — if pageTranslateOwnerPid_ matches: ResetTranslate(), ResetPageTransition()
+3. manager calls — if pageTranslateOwnerPid_ matches: ResetTranslate(), ResetPageTranslate()
 
 ### InspectorTree查询与Web子树聚合
 
@@ -726,7 +726,7 @@ sequenceDiagram
     Hub->>Hub: fetch_sub(clickEventRegisteredProcesses_, registered_count)
     Hub->>Hub: fetch_sub(all other counters, corresponding counts)
     Hub->>Hub: webFocusEventRegistered_ = false (if applicable)
-    Hub->>Hub: ResetTranslate/ResetPageTransition (if owner pid)
+    Hub->>Hub: ResetTranslate/ResetPageTranslate (if owner pid)
     Hub->>Hub: ordered locks release
 ```
 
@@ -825,7 +825,7 @@ sequenceDiagram
 
 **SA 死亡时翻译清理** (`ui_content_proxy.cpp OnRemoteDied`)：
 
-if pageTranslateOwnerPid_ matches dead process → ResetTranslate() + ResetPageTransition()
+if pageTranslateOwnerPid_ matches dead process → ResetTranslate() + ResetPageTranslate()
 
 **UiReportStub PageTranslate 回调管理** (`ui_report_stub.cpp`)：
 
@@ -892,12 +892,12 @@ PageScene 使用统一的 SA 注册、检测回调和反向上报链路。`UiSes
 - NavigationManager::OnDumpInfo：文本树 DFS 输出
 - 用于辅助调试场景
 
-**UIExtension 跨进程 dump** (`pipeline_context.cpp:4683-4689`)：
+**UIExtension 跨进程 dump** (`frameworks/core/pipeline_ng/pipeline_context.cpp:4683-4689`)：
 
 - PipelineContext::DumpUIExt (WINDOW_SCENE_SUPPORTED)
 - UIExtension 组件跨进程 dump 支持
 
-**DumpViewData 自动填充链路** (`ui_content_impl.cpp:5321-5374`)：
+**DumpViewData 自动填充链路** (`adapter/ohos/entrance/ui_content_impl.cpp:5321-5374`)：
 
 5 层递归委托：UIContentImpl → PipelineContext → UINode → FrameNode → Pattern
 
@@ -979,7 +979,7 @@ sequenceDiagram
 | 原文已发出但译文长时间未回 | `SendPageText` 正常回调 SA 后为 `nodeId/version` 投递 result watchdog | watchdog 仅输出不含正文的 nodeId/version 告警；不强制结束连续翻译，不恢复原文，迟到译文仍按 nodeId/version 校验 | `lushi/translate:adapter/ohos/entrance/ui_session/ui_report_stub.cpp:541,640,825` |
 | 译文回填成功发送 | `SendPageTranslateResult` 解析 result 中可识别的 nodeId/version identity | IPC 发送成功后取消对应 result watchdog；单次 Get 释放 callback 并解除并发限制；解析失败不影响 IPC 失败返回码，但无法取消 watchdog | `lushi/translate:adapter/ohos/entrance/ui_session/ui_content_proxy.cpp:1253,1258,1272` |
 | 当前 Ability 语言地区查询 | `GetCurrentAbilityLanguageInfo` 在 proxy 侧使用同步 in-flight guard，再发送 `GET_CURRENT_ABILITY_LANGUAGE_INFO` IPC | 上一笔同步查询未返回前重复调用返回 `LAST_UNFINISH`；`SendRequest` 返回或错误路径自动释放 guard；不注册 report callback、不改变翻译会话状态 | `lushi/translate:adapter/ohos/entrance/ui_session/ui_content_proxy.cpp:1296`, `ui_content_stub.cpp:713`, `ui_session_manager_ohos.cpp:948` |
-| End/Reset 主动清理 | `EndPageTranslate` 清会话 scope 后按 scope 分发；`ResetPageTranslate` 按 nodeId 或全量投递 UI 线程 | ArkWeb 分支复用 `UiTranslateManagerImpl::ResetTranslate`；ArkUI 分支通过 `PipelineContext::EndArkUIPageTranslate` 或 `ResetArkUIPageTranslate` 调用 `ContentChangeManager::StopTextTranslateReport` / `ResetTranslateTextNode` 恢复运行时译文 | `lushi/translate:adapter/ohos/entrance/ui_session/ui_session_manager_ohos.cpp:906`, `ace_translate_manager.cpp:194`, `pipeline_context.cpp:7930`, `content_change_manager.cpp:345` |
+| End/Reset 主动清理 | `EndPageTranslate` 清会话 scope 后按 scope 分发；`ResetPageTranslate` 按 nodeId 或全量投递 UI 线程 | ArkWeb 分支复用 `UiTranslateManagerImpl::ResetTranslate`；ArkUI 分支通过 `PipelineContext::EndArkUIPageTranslate` 或 `ResetArkUIPageTranslate` 调用 `ContentChangeManager::StopTextTranslateReport` / `ResetTranslateTextNode` 恢复运行时译文 | `lushi/translate:adapter/ohos/entrance/ui_session/ui_session_manager_ohos.cpp:906`, `adapter/ohos/entrance/ace_translate_manager.cpp:194`, `frameworks/core/pipeline_ng/pipeline_context.cpp:7930`, `content_change_manager.cpp:345` |
 | SA/report 进程死亡 | `SaveReportStub` 为 SA report remote 增加 `UiReportProxyRecipient` 死亡监听 | 若死亡进程是唯一 translate owner，则调用 `ResetTranslate(-1)` 和 `ResetPageTranslate(-1)`，清 `pageTranslateStarted_` / `pageTranslateScope_`，并从 report/process map 删除该 pid | `lushi/translate:adapter/ohos/entrance/ui_session/ui_session_manager_ohos.cpp:208,215,224` |
 | UIContent remote 死亡 | `UiContentProxyRecipient::OnRemoteDied` 和 `UiReportProxyRecipient::OnRemoteDied` 是通用死亡回调包装 | 透传到注册的 handler，由上层清理缓存的 remote object 或 report object | `lushi/translate:adapter/ohos/entrance/ui_session/ui_content_proxy.cpp:1304`, `ui_report_proxy.cpp:448` |
 
