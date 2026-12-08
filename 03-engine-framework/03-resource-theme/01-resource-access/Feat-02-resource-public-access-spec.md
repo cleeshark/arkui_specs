@@ -176,14 +176,6 @@
 |----------|----------|----------|----------|---------|
 | `Resource` 接口 | MODIFIED | @since 9 新增 bundleName/moduleName/params/type 完整字段 | 优先使用完整 Resource 重载 | AC-1.1, AC-5.1, AC-5.2, AC-5.3 |
 
-## 兼容性声明
-
-- **已有 API 行为变更:** 否，`$r`/`$rawfile` 行为自 API 6 保持一致
-- **配置文件格式变更:** 否
-- **数据存储格式变更:** 否
-- **最低支持版本:** API 6
-- **API 版本号策略:** @since 6（`$r`/`$rawfile`/解析层），@since 9（Resource 完整字段），@since 12（C-API ResourceConverter）
-
 ## 接口规格
 
 ### 接口定义
@@ -216,6 +208,14 @@
 | type | string | 否 | — | color/float/string/plural/pattern/boolean/integer/strarray/intarray/media |
 | params | Array<any> | 否 | [] | 分类为 STRING/INT/FLOAT |
 | fileName | string | 是 | — | HAP 包 rawfile 相对路径 |
+
+## 兼容性声明
+
+- **已有 API 行为变更:** 否，`$r`/`$rawfile` 行为自 API 6 保持一致
+- **配置文件格式变更:** 否
+- **数据存储格式变更:** 否
+- **最低支持版本:** API 6
+- **API 版本号策略:** @since 6（`$r`/`$rawfile`/解析层），@since 9（Resource 完整字段），@since 12（C-API ResourceConverter）
 
 ## 架构约束
 

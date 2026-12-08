@@ -96,7 +96,7 @@
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1 | R-1 | TASK-RES-03 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.cpp:1241` |
+| AC-1.1 | R-1, R-6 | TASK-RES-03 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.cpp:1241` |
 | AC-1.2 | R-1 | TASK-RES-03 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.cpp:1260,1298` |
 | AC-1.3 | R-1 | TASK-RES-03 | UT | `title_bar_pattern.cpp:110-135` |
 | AC-1.4 | R-1 | TASK-RES-03 | UT | `image_loader.cpp:683-693` |
@@ -120,7 +120,7 @@
 | R-3 | 行为 | 资源配置变更 | BuildResConfig 合并生成 ResourceConfiguration + ConfigurationChange，UpdateResourceConfig 传播同 instanceId 全部适配器 | NeedUpdateResConfig 判定任一维度变更 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 |
 | R-4 | 行为 | 资源 id 前缀 @sys/@app | @sys 加 SYSTEM_RES_ID_START=0x7000000；@app 按名 GetResourceIdByName | 系统/应用 ID 空间分离 | AC-4.1, AC-4.2 |
 | R-5 | 行为 | V1 适配器切换 bundle/module | UpdateResourceManager 从 resourceManagers_ 取或创建对应 ResourceManager 并切换当前 | V1 路径，V2 走 override | AC-4.3 |
-| R-6 | 边界 | 系统覆盖应用/产品 overlay | 由全球化 OHOS::Global::Resource::ResourceManager 拥有，ace_engine 不实现 | ace_engine 仅调用 GetOverrideResourceManager 等 | 无 |
+| R-6 | 边界 | 系统覆盖应用/产品 overlay | 由全球化 OHOS::Global::Resource::ResourceManager 拥有，ace_engine 不实现，override 派生仅经 GetOverrideResourceManager 等接口调用 | 本规则作为 AC-1.1 override 派生路径的边界声明 | AC-1.1 |
 
 ## 验证映射
 
@@ -151,14 +151,6 @@
 | API 名称 | 变更类型 | 影响场景 | 迁移指引 | 关联 AC |
 |----------|----------|----------|----------|---------|
 | `ResourceAdapterImplV2::UpdateConfig` | MODIFIED | override 适配器额外同步 UpdateOverrideResConfig | 动态 UI 内容走 CreateOverrideResourceAdapter | AC-2.3 |
-
-## 兼容性声明
-
-- **已有 API 行为变更:** 是，V1 适配器长期维护，新增能力统一走 V2 override 路径
-- **配置文件格式变更:** 否
-- **数据存储格式变更:** 否
-- **最低支持版本:** API 7
-- **API 版本号策略:** @since 7（ResourceConfiguration/ConfigurationChange），@since 12（TokenThemeStorage 缓存同步）
 
 ## 接口规格
 
@@ -191,6 +183,14 @@
 | config | ResourceConfiguration | 是 | — | 目标配置作用域（深浅色/语言/分辨率等维度） |
 | configurationChange | int32_t | 是 | 0 | 变更位域，任一维度置位触发 NeedUpdateResConfig |
 | instanceId | int32_t | 是 | 当前容器 | 仅 DYNAMIC_COMPONENT 场景走 override 路径 |
+
+## 兼容性声明
+
+- **已有 API 行为变更:** 是，V1 适配器长期维护，新增能力统一走 V2 override 路径
+- **配置文件格式变更:** 否
+- **数据存储格式变更:** 否
+- **最低支持版本:** API 7
+- **API 版本号策略:** @since 7（ResourceConfiguration/ConfigurationChange），@since 12（TokenThemeStorage 缓存同步）
 
 ## 架构约束
 

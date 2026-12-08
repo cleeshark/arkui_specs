@@ -209,6 +209,15 @@
 - **最低支持版本:** API 12（CustomTheme/WithTheme/ThemeColorMode），API 20（CustomDarkColors）
 - **API 版本号策略:** @since 12（Colors/CustomTheme/WithTheme/ThemeControl/ThemeColorMode），@since 20（CustomDarkColors）
 
+## 架构约束
+
+| 关键约束 | 约束说明 | 影响 AC |
+|----------|----------|---------|
+| Token 主题模型 | @ohos.arkui.theme 经 TokenTheme/TokenColors/TokenThemeStorage 落地，与 legacy GetPatternByName 资源主题并行 | AC-2.4 |
+| SysCap | CustomTheme 为 SystemCapability.ArkUI.ArkUI.Full，@crossplatform、@atomicservice | AC-1.1 |
+| 局部作用域隔离 | WithTheme 分配 scopeId，子树局部主题/色彩模式不影响全局 | AC-2.1, AC-2.2, AC-2.3 |
+| 双轨注册 | 内部 ThemeManager 经 THEME_BUILDERS + THEME_BUILDERS_KIT 双轨注册，token 主题经 TokenThemeStorage | AC-2.4 |
+
 ## 非功能性需求
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
@@ -244,15 +253,6 @@
 - [x] 无语义模糊表述（"快速""稳定""尽可能"等）
 - [x] AC 与规则表交叉一致（每个 AC 至少关联一条规则，每条规则至少关联一个 AC）
 - [x] 规则表每条通过 5 项质量检查（可复现/可观测/边界值/关联AC/无冲突）
-
-## context-references
-
-| 关键约束 | 约束说明 | 影响 AC |
-|----------|----------|---------|
-| Token 主题模型 | @ohos.arkui.theme 经 TokenTheme/TokenColors/TokenThemeStorage 落地，与 legacy GetPatternByName 资源主题并行 | AC-2.4 |
-| SysCap | CustomTheme 为 SystemCapability.ArkUI.ArkUI.Full，@crossplatform、@atomicservice | AC-1.1 |
-| 局部作用域隔离 | WithTheme 分配 scopeId，子树局部主题/色彩模式不影响全局 | AC-2.1, AC-2.2, AC-2.3 |
-| 双轨注册 | 内部 ThemeManager 经 THEME_BUILDERS + THEME_BUILDERS_KIT 双轨注册，token 主题经 TokenThemeStorage | AC-2.4 |
 
 ## context-references
 

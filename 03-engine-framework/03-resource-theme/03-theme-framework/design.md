@@ -228,7 +228,7 @@ sequenceDiagram
 **Kit 层类型 (C++)**:
 
 ```cpp
-// Theme 基类 (frameworks/core/components/theme/theme.h:25)
+// Theme 基类 (interfaces/inner_api/ace_kit/include/ui/view/theme/theme.h:27)
 class Theme : public virtual AceType {
     DECLARE_ACE_TYPE(Theme, AceType);
 };
