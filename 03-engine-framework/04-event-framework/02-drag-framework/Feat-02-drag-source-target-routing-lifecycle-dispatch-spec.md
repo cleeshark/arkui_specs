@@ -39,7 +39,7 @@
 | AC-1.1 | WHEN 指针位于 active、visible 且可接收落放的 FrameNode，THEN 框架按逆序子节点命中并将其作为候选目标。 | 正常 |
 | AC-1.2 | WHEN 指针持续位于同一目标，THEN 框架派发 Move；WHEN 切换目标，THEN 先处理旧目标 Leave 再对新目标 Enter。 | 正常 |
 | AC-1.3 | WHEN 父目标与子目标嵌套且指针移入子目标，THEN 默认保留父目标；严格上报开启时派发父目标 Leave。 | 边界 |
-| AC-1.4 | WHEN `dragHitTestBlock` 阻断命中，THEN 该节点不得成为落放目标。 | 异常 |
+| AC-1.4 | WHEN 节点 `dragHitTestBlock` 置位 THEN 落放命中遍历直接返回该节点作为落放目标（阻断子树遍历，不要求 `CheckFrameNodeCanDrop`）。来源：`frameworks/core/components_ng/manager/drag_drop/drag_drop_manager.cpp:531-537` | 边界 |
 
 ### US-2: 拒绝、取消与跨容器清理
 
@@ -50,7 +50,7 @@
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
 | AC-2.1 | WHEN 结束时无目标或目标不允许数据落入，THEN 不派发 `onDrop`，并重置拖拽状态。 | 异常 |
-| AC-2.2 | WHEN 收到 OUT 或 PULL_CANCEL，THEN 对旧目标派发 Leave 并清理窗口级状态、摘要和速度信息。 | 恢复 |
+| AC-2.2 | WHEN 收到 OUT 或 PULL_CANCEL，THEN 对旧目标派发 Leave 并清理窗口级状态与摘要；速度信息由 StopDrag/Cancel/Reset 路径统一重置（`frameworks/core/components_ng/manager/drag_drop/drag_drop_manager.cpp:1029,1397,1680,3453` 调用 `ClearVelocityInfo`）。 | 恢复 |
 | AC-2.3 | WHEN 拖拽在新容器收到 START，THEN 先清除旧容器的前目标，再在新容器重新命中。 | 边界 |
 | AC-2.4 | WHEN 输入为鼠标且时间、距离变化均未达到阈值，THEN Move 可被限流；非鼠标不使用该限流条件。 | 边界 |
 
@@ -78,11 +78,11 @@
 
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |---|---|---|---|---|---|
-| R-1 | 行为 | 指针进入可见、active 的节点树 | 逆序遍历并在 paint rect 内选择可接收 drop 的目标 | `dragHitTestBlock` 阻断目标 | AC-1.1、AC-1.4 |
+| R-1 | 行为 | 指针进入可见、active 的节点树 | 逆序遍历并在 paint rect 内选择可接收 drop 的目标 | `dragHitTestBlock` 置位节点自为目标（绕过可落放检查） | AC-1.1、AC-1.4 |
 | R-2 | 行为 | 同目标移动或切换目标 | 同目标 Move；切换时旧目标 Leave、新目标 Enter | 父子嵌套默认不 Leave 父目标 | AC-1.2、AC-1.3 |
 | R-3 | 边界 | strict reporting 开启且进入子目标 | 对父目标额外派发 Leave | 仅严格上报改变该父子规则 | AC-1.3 |
 | R-4 | 异常 | end 时无命中目标或 `IsDropAllowed` 为 false | 不调用 Drop，重置拖拽状态 | 数据类型/force-disallow 都属于拒绝 | AC-2.1 |
-| R-5 | 恢复 | OUT/PULL_CANCEL 或容器 START | Leave 旧目标并清理窗口数据；新容器先重置前目标 | OUT 不等同 StopDrag | AC-2.2、AC-2.3 |
+| R-5 | 恢复 | OUT/PULL_CANCEL 或容器 START | Leave 旧目标并清理窗口数据；新容器先重置前目标 | OUT 不等同 StopDrag；速度跟踪器由 StopDrag/Cancel/Reset 统一重置 | AC-2.2、AC-2.3 |
 | R-6 | 边界 | 鼠标 Move 的时间和距离均过小 | 限流该 Move；触摸等非鼠标继续处理 | 阈值由现有实现决定 | AC-2.4 |
 | R-7 | 行为 | MMI 拖拽事件到达 | PipelineContext 承担系统事件主派发 | Proxy 不替代该路径 | AC-3.1、AC-3.2 |
 | R-8 | 行为 | ArkTS/C 注册生命周期回调 | Bridge/EventHub 派发 Enter/Move/Leave/Drop/End | API 可用版本取决于前端/API 通道 | AC-3.3 |
@@ -163,7 +163,7 @@
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |---|---|---|---|
 | 性能 | 鼠标小位移/短间隔 Move 可按现有阈值限流 | Host 测试 | `drag_drop_manager.cpp:1040-1070` |
-| 可靠性 | 无目标、拒绝、取消不遗留目标/摘要/速度状态 | Host 测试 | `drag_drop_manager.cpp:875-975` |
+| 可靠性 | 无目标、拒绝、取消不遗留目标/摘要状态；速度状态经 `ClearVelocityInfo`（drag_drop_manager.cpp:1029,1397,1680,3453）随 StopDrag/Cancel/Reset 重置 | Host 测试 | `drag_drop_manager.cpp:875-975` |
 | 可测试性 | 命中、严格 Leave、取消可在 Host 观察 | gtest | `drag_drop_manager_test_ng_arch.cpp` |
 
 ## 多设备适配声明

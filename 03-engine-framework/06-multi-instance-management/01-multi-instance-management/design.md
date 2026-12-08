@@ -442,6 +442,8 @@ PipelineContext 跨域验证点（pipeline 快照与 node 快照不匹配时输�
 | WindowFreeContainer 单例限制 | 功能 | 低 | g_WindowFreeContainer 静态指针确保唯一；文档标注约束 | ArkUI SIG |
 | 静态 DC 路径未隔离 | 兼容性 | 中 | `adapter/ohos/entrance/dynamic_component/arkts_dynamic_uicontent_impl.cpp:489-491` 仅调 `UpdateLocalCurrent`，不调 `MarkIsolatedThread`/`AddLocal`，与动态 DC 路径（`adapter/ohos/entrance/ui_content_impl.cpp:1745-1752`）行为不对称。推测：静态前端 DC 可能运行在主 UI 线程故无需隔离，待确认 | ArkUI SIG |
 
+> 风险关闭条件：每项风险在其"补充说明"所述验证方式产生可执行证据（对应 gtest 目标用例通过、或代码评审结论归档）后标记关闭；关闭记录随评审归档，不单独建表。
+
 ## 设计审批
 
 - [x] 需求基线已确认，设计覆盖 P0/P1 AC

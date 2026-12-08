@@ -28,7 +28,7 @@
 - 需求基线：已有能力补录，无独立 requirement.md。
 - 共享设计：`specs/03-engine-framework/04-event-framework/01-event-base-framework/design.md`。
 - 核心实现：`frameworks/core/common/event_manager.h:106`、`frameworks/core/components_ng/event/event_hub.h:136`、`frameworks/core/components_ng/event/event_hub.cpp:145`。
-- SDK 声明：`interface/sdk-js/api/@internal/component/ets/common.d.ts:7506,9261`、`interface/sdk-js/api/arkui/component/common.static.d.ets:3283,4527`。
+- SDK 声明：`interface/sdk-js/api/@internal/component/ets/common.d.ts:7332,9261`、`interface/sdk-js/api/arkui/component/common.static.d.ets:3283,4527`。
 - Native 声明：`interfaces/native/event/ui_input_event_impl.h:43`、`interfaces/native/ui_input_event.h:444`、`interfaces/native/native_key_event.h:488`。
 
 ## 用户故事
@@ -62,7 +62,7 @@
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1, AC-1.4 | R-1, R-2 | TASK-F1-1 | SDK 声明检查与桥接单测 | `event_hub.cpp:145`、`js_common_utils.cpp:48`、`interface/sdk-js/api/@internal/component/ets/common.d.ts:7506` |
+| AC-1.1, AC-1.4 | R-1, R-2 | TASK-F1-1 | SDK 声明检查与桥接单测 | `event_hub.cpp:145`、`js_common_utils.cpp:48`、`interface/sdk-js/api/@internal/component/ets/common.d.ts:7332` |
 | AC-1.2 | R-3 | TASK-F1-1 | Static 编译检查 | `common.static.d.ets:3283,4527` |
 | AC-1.3 | R-4 | TASK-F1-2 | C API 单测 | `node_model.cpp:674-727`、`ui_input_event.cpp:77` |
 | AC-2.1 | R-5 | TASK-F1-3 | EventHub 单测 | `event_hub.h:136` |

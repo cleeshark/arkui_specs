@@ -48,7 +48,7 @@
 |----|------|------|----------|
 | 1. 公共声明层 | Dynamic `interface/sdk-js/api/@internal/component/ets/common.d.ts`、Static `common.static.d.ets`、Native headers | 定义 EventTarget/BaseEvent、HitTest、UIInputEvent 和 history getter | 存量分析 |
 | 2. 前端桥接层 | `declarative_frontend/engine/functions`、jsview、ark_modifier；Static 生成桥接 | 将 C++ EventInfo 转换为 ArkTS 对象，注册组件回调和属性 | 存量分析 |
-| 3. 平台输入层 | ace_engine 平台输入管线入口 | 转换平台事件、补充窗口/显示屏/设备信息，进入引擎 | 存量分析 |
+| 3. 平台输入层 | `adapter/ohos/entrance/mmi_event_convertor.cpp` 平台输入管线入口 | 转换平台事件、补充窗口/显示屏/设备信息，进入引擎 | 存量分析 |
 | 4. 管线管理层 | `PipelineContext`、`EventManager`、`InputEventMonitorManager` | 组织命中、目标缓存、分发、批处理、重采样、PostEvent、监控 | 存量分析 |
 | 5. 节点树层 | `FrameNode::TouchTest` | 坐标变换、响应区域、HitTestMode、子节点遍历和目标链生成 | 存量分析 |
 | 6. 节点事件层 | `EventHub`、`GestureEventHub`、`InputEventHub`、`FocusHub` | 管理节点监听、目标对象和事件子中心 | 存量分析 |
@@ -135,7 +135,7 @@
 
 | API 签名 | 类型 | Kit | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----|------------|----------|--------|
-| `interface EventTarget { area: Area; id?: string }` | Public | ArkUI | Dynamic `interface/sdk-js/api/@internal/component/ets/common.d.ts:7506`；Static `common.static.d.ets:3283` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
+| `interface EventTarget { area: Area; id?: string }` | Public | ArkUI | Dynamic `interface/sdk-js/api/@internal/component/ets/common.d.ts:7332`；Static `common.static.d.ets:3283` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
 | `interface BaseEvent { target; timestamp; source; ... }` | Public | ArkUI | Dynamic `interface/sdk-js/api/@internal/component/ets/common.d.ts:9261`；Static `common.static.d.ets:4527` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
 | `hitTestBehavior(value: HitTestMode): T` | Public | ArkUI | `interface/sdk-js/api/@internal/component/ets/common.d.ts:19841`；Static `common.static.d.ets:11603` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
 | `onChildTouchTest(callback): T` | Public | ArkUI | `interface/sdk-js/api/@internal/component/ets/common.d.ts:19862`；Static `common.static.d.ets:11613` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |

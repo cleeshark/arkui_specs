@@ -89,11 +89,12 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN `Destroy()` 被调用 THEN 首先置 `rsWindow_=nullptr`、`vsyncCallback_.reset()`，然后调用 `rsUIDirector_->SendMessages()` 刷出残留消息。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:338-343` | 正常 |
-| AC-4.2 | WHEN 多实例启用且容器是 SubContainer THEN 从父窗口注销 `pipelineWindow->UnregisterSubWindow(id_)`（仅在父 RSUIContext 一致时）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:346-361` | 正常 |
-| AC-4.3 | WHEN `rsUIContext` 非空 THEN 调用 `rsUIContext->DetachFromUI()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:362-364` | 正常 |
-| AC-4.4 | WHEN `directorFromWindow_==false`（ArkUI 创建的 director）THEN 调用 `rsUIDirector_->Destroy()` 后 `rsUIDirector_.reset()`；WHEN `directorFromWindow_==true`（Rosen::Window 拥有）THEN **跳过** `Destroy()`，仅 `rsUIDirector_.reset()` 释放引用。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:365-368` | 边界 |
-| AC-4.5 | WHEN Destroy 完成 THEN `callbacks_.clear()` 清空所有 vsync 回调。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:369` | 正常 |
+| AC-4.1 | WHEN `Destroy()` 被调用 THEN 首先置 `rsWindow_=nullptr`、`vsyncCallback_.reset()`，随后调用 `UnregisterFromParentWindow()` 从父窗口注销子窗口注册。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:367-372` | 正常 |
+| AC-4.2 | WHEN `registeredParentId_ >= 0` THEN 读取并复位为 -1，经 `Container::GetContainer(parentInstanceId)` 取父容器与父窗口后调用 `parentWindow->UnregisterSubWindow(id_)`；`registeredParentId_ < 0` 或父容器/父窗口为空时静默跳过（无多实例门控条件）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:388-399` | 正常 |
+| AC-4.3 | WHEN `rsUIDirector_` 非空 THEN `SendMessages()` 后取 `GetRSUIContext()`，`rsUIContext` 非空时调用 `rsUIContext->DetachFromUI()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:377-381` | 正常 |
+| AC-4.4 | WHEN `directorFromWindow_==false`（ArkUI 创建的 director）THEN 调用 `rsUIDirector_->Destroy()` 后 `rsUIDirector_.reset()`；WHEN `directorFromWindow_==true`（Rosen::Window 拥有）THEN **跳过** `Destroy()`，仅 `rsUIDirector_.reset()` 释放引用。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:382-386` | 边界 |
+| AC-4.5 | WHEN Destroy 完成 THEN `rsUIDirector_.reset()` 并 `callbacks_.clear()` 清空所有 vsync 回调。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:385-386` | 正常 |
+| AC-4.6 | WHEN `rsUIDirector_` 为空 THEN Destroy 提前返回：仅 `callbacks_.clear()`，不执行 SendMessages/DetachFromUI/条件 Destroy（无 director 可清理）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:373-376` | 边界 |
 
 ### US-5: SetRootFrameNode 挂载 RSRootNode
 
@@ -115,7 +116,7 @@
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-6.1 | WHEN `FlushTasks(callback)` 被调用 THEN 先 `CHECK_RUN_ON(UI)` 断言；若 callback 为空则 `rsUIDirector_->SendMessages()`，否则 `rsUIDirector_->SendMessages(callback)`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:396-404` | 正常 |
-| AC-6.2 | WHEN `FlushTasks` 完成消息发送 THEN 调用 `JankFrameReport::GetInstance().JsAnimationToRsRecord()` 记录 JS→RS 动画路径。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:405` | 正常 |
+| AC-6.2 | WHEN `FlushTasks` 完成消息发送 THEN 调用 `JankFrameReport::GetInstance().JsAnimationToRsRecord()` 记录 JS→RS 动画路径（受 `#ifndef CROSS_PLATFORM` 门控）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:434-436` | 正常 |
 
 ### US-7: FlushModifier 作为每帧 RS 属性暂存
 
@@ -137,9 +138,9 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-8.1 | WHEN `RosenRenderContext::InitContext` 执行且 `GetRSUIContext(pipeline)` 返回 nullptr THEN 记录 `TAG_LOGW("rsnode create before rosenwindow")` 并创建 `OHOS::Rosen::RSUIDirector::Create(nullptr)`。来源：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:644-647` | 正常 |
-| AC-8.2 | WHEN fallback director 创建完成 THEN 从 `rsUIDirector_->GetRSUIContext()` 提取 RSUIContext 用于后续 RSNode 创建。来源：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:648` | 正常 |
-| AC-8.3 | WHEN fallback director 存在 THEN 它**不**绑定 SurfaceNode、**不**注册 VSync 回调、**不**设置 UITaskRunner、**不**调用 GoForeground/GoBackground。它仅提供 RSUIContext，是非渲染导向的临时对象。来源：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:644-649`（仅 Create + GetRSUIContext 两行调用）。 | 边界 |
+| AC-8.1 | WHEN `GetOrCreateRSUIContext(pipeline)` 执行且 `GetRSUIContext(pipeline)` 返回 nullptr THEN 优先检查 `rsUIDirector_` 缓存：非空直接复用 `rsUIDirector_->GetRSUIContext()` 返回（不新建）。来源：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:740-745` | 正常 |
+| AC-8.2 | WHEN 管线上下文与缓存 director 均为空 THEN 记录 `TAG_LOGW("rsnode create before rosenwindow")` 并创建 `OHOS::Rosen::RSUIDirector::Create(nullptr)`，从其 `GetRSUIContext()` 提取 RSUIContext 用于后续 RSNode 创建。来源：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:746-750` | 正常 |
+| AC-8.3 | WHEN fallback director 存在 THEN 它**不**绑定 SurfaceNode、**不**注册 VSync 回调、**不**设置 UITaskRunner、**不**调用 GoForeground/GoBackground。它仅提供 RSUIContext，是非渲染导向的临时对象。来源：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:746-750`（仅 LOGW + Create + GetRSUIContext 三行路径）。 | 边界 |
 
 ## 验收追溯
 
@@ -163,6 +164,7 @@
 | AC-4.3 | R-12 | TASK-1 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:362-364` |
 | AC-4.4 | R-6 / R-12 | TASK-1 | 代码评审 + ownership ut | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:365-368` |
 | AC-4.5 | R-12 | TASK-1 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:369` |
+| AC-4.6 | R-12 | TASK-1 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:373-376` |
 | AC-5.1 | R-13 | TASK-1 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:377-388` |
 | AC-5.2 | R-14 | TASK-1 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:379-382` |
 | AC-6.1 | R-15 | TASK-1 | 代码评审 + rosen_window ut | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:396-404` |
@@ -184,18 +186,18 @@
 | R-2 | 行为 | — | `Window::OnVsync` 遍历 `callbacks_` 列表分发 vsync，分发后清除 `isRequestVsync_`。`SetVsyncCallback` 追加回调。来源：`frameworks/core/common/window.cpp:31-58`。 | — | — |
 | R-3 | 行为 | — | Window 基类 `GetRSUIDirector()` 返回 nullptr；仅 RosenWindow / FormRenderWindow override 返回真实 director。PipelineContext 依赖此方法获取 RS 通信入口。来源：`frameworks/core/common/window.h:85-88`。 | — | — |
 | R-4 | 行为 | — | RosenWindow 构造函数创建 vsyncCallback_ lambda，内部通过 `ContainerScope(id) → Container::Current() → container->GetWindow()` 获取实际 window 实例，确保 lambda 中调用的 window 一定有效。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:73-115`。 | — | — |
-| R-5 | 行为 | — | vsyncCallback_ 内部执行序列：`ArkUIPerfMonitor::StartPerf` → `FrameReport::FlushBegin` → `window->OnVsync` → `pipeline->OnIdle(deadline)` → `JankFrameReport::JankFrameRecord` → `FrameReport::FlushEnd` → `window->SetLastVsyncEndTimestamp`。若 dvsyncOn 则 deadline 经 `GetDeadlineByFrameCount` 调整。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:73-107`。 | — | — |
+| R-5 | 行为 | — | vsyncCallback_ 内部执行序列：`ArkUIPerfMonitor::StartPerf` → `FrameReport::FlushBegin` → `window->OnVsync` → `pipeline->OnIdle(deadline)` → `JankFrameReport::JankFrameRecord` → `FrameReport::FlushEnd` → `window->SetLastVsyncEndTimestamp`。其中 `FrameReport::FlushBegin/FlushEnd` 与 `JankFrameRecord` 受 `#ifndef CROSS_PLATFORM` 编译门控，仅非跨平台构建参与。若 dvsyncOn 则 deadline 经 `GetDeadlineByFrameCount` 调整。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:91-130`（门控：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:99,126`）。 | — | — |
 | R-6 | 行为 | — | RSUIDirector 所有权模型：`directorFromWindow_` 标记所有权来源。true=Rosen::Window 提供（Destroy 时不调用 rsUIDirector_->Destroy()），false=ArkUI 创建（Destroy 时必须 Destroy()）。`isGlobalPipeline=true` 强制创建独立 director，无论 Rosen::Window 是否提供。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:116-128, 365-368`。 | — | — |
 | R-7 | 边界 | isGlobalPipeline==true 且 Rosen::Window 提供了 director | `isGlobalPipeline` 优先：创建新的独立 RSUIDirector，`directorFromWindow_=false`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:125-128`。 | — | — |
 | R-8 | 行为 | — | 构造函数在获取 director 后，若 `rsWindow->GetSurfaceNode()` 非空则绑定到 director。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:129-133`。 | — | — |
 | R-9 | 行为 | — | 构造函数设置 `SetCacheDir`、`AttachFromUI`（若 rsUIContext 存在）、`SetUITaskRunner`（若无 task runner），将 RS 的任务执行绑定到 ArkUI TaskExecutor 的 UI 线程。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:134-150`。 | — | — |
 | R-10 | 行为 | — | 多实例子窗口通过 `RegisterSubWindow(id_)` 注册到父窗口，`UnregisterSubWindow(id_)` 注销。Init 时若 parent RSUIContext 一致则直接返回（共享父窗口 pipeline）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:156-171, 346-361`。 | — | — |
 | R-11 | 行为 | — | `SetRequestVsyncCallback` 在非子窗口路径注册：回调内先 RequestFrame 自身，再遍历 GetSubWindowIds() 对子窗口 pipeline 逐个 RequestFrame。多实例未启用时仅 RequestFrame 自身。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:173-187`。 | — | — |
-| R-12 | 行为 | — | Destroy 清理序列：rsWindow_=null → vsyncCallback_.reset → SendMessages → 多实例子窗口注销 → DetachFromUI → 条件 Destroy(rsUIDirector) → rsUIDirector_.reset → callbacks_.clear。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:338-369`。 | — | — |
+| R-12 | 行为 | — | Destroy 清理序列：rsWindow_=null → vsyncCallback_.reset → UnregisterFromParentWindow → 空 director 短路（仅清 callbacks_）→ SendMessages → DetachFromUI → 条件 Destroy(rsUIDirector) → rsUIDirector_.reset → callbacks_.clear。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:367-399`。 | — | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5、AC-4.6 |
 | R-13 | 行为 | — | `SetRootFrameNode` 从 FrameNode → RosenRenderContext → RSNode → ReinterpretCast<RSRootNode> → `rsUIDirector_->SetRSRootNode`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:377-388`。 | — | — |
 | R-14 | 异常 | root 为空 / RenderContext 类型不匹配 / RSNode 为空 | 静默返回，不设置 RSRootNode，不报错。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:379-382`。 | — | — |
 | R-15 | 行为 | — | `FlushTasks` 在 UI 线程断言后调用 `rsUIDirector_->SendMessages(callback?)`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:396-404`。 | — | — |
-| R-16 | 行为 | — | `FlushTasks` 结束后调用 `JankFrameReport::JsAnimationToRsRecord()` 记录动画路径。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:405`。 | — | — |
+| R-16 | 行为 | — | `FlushTasks` 结束后调用 `JankFrameReport::JsAnimationToRsRecord()` 记录动画路径（受 `#ifndef CROSS_PLATFORM` 门控）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:434-436`。 | — | — |
 | R-17 | 行为 | — | `FlushModifier` 是每帧 RS 属性暂存（staging）方法：将 modifier/property 变更推送到 RS 但不提交。RosenWindow 在 `frameworks/core/components_ng/render/adapter/rosen_window.h:100-104` inline 实现：`CHECK_NULL_VOID(rsUIDirector_)` → `rsUIDirector_->FlushModifier()`。FormRenderWindow 同理（`form_render_window.h:80-84`）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.h:100-104`。 | — | — |
 | R-18 | 行为 | — | 每帧管线顺序：`FlushModifier`（staging）**先于** `FlushMessages`→`FlushTasks`→`SendMessages`（commit）。FlushModifier 推送属性变更，SendMessages 提交消息队列触发实际渲染。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:1561-1564`（FlushModifier），`frameworks/core/pipeline_ng/pipeline_context.cpp:1290/1296`（FlushMessages）。 | — | — |
 | R-19 | 边界 | RSUIContext 不可用 | `RosenRenderContext::InitContext` 在 `GetRSUIContext(pipeline)` 返回 nullptr 时创建 fallback director：`RSUIDirector::Create(nullptr)` → `GetRSUIContext()`。此 director 存储于 `RosenRenderContext::rsUIDirector_`（`frameworks/core/components_ng/render/adapter/rosen_render_context.h:1016`），非渲染导向，无 Surface/VSync/生命周期绑定。场景：RSNode 在 RosenWindow 构造之前创建（纹理导出、离线程渲染）。来源：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:644-649`。 | — | — |
@@ -209,7 +211,7 @@
 | VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | 代码评审 | `frameworks/core/common/window.h` / `frameworks/core/common/window.cpp` 直接对照 |
 | VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 | 单元测试 | 规划：建议在 `test/unittest/core/render/` 下新增 rosen_window 构造测试 |
 | VM-3 | AC-3.1、AC-3.2、AC-3.3 | 集成测试 | 多实例场景验证 RegisterSubWindow / SetRequestVsyncCallback |
-| VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5 | 单元测试 | 规划：directorFromWindow_ ownership 差异化销毁 |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5、AC-4.6 | 单元测试 | 规划：directorFromWindow_ ownership 差异化销毁 |
 | VM-5 | AC-5.1、AC-5.2 | 单元测试 | 规划：SetRootFrameNode 正常 + 空入参 |
 | VM-6 | AC-6.1、AC-6.2 | 单元测试 | 规划：FlushTasks / SendMessages |
 | VM-7 | AC-7.1、AC-7.2、AC-7.3 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.h:100-104` FlushModifier inline 实现 + `frameworks/core/pipeline_ng/pipeline_context.cpp:1561-1564` 管线调用对照 |
@@ -261,7 +263,7 @@
 
 ## 非功能性需求
 
-- 可观测：vsyncCallback 内置 `ArkUIPerfMonitor::StartPerf/FinishPerf` 和 `FrameReport::FlushBegin/FlushEnd` 性能监控钩子。
+- 可观测：vsyncCallback 内置 `ArkUIPerfMonitor::StartPerf/FinishPerf` 和 `FrameReport::FlushBegin/FlushEnd` 性能监控钩子（后者受 `#ifndef CROSS_PLATFORM` 门控，见 `frameworks/core/components_ng/render/adapter/rosen_window.cpp:99,126`）。
 - 性能：构造函数一次性完成所有资源获取，避免延迟初始化导致的帧间隔内卡顿。
 - 鲁棒性：所有 RSUIDirector / SurfaceNode 操作均有 `CHECK_NULL_VOID` 保护，空指针安全。
 - 多窗口：通过 callbacks_ 列表和 RegisterSubWindow/UnregisterSubWindow 支持多容器 vsync 分发。

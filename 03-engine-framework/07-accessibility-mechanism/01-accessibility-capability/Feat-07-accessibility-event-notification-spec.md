@@ -99,7 +99,7 @@
 |---------|----------|------|
 | AC-6.1 | WHEN 应用自绘组件调 `OH_ArkUI_SendAccessibilityAsyncEvent(provider, eventInfo, callback)` THEN provider→SendAccessibilityAsyncEvent，经 ThirdAccessibilityManager→JsThirdProviderInteractionOperation 转 OHOS EventInfo 在 BACKGROUND 线程 SendEvent | 正常 |
 | AC-6.2 | WHEN ArkUI_AccessibilityEventInfo 设置 THEN 经 SetEventType/SetTextAnnouncedForAccessibility/SetRequestFocusId/SetElementInfo 填充 | 正常 |
-| AC-6.3 | WHEN 发送完成 THEN 回调一次性返回错误码（成功 0，失败 SEND_EVENT_FAILED） | 边界 |
+| AC-6.3 | WHEN 发送完成 THEN 回调一次性返回错误码；节点/管线解析失败路径事件被静默丢弃并记录 drop 日志（`SendAccessibilityAsyncEventInner` 的 `SendA11yAsyncInner drop` 分支），当前实现未在提交路径上映射 SA 侧处理结果。来源：`adapter/ohos/osal/js_accessibility_manager.cpp` SendAccessibilityAsyncEventInner | 边界 |
 
 ## 验收追溯
 

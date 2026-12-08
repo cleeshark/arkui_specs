@@ -145,7 +145,7 @@ N/A —— 纯补录，无 API 变更。
 
 ### BUILD.gn 变更
 
-N/A —— 纯补录，不引入新的 BUILD.gn target 或依赖变更。所有涉及文件已在现有 target 中编译。
+N/A —— 纯补录，不引入新的 BUILD.gn target 或依赖变更。现有实现构建基线：`frameworks/core/components_ng/render/adapter/`（rosen_window、rosen_render_context）与 `frameworks/core/common/`（window）源文件计入 `frameworks/core/BUILD.gn` 既有组件库源列表；`adapter/ohos/entrance/`（含 `window/form_render_window*`、`window/drag_window_ohos*`、`window/foldable_window_ohos*`、`global_pipeline_context_manager*`、`ui_content_impl*`）计入 `adapter/ohos/entrance/BUILD.gn` 既有 adapter 目标。
 
 ### bundle.json 变更
 
@@ -352,18 +352,18 @@ RSUIDirector 是 Rosen Graphics SDK 的类（`render_service_client/core/ui/rs_u
 
 | 方法 | 调用位置 | 用途 |
 |------|----------|------|
-| `Create(nullptr)` | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:647` | 创建临时 director，仅为获取 RSUIContext |
-| `GetRSUIContext()` | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:648` | 提取 RSUIContext 用于 RSNode 创建 |
+| 管线上下文缺失且无缓存 director | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:746-748` | LOGW 后创建临时 director，仅为获取 RSUIContext |
+| 缓存 director 命中 | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:744-745` | 优先复用缓存 director 的 RSUIContext，不新建de 创建 |
 
-> **Fallback 语义**：当 RSNode 在 RosenWindow 构造之前被创建时（如纹理导出、离线程渲染），`RosenRenderContext::InitContext` 创建一个 throwaway `RSUIDirector::Create(nullptr)`，仅提取其 `RSUIContext` 传递给 `RSSurfaceNode::Create`。此 director 无 Surface 绑定、无 VSync 回调、无生命周期管理，是非渲染导向的临时对象。日志标记：`"rsnode create before rosenwindow"`（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:646`）。
+> **Fallback 语义**：当 RSNode 在 RosenWindow 构造之前被创建时（如纹理导出、离线程渲染），`RosenRenderContext::InitContext` 创建一个 throwaway `RSUIDirector::Create(nullptr)`，仅提取其 `RSUIContext` 传递给 `RSSurfaceNode::Create`。此 director 无 Surface 绑定、无 VSync 回调、无生命周期管理，是非渲染导向的临时对象。日志标记：`"rsnode create before rosenwindow"`（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:746`）。
 
 #### RSUIDirector 静态方法（非实例调用）
 
 | 方法 | 调用位置 | 用途 |
 |------|----------|------|
-| `SetTypicalResidentProcess(true)` | `adapter/ohos/entrance/ace_container.cpp:1737` | SceneBoard 窗口标记为常驻进程 |
-| `SetTypicalResidentProcess(isFormRender)` | `adapter/ohos/entrance/ace_container.cpp:2764` | 表单渲染进程标记为常驻 |
-| `IsHybridRenderEnabled()` | `adapter/ohos/entrance/ace_container.cpp:5186`, `text_pattern.cpp:225`, `text_pattern_multi_thread.cpp:121`, `text_layout_algorithm.cpp:218` | 检查混合渲染开关，影响高对比度订阅和多线程文本布局 |
+| `IsDisabledGoStopAndGoResume(container)` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:80-85` | SubContainer/FormRender/SceneBoard/DynamicRender 容器禁用 GoStop/GoResume（真实守卫） |
+| `IsWindowDetached()`/`windowAttachedStatus_` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:595-623` | Detached 节点的前后台释放/恢复调度依据 |
+| `GoBackgroundForNodeRelease` 双重检查 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:580-592` | 仅隐藏且 Detached 时 GoStop+SendMessages |
 
 ### FlushModifier / SendMessages / FlushImplicitTransaction 语义区分
 
@@ -410,8 +410,8 @@ if (rsContext == nullptr) {
 | `GetDisplayRefreshRate` 硬编码 60Hz | 兼容性 | 低 | 文档化，后续应从 RSInterfaces 获取真实刷新率 | ArkUI SIG |
 | RosenRenderContext fallback director 泄漏 | 架构 | 低 | 当前实现安全：director 存于 `RosenRenderContext::rsUIDirector_`，随 RenderContext 生命周期析构。无 Surface/VSync 绑定，不持有 RS 资源 | ArkUI SIG |
 | `FlushImplicitTransaction` 语义混淆 | 架构 | 低 | 已在设计文档中明确区分三者语义（FlushModifier / SendMessages / FlushImplicitTransaction） | ArkUI SIG |
-| `SetTypicalResidentProcess` 影响进程优先级 | 架构 | 中 | 由上层 AceContainer 在 SetUIWindow / SetIsFormRender 时设置，窗口机制不干预 | ArkUI SIG |
-| `IsHybridRenderEnabled` 影响文本渲染路径 | 架构 | 低 | 由 RS 全局配置控制，窗口机制仅消费不设置 | ArkUI SIG |
+| RSUIDirector 静态进程标记方法（SetTypicalResidentProcess 等） | 架构 | 低 | 冻结源码中不存在该调用合同；SubContainer/FormRender/SceneBoard 行为由 `IsDisabledGoStopAndGoResume`（`frameworks/core/components_ng/render/adapter/rosen_window.cpp:80-85`）守卫，原声明已按当前实现移除 | ArkUI SIG |
+| 混合渲染开关（IsHybridRenderEnabled） | 架构 | 低 | 冻结 ace_engine 源码中无该调用；如 RS 全局配置启用时由 RS 侧控制，窗口机制不消费 | ArkUI SIG |
 
 ## 设计审批
 

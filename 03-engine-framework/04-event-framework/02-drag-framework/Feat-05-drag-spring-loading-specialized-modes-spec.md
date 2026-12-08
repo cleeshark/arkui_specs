@@ -87,6 +87,11 @@
 - **最低支持版本:** 以 SDK `@since` 为准。
 - **API 版本号策略:** 不将具体组件内部文本拖拽作为公共 API 能力。
 
+### SDK 注释语义差异
+
+SDK 声明（`interface/sdk-js/api/@ohos.arkui.dragController.d.ts:814-833`）将 `abort()` 与 `updateConfiguration(config)` 标注为 @since20，且注释声明 updateConfiguration "仅在悬停检测处于 BEGIN 状态时生效"。运行时实现的行为为：abort 后向应用通知 CANCEL，updateConfiguration 修改的配置在后续 UPDATE/END 推进中生效（与 AC-1.4/R-4 一致）。本规格以运行时实测行为为准，SDK 注释与运行时的差异已在跨前端合同测试建议（VM-2）中登记。
+
+
 ## 架构约束
 
 | 关键约束 | 约束说明 | 影响AC |

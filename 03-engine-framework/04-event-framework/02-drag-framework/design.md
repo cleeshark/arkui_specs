@@ -263,6 +263,17 @@ stateDiagram-v2
 
 ArkUI 将 `DragData` 和 `GetDragCallback` 交给 `InteractionInterface::StartDrag`；MSDP 结束通知进入 callback 后投递 UI 任务，派发 `onDragEnd`、调用框架收尾并通知 state machine。`actionEndTask` 是手势 recognizer 的任务，不定义真实系统拖拽结束。证据：`frameworks/core/components_ng/event/gesture_event_hub_drag.cpp:1289,1642-1697`。
 
+### Feat-03 六阶段运行时设计（数据传输与落入协商）
+
+| 阶段 | 设计要点 | 关键锚点 |
+|------|----------|----------|
+| 输入 | 落放目标发起数据获取：本地路径直接读取 DragData；禁用预取/远端路径经 UDMF 管道按需取数 | `frameworks/core/components_ng/manager/drag_drop/drag_drop_manager.cpp`（数据获取入口） |
+| 状态 | 数据获取期间目标保持 pending Drop 语义；结果未回填前不派发 Drop | 同上 + Feat-03 规则定义 R 表 |
+| 核心处理 | 按本地/禁用预取/远端三种路径组装数据；结果与 animation/operation 参数协商回填 | `frameworks/core/components_ng/manager/drag_drop/drag_drop_manager.cpp`、UDMF 通道 |
+| 输出 | 向调用方返回 result/operation/animation/Done 四元结果；接收侧按结果收尾 | 同上 |
+| 异常恢复 | C Drop 请求 pending 超 2 秒按失败默认收尾（Feat-03 R-7）；获取失败不派发 Drop 并 reset | Feat-03 R-7、drag_drop_manager reset 路径 |
+| 测试衔接 | `drag_drop_manager_test_ng` 覆盖数据路径与结果协商；pending 超时走失败收尾分支断言 | `test/unittest/core/manager/drag_drop_manager_test_ng.h`（配套 cpp 同目录） |
+
 ### 源目标命中与事件派发
 
 系统 MMI 拖拽事件由 `PipelineContext::OnDragEvent` 分发至 `DragDropManager`。Manager 逆序命中 active、visible 且可接收 drop 的 FrameNode；同目标派发 Move，切换目标按 Leave 后 Enter 处理。父子嵌套时只有 strict reporting 会使父目标 Leave。无目标或数据拒绝不派发 Drop，而是 reset。`DragDropProxy` 用于模拟起拖后的 Manager Start/Move/End，不是系统事件主派发。证据：`frameworks/core/pipeline_ng/pipeline_context.cpp:6248-6275`，`frameworks/core/components_ng/manager/drag_drop/drag_drop_manager.cpp:449-547,1072-1145,1291-1382`。

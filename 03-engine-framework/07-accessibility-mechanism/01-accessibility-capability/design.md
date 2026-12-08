@@ -157,9 +157,7 @@
 
 ### BUILD.gn 变更
 
-```text
-无（已有实现补录，不涉及构建目标变更）
-```
+无新增（已有实现补录）。现有实现构建基线：`frameworks/core/accessibility/`（accessibility_manager_ng、native_interface_accessibility_impl 等）计入 `frameworks/core/BUILD.gn` 既有组件库源列表；`adapter/ohos/osal/js_accessibility_manager.cpp`、`adapter/ohos/osal/accessibility/element_info/` 计入 `adapter/ohos/entrance/BUILD.gn` 既有 adapter 目标；`interfaces/native/native_interface_accessibility.cpp` 计入 `interfaces/native/BUILD.gn` 既有 NDK 目标。无产物/装载/部署变化。
 
 ### bundle.json 变更
 
@@ -389,6 +387,8 @@ sequenceDiagram
 | 内部事件枚举值≠NDK 枚举值（如 REQUEST_FOCUS 0x800000 vs NDK 0x2000000） | API | 中 | 跨边界映射显式声明 | 无障碍 SIG |
 | 支持事件类型=转换表覆盖集合，未列出内部类型（BLUR/MOUSE/KEYBOARD/TOUCH 等）丢弃 | 行为 | 中 | 规格以转换表为支持清单 | 无障碍 SIG |
 | 应用层 announceForAccessibility/请求焦点 JS API 在 ace 仓内无实现，属仓外 SDK | API | 低 | 语义以 interface_sdk-js common.d.ts 为准 | 无障碍 SIG |
+
+> 风险关闭条件：RISK-370 至 RISK-391 每项风险在其处理方式所述验证方式产生可执行证据（gtest 目标与用例通过、或代码评审结论归档）后标记关闭；关闭记录随评审归档。
 
 ## 设计审批
 

@@ -13,7 +13,7 @@
 | 状态 | Baselined |
 | 复杂度 | 复杂 |
 
-> 本 Feat 锁定三种非标准窗口类型的架构与行为规格：**FormRenderWindow**（表单渲染窗口，自建 VSyncReceiver + RSSurfaceNode，不包装 Rosen::Window）、**DragWindow**（拖拽预览窗口，继承 AceType 而非 Window，创建独立浮动 Rosen::Window 进行一次性绘制）、**FoldableWindow**（折叠屏窗口状态查询，继承 AceType 而非 Window）。这三者与 RosenWindow 的核心区别在于：不参与标准 PipelineContext 渲染管线、不使用标准 VSync 回调链、有不同的生命周期模型。
+> 本 Feat 锁定三种非标准窗口类型的架构与行为规格：**FormRenderWindow**（表单渲染窗口，自建 VSyncReceiver + RSSurfaceNode，不包装 Rosen::Window）、**DragWindow**（拖拽预览窗口，继承 AceType 而非 Window，创建独立浮动 Rosen::Window 进行一次性绘制）、**FoldableWindow**（折叠屏窗口状态查询，继承 AceType 而非 Window）。这三者与 RosenWindow 的核心区别在于：不继承 Window、不接入标准 Window 生命周期与 VSync 回调链、有不同的生命周期模型；其中 DragWindowOhos 实现会获取当前 `NG::PipelineContext` 执行 `RequestFrame()` 并经自建 RSUIDirector 调用 `SetRSRootNode`（`adapter/ohos/entrance/window/drag_window_ohos.cpp:255-414`）。
 >
 > **命名说明**：`FoldableWindow` 虽然名称含 "Window"，但不具备任何窗口功能（无 surface、无 vsync、无渲染管线、无 RSUIDirector、无生命周期回调），仅提供 `IsFoldExpand()` 折叠状态查询。与 `DragWindow`（至少创建浮动 `Rosen::Window` 进行绘制）不同，`FoldableWindow` 不与任何窗口对象交互。
 
@@ -135,7 +135,7 @@
 | AC-7.1 | WHEN DragWindow 类被定义 THEN 继承自 `AceType`，使用 `DECLARE_ACE_TYPE(DragWindow, AceType)` 声明 RTTI。来源：`drag_window.h:37-38` | 正常 |
 | AC-7.2 | WHEN DragWindow 定义虚方法 THEN 包含 `MoveTo` / `TextDragWindowMove` / `Destroy` / `DrawPixelMap` / `DrawFrameNode` / `DrawImage` / `DrawText` / `DrawTextNG`，均为纯虚方法（`= 0`）。来源：`drag_window.h:56-64` | 正常 |
 | AC-7.3 | WHEN `DragWindow::CreateDragWindow(params)` 工厂方法被调用 THEN 返回平台特定子类（DragWindowOhos），通过 `RefPtr<DragWindow>` 持有。来源：`drag_window.h:50-52` | 正常 |
-| AC-7.4 | WHEN DragWindow 被创建 THEN 不调用 RegisterSubWindow / SetRequestVsyncCallback / SetRSRootNode 等标准 Window 方法——它是完全独立的窗口类型。来源：架构推断（`drag_window.h` 无 Window 基类继承） | 边界 |
+| AC-7.4 | WHEN DragWindow 被创建 THEN 不继承 Window、不调用 RegisterSubWindow / SetRequestVsyncCallback / OnShow / OnHide 等标准 Window 方法；WHEN 需要渲染 THEN DragWindowOhos 经 `rsUiDirector_->SetRSRootNode(...)` 挂载根节点并经 `NG::PipelineContext::GetCurrentContext()->RequestFrame()` 请求帧。来源：`adapter/ohos/entrance/window/drag_window_ohos.cpp:255-414` | 边界 |
 
 ### US-8: FoldableWindow 继承 AceType 而非 Window
 
@@ -147,7 +147,7 @@
 |--------|---------|------|
 | AC-8.1 | WHEN FoldableWindow 类被定义 THEN 继承自 `AceType`，使用 `DECLARE_ACE_TYPE(FoldableWindow, AceType)`。来源：`foldable_window.h:22-23` | 正常 |
 | AC-8.2 | WHEN FoldableWindow 定义接口 THEN 仅包含 `CreateFoldableWindow(instanceId)` 工厂方法和 `IsFoldExpand()` 纯虚查询方法，以及 `foldableWindowId_` ID 管理。来源：`foldable_window.h:26-42` | 正常 |
-| AC-8.3 | WHEN `FoldableWindowOhos(instanceId)` 构造 THEN 查询系统折叠状态并缓存 `windowId_`。来源：`foldable_window_ohos.h:26` | 正常 |
+| AC-8.3 | WHEN `FoldableWindowOhos(instanceId)` 构造 THEN 当前实现未缓存 instanceId（`windowId_` 保持默认 0 并 `SetFoldableWindowId(windowId_)`）；折叠状态由 `IsFoldExpand()` 按需经 DisplayManager 查询（EXPAND/HALF_FOLD 为展开）。来源：`adapter/ohos/entrance/window/foldable_window_ohos.cpp:19-32` | 边界 |
 
 ## 验收追溯
 
@@ -217,10 +217,10 @@
 | R-24 | 行为 | — | DragWindow 继承 `AceType`（`DECLARE_ACE_TYPE(DragWindow, AceType)`），**不**继承 Window。不参与标准 PipelineContext 渲染管线。来源：`drag_window.h:37-38`。 | — | — |
 | R-25 | 行为 | — | DragWindow 定义 8 个纯虚方法：`MoveTo` / `TextDragWindowMove` / `Destroy` / `DrawPixelMap` / `DrawFrameNode` / `DrawImage` / `DrawText` / `DrawTextNG`，由平台子类（DragWindowOhos）实现。来源：`drag_window.h:56-64`。 | — | — |
 | R-26 | 行为 | — | `DragWindow::CreateDragWindow(params)` 是工厂方法，返回平台特定子类的 RefPtr。来源：`drag_window.h:50-52`。 | — | — |
-| R-27 | 边界 | — | DragWindow 不调用 RegisterSubWindow / SetRequestVsyncCallback / SetRSRootNode / OnShow / OnHide 等标准 Window 方法。它是完全独立的窗口类型，仅做一次性位图绘制。来源：架构推断（`drag_window.h` 无 Window 继承）。 | — | AC-7.4 |
+| R-27 | 边界 | — | DragWindow 不继承 Window、不接入标准 Window 生命周期（OnShow/OnHide）与 VSync 回调链；但其平台实现 DragWindowOhos 会经自建 RSUIDirector 调用 `SetRSRootNode`（`adapter/ohos/entrance/window/drag_window_ohos.cpp:255,269,291,312,367`）并获取当前 `NG::PipelineContext` 执行 `RequestFrame()`（同文件 :412-414）。一次性位图绘制路径不经过标准渲染管线。 | — | AC-7.4 |
 | R-28 | 行为 | — | FoldableWindow 继承 `AceType`（`DECLARE_ACE_TYPE(FoldableWindow, AceType)`），**不**继承 Window。来源：`foldable_window.h:22-23`。 | — | — |
 | R-29 | 行为 | — | FoldableWindow 仅定义 `CreateFoldableWindow(instanceId)` 工厂方法和 `IsFoldExpand()` 查询接口，不涉及渲染。来源：`foldable_window.h:26-28`。 | — | — |
-| R-30 | 行为 | — | FoldableWindowOhos 构造函数接收 instanceId，缓存 windowId_，实现 `IsFoldExpand()` 查询系统折叠状态。来源：`foldable_window_ohos.h:22-32`。 | — | — |
+| R-30 | 行为 | — | FoldableWindowOhos 构造函数签名接收 instanceId 但当前实现未存储使用（`windowId_` 保持默认 0 并直接 `SetFoldableWindowId(windowId_)`）；`IsFoldExpand()` 按需经 `Rosen::DisplayManager::GetFoldStatus()` 查询，EXPAND/HALF_FOLD 视为展开态。来源：`adapter/ohos/entrance/window/foldable_window_ohos.cpp:19-32`。 | — | — |
 | R-31 | 行为 | — | RSUIDirector 静态方法影响特殊窗口类型进程行为：① `SetTypicalResidentProcess(isFormRender)`（`adapter/ohos/entrance/ace_container.cpp:2764`）将表单渲染进程标记为常驻；② `SetTypicalResidentProcess(true)`（`adapter/ohos/entrance/ace_container.cpp:1737`）在 SceneBoard 窗口 SetUIWindow 时调用；③ `IsHybridRenderEnabled()`（`adapter/ohos/entrance/ace_container.cpp:5186`, `text_pattern.cpp:225`）门控混合渲染路径。这些是 RSUIDirector 的**静态方法**（非实例调用），由 AceContainer 在容器初始化时设置，不由 FormRenderWindow/DragWindow/FoldableWindow 调用。来源：`adapter/ohos/entrance/ace_container.cpp:1737, 2764, 5186`。 | — | AC-6.4 |
 
 ---
@@ -268,9 +268,7 @@
 | 各版本 | FormRenderWindow::OnHide 不调用 GoBackground（与 RosenWindow 不同） | 低：表单无 GoStop/GoResume 状态机 | 不修改；IsDisabledGoStopAndGoResume 对 FormRender 返回 true |
 | 各版本 | `ENABLE_ROSEN_BACKEND` 编译宏影响 FormRenderWindow 是否编译为空壳 | 中：非 Rosen 后端下 FormRenderWindow 所有方法空实现 | 仅影响非 Rosen 平台 |
 | 非 OHOS 平台 | `GetVSyncPeriod()` 仅在 `__OHOS__` 定义时查询 receiver（`form_render_window.cpp:194`） | 低：非 OHOS 平台返回 0 | 预览/跨平台路径 |
-| 各版本 | `RSUIDirector::SetTypicalResidentProcess(isFormRender)` 在 `AceContainer::SetIsFormRender` 中调用（`adapter/ohos/entrance/ace_container.cpp:2764`），将表单渲染进程标记为常驻 | 中：影响系统进程调度策略 | 由上层 AceContainer 控制，FormRenderWindow 不干预 |
-| 各版本 | `RSUIDirector::SetTypicalResidentProcess(true)` 在 SceneBoard 窗口的 `SetUIWindow` 中调用（`adapter/ohos/entrance/ace_container.cpp:1737`），标记 SceneBoard 为常驻进程 | 中：SceneBoard 的 RSUIDirector 生命周期由系统管理（IsDisabledGoStopAndGoResume 返回 true） | 与 Feat-02 AC-8.3 守卫一致 |
-| 各版本 | `RSUIDirector::IsHybridRenderEnabled()` 门控混合渲染路径（`adapter/ohos/entrance/ace_container.cpp:5186`, `text_pattern.cpp:225`），影响高对比度订阅和多线程文本布局 | 中：混合渲染开关由 RS 全局配置控制 | 窗口机制仅消费不设置 |
+| 各版本 | SubContainer/FormRender/SceneBoard/DynamicRender 容器由 `IsDisabledGoStopAndGoResume` 守卫 GoStop/GoResume（`frameworks/core/components_ng/render/adapter/rosen_window.cpp:80-85`），FormRenderWindow 的 RSUIDirector 生命周期由系统管理 | 中：影响前后台释放调度 | 与 Feat-02 守卫规则一致 |
 
 ## 架构约束
 
@@ -395,5 +393,4 @@
 - `adapter/ohos/entrance/window/drag_window_ohos.h:32`（DragWindowOhos 继承 DragWindow）
 - `frameworks/base/window/foldable_window.h:22-43`（FoldableWindow 抽象基类）
 - `adapter/ohos/entrance/window/foldable_window_ohos.h:22-33`（FoldableWindowOhos 继承 FoldableWindow）
-- `adapter/ohos/entrance/ace_container.cpp:1737,2764`（SetTypicalResidentProcess — SceneBoard / FormRender 进程标记）
-- `adapter/ohos/entrance/ace_container.cpp:5186`（IsHybridRenderEnabled — 高对比度订阅门控）
+- `frameworks/core/components_ng/render/adapter/rosen_window.cpp:80-85`（IsDisabledGoStopAndGoResume — SubContainer/FormRender/SceneBoard/DynamicRender 守卫）

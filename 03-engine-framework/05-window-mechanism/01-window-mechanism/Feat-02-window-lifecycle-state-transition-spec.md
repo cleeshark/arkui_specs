@@ -26,7 +26,7 @@
 | ADDED | NotifyWindowAttachStateChange 状态机 | 状态去重 + onShow_ 门控 + 分支决策 |
 | ADDED | NotifyBackgroundForNodeRelease 延迟 GoStop | 1000ms 延迟 + 双重检查 + hasPost_ 幂等 |
 | ADDED | NotifyForegroundForNodeGoResume 恢复 | STOP 状态检查 + GoResume + hasPost_ 取消 |
-| ADDED | FlushPendingNodeReleaseTask 立即执行 | 移除延迟任务 + 直接 GoBackgroundForNodeRelease |
+| ADDED | GoResume 取消延迟 GoStop | `NotifyForegroundForNodeGoResume` 移除延迟任务并复位 `hasPost_` |
 | ADDED | FlushImplicitTransaction 内部语义 | 刷新 RS 事务暂存层（非 SendMessages），多实例专用帧外事务刷新 |
 | ADDED | IsDisabledGoStopAndGoResume 守卫 | SubContainer / FormRender / SceneBoard / DynamicRender |
 
@@ -103,11 +103,11 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN `NotifyBackgroundForNodeRelease()` 被调用且 `hasPost_==true` THEN 直接返回（避免重复调度）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:542-544` | 正常 |
-| AC-5.2 | WHEN `IsDisabledGoStopAndGoResume(container)` 返回 true THEN 直接返回。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:545-550` | 正常 |
-| AC-5.3 | WHEN 检查通过 THEN 以 taskName=`"GoBackgroundForNodeRelease"+id_` 通过 `PostDelayedTask` 在 `NODE_RELEASE_DELAY_MILLISECOND=1000`ms 后执行 `GoBackgroundForNodeRelease()`，并设 `hasPost_=true`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:551-561` | 正常 |
-| AC-5.4 | WHEN 延迟任务到期执行 `GoBackgroundForNodeRelease()` THEN 设 `hasPost_=false`，并双重检查 `IsHide() && IsWindowDetached()`：仅当两者均为 true 时才调用 `rsUIDirector_->GoStop()` + `SendMessages()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:564-574` | 边界 |
-| AC-5.5 | WHEN 双重检查失败（窗口已恢复可见 **或** 节点已重新 attached）THEN **不**调用 GoStop，仅设 `hasPost_=false`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:570` | 恢复 |
+| AC-5.1 | WHEN `NotifyBackgroundForNodeRelease()` 被调用且 `hasPost_==true` THEN 直接返回（避免重复调度）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:558-560` | 正常 |
+| AC-5.2 | WHEN `IsDisabledGoStopAndGoResume(container)` 返回 true 或容器为空 THEN 直接返回。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:561-566` | 正常 |
+| AC-5.3 | WHEN 检查通过且 `taskExecutor` 升级成功 THEN 以 taskName=`"GoBackgroundForNodeRelease"+id_` 通过 `PostDelayedTask` 在 `NODE_RELEASE_DELAY_MILLISECOND=1000`ms 后执行 `GoBackgroundForNodeRelease()`，并设 `hasPost_=true`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:567-578` | 正常 |
+| AC-5.4 | WHEN 延迟任务到期执行 `GoBackgroundForNodeRelease()` THEN 设 `hasPost_=false`，并双重检查 `IsHide() && IsWindowDetached()`：仅当两者均为 true 时才调用 `rsUIDirector_->GoStop()` + `SendMessages()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:580-592` | 边界 |
+| AC-5.5 | WHEN 双重检查失败（窗口已恢复可见 **或** 节点已重新 attached）THEN **不**调用 GoStop，仅设 `hasPost_=false`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:591` | 恢复 |
 
 ### US-6: NotifyForegroundForNodeGoResume 恢复
 
@@ -117,20 +117,20 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN `NotifyForegroundForNodeGoResume()` 被调用且 `rsUIDirector_->GetCurrentState()==STOP` THEN 调用 `rsUIDirector_->GoResume()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:609-610` | 正常 |
-| AC-6.2 | WHEN `rsUIDirector_->GetCurrentState()!=STOP` THEN 记录 `LOGW("fail to GoResume")` 但不中断。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:611-613` | 异常 |
-| AC-6.3 | WHEN `hasPost_==true`（有待执行的 GoStop 延迟任务）THEN 从 TaskExecutor 移除 `"GoBackgroundForNodeRelease"+id_` 任务，设 `hasPost_=false`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:614-621` | 恢复 |
+| AC-6.1 | WHEN `NotifyForegroundForNodeGoResume()` 被调用且 `rsUIDirector_` 非空 THEN 直接调用 `rsUIDirector_->GoResume()`（无 STOP 状态前置检查）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:626-627` | 正常 |
+| AC-6.2 | WHEN `rsUIDirector_` 为空 THEN 记录 `LOGW("fail to GoResume")` 但不中断（日志对应空 director，而非非法状态）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:628-629` | 异常 |
+| AC-6.3 | WHEN `hasPost_==true`（有待执行的 GoStop 延迟任务）THEN 从 TaskExecutor 移除 `"GoBackgroundForNodeRelease"+id_` 任务，设 `hasPost_=false`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:631-636` | 恢复 |
 
-### US-7: FlushPendingNodeReleaseTask 立即执行
+### US-7: hasPost_ 延迟任务与 GoResume 取消
 
 **作为** 资源管理维护者
-**我想要** FlushPendingNodeReleaseTask 在需要立即释放时跳过延迟，直接执行 GoBackgroundForNodeRelease
-**以便** 窗口销毁等场景能即时释放 RS 资源
+**我想要** `NotifyForegroundForNodeGoResume` 在 `hasPost_==true` 时移除延迟 GoStop 任务并复位 `hasPost_`
+**以便** 节点重新 attached 或窗口恢复可见时不会误执行延迟释放
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-7.1 | WHEN `FlushPendingNodeReleaseTask()` 被调用且 `hasPost_==false` THEN 直接返回（无待执行任务）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:526-528` | 正常 |
-| AC-7.2 | WHEN `hasPost_==true` THEN 从 TaskExecutor 移除 `"GoBackgroundForNodeRelease"+id_` 任务，设 `hasPost_=false`，然后**立即**调用 `GoBackgroundForNodeRelease()`（仍受双重检查保护）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:529-536` | 正常 |
+| AC-7.1 | WHEN `NotifyForegroundForNodeGoResume()` 被调用且 `hasPost_==false` THEN 不做任务移除（无待执行任务）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:631` | 正常 |
+| AC-7.2 | WHEN `hasPost_==true` THEN `taskExecutor` 升级成功时从 TaskExecutor 移除 `"GoBackgroundForNodeRelease"+id_` 任务并设 `hasPost_=false`；升级失败仅记录 `LOGW("GoResume: taskExecutor is null, ...")`，任务保留、`hasPost_` 不复位。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:631-640` | 边界 |
 
 ### US-8: IsDisabledGoStopAndGoResume 守卫
 
@@ -189,8 +189,8 @@
 | AC-6.1 | R-15 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:609-610` |
 | AC-6.2 | R-20 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:611-613` |
 | AC-6.3 | R-18 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:614-621` |
-| AC-7.1 | R-16 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:526-528` |
-| AC-7.2 | R-17 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:529-536` |
+| AC-7.1 | R-16 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:624-641` |
+| AC-7.2 | R-17 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:580-592` |
 | AC-8.1 | R-19 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:59-64` |
 | AC-8.2 | R-19 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:59-64` |
 | AC-8.3 | R-19 | TASK-2 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:59-64` |
@@ -219,9 +219,9 @@
 | R-12 | 行为 | — | `NotifyWindowAttachStateChange` 先检查通过后赋值 `windowAttachedStatus_=status`（`:591`），赋值在分支决策之前，确保后续 IsWindowDetached() 使用新值。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:591`。 | — | — |
 | R-13 | 行为 | onShow_==true | `NotifyWindowAttachStateChange` 在前台窗口上不执行任何 GoStop/GoResume——前台窗口无法 GoStop。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:593-595`。 | — | — |
 | R-14 | 行为 | onShow_==false + detached | `NotifyBackgroundForNodeRelease` 以 `"GoBackgroundForNodeRelease"+id_` 为 taskName，`NODE_RELEASE_DELAY_MILLISECOND=1000`ms 延迟，`PostDelayedTask` 到 UI 线程。`hasPost_=true` 标记已调度。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:538-562`。 | — | — |
-| R-15 | 行为 | — | `NotifyForegroundForNodeGoResume` 检查 `rsUIDirector_->GetCurrentState()==RSUIDirectorLifecycleState::STOP`，仅在 STOP 时 GoResume；否则 LOGW。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:607-613`。 | — | — |
-| R-16 | 行为 | — | `hasPost_` 标记是否有待执行的 GoStop 延迟任务。`NotifyBackgroundForNodeRelease` 在 hasPost_==true 时短路返回。`NotifyForegroundForNodeGoResume` 和 `FlushPendingNodeReleaseTask` 在 hasPost_==true 时移除任务并设 false。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:542-544, 614-621, 526-534`。 | — | — |
-| R-17 | 行为 | — | `GoBackgroundForNodeRelease` 双重检查：`IsHide() && IsWindowDetached()`。仅当窗口仍隐藏且节点仍 Detached 时才 `GoStop()` + `SendMessages()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:564-575`。 | — | — |
+| R-15 | 行为 | — | `NotifyForegroundForNodeGoResume` 仅以 `rsUIDirector_` 非空为前置：非空即 GoResume（无 STOP 状态检查）；为空记录 `LOGW("fail to GoResume")`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:624-630`。 | — | AC-6.1、AC-6.2 |
+| R-16 | 行为 | — | `hasPost_` 标记是否有待执行的 GoStop 延迟任务。`NotifyBackgroundForNodeRelease` 在 hasPost_==true 时短路返回；`NotifyForegroundForNodeGoResume` 在 hasPost_==true 时移除任务并设 false（taskExecutor 升级失败时任务保留、标志不复位）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:558-560, 631-640`。 | — | AC-7.1、AC-7.2 |
+| R-17 | 行为 | — | `GoBackgroundForNodeRelease` 双重检查：`IsHide() && IsWindowDetached()`。仅当窗口仍隐藏且节点仍 Detached 时才 `GoStop()` + `SendMessages()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:580-592`。 | — | — |
 | R-18 | 恢复 | 窗口恢复可见 / 节点重新 attached | 延迟 GoStop 的双重检查失败时，仅设 `hasPost_=false`，不执行 GoStop。`NotifyForegroundForNodeGoResume` 会取消已挂起的 GoStop 任务。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:570, 614-621`。 | — | — |
 | R-19 | 行为 | — | `IsDisabledGoStopAndGoResume` 对 SubContainer / FormRender / SceneBoardWindow / DynamicRender / null container 返回 true，阻止这些容器的 GoStop/GoResume 调用。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:59-64`。 | — | — |
 | R-20 | 异常 | rsUIDirector 状态非 STOP | `NotifyForegroundForNodeGoResume` 在 director 非 STOP 状态时调用 GoResume 会失败，记录 `LOGW("fail to GoResume")`，但不中断。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:611-613`。 | — | — |
@@ -239,7 +239,7 @@
 | VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5、AC-4.6 | 单元测试 | 规划：NotifyWindowAttachStateChange 完整状态机（含去重、前台门控、分支决策） |
 | VM-5 | AC-5.1、AC-5.2、AC-5.3、AC-5.4、AC-5.5 | 单元测试 | 规划：NotifyBackgroundForNodeRelease 延迟调度 + 双重检查 + 抖动恢复 |
 | VM-6 | AC-6.1、AC-6.2、AC-6.3 | 单元测试 | 规划：NotifyForegroundForNodeGoResume STOP 检查 + hasPost_ 取消 |
-| VM-7 | AC-7.1、AC-7.2 | 单元测试 | 规划：FlushPendingNodeReleaseTask 立即执行路径 |
+| VM-7 | AC-7.1、AC-7.2 | 单元测试 | 规划：GoResume 取消延迟 GoStop 路径（含 taskExecutor 升级失败分支） |
 | VM-8 | AC-8.1、AC-8.2、AC-8.3、AC-8.4、AC-8.5 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:59-64` IsDisabledGoStopAndGoResume 直接对照 |
 | VM-9 | AC-9.1、AC-9.2、AC-9.3、AC-9.4 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:327-336` FlushImplicitTransaction 方法体 + `:310-312, 601-603` 调用点对照 |
 
@@ -277,7 +277,7 @@
 
 ## 架构约束
 
-- 所有生命周期方法（OnShow/OnHide/NotifyWindowAttachStateChange/NotifyBackgroundForNodeRelease/NotifyForegroundForNodeGoResume/GoBackgroundForNodeRelease/FlushPendingNodeReleaseTask）均在 **UI 线程** 调用。
+- 所有生命周期方法（OnShow/OnHide/NotifyWindowAttachStateChange/NotifyBackgroundForNodeRelease/NotifyForegroundForNodeGoResume/GoBackgroundForNodeRelease）均在 **UI 线程** 调用。
 - `rsUIDirector_` 的 GoForeground/GoBackground/GoStop/GoResume 是 RSUIDirector 的四个生命周期方法，ArkUI 通过 RosenWindow 封装调用。
 - `windowAttachedStatus_` 是 `std::optional<bool>` 类型，**不是** enum；三态语义（nullopt/true/false）在 `frameworks/core/components_ng/render/adapter/rosen_window.h:242-247` 注释中定义。
 - `NODE_RELEASE_DELAY_MILLISECOND=1000` 与 `hasPost_` 配合实现延迟+幂等的双重保证。
@@ -288,7 +288,7 @@
 - 可观测：NotifyWindowAttachStateChange、GoBackgroundForNodeRelease、NotifyBackgroundForNodeRelease 均有 HiTrace `ACE_SCOPED_TRACE` 标记，包含 attachedStatus、onShow、hasPost 状态。
 - 性能：GoStop 延迟 1000ms 确保 detach→attach 抖动不触发频繁 STOP/Resume 抖动。
 - 鲁棒性：双重检查（IsHide + IsWindowDetached）防止误释放；hasPost_ 防止重复调度；GoResume 的 STOP 状态检查防止无效调用。
-- 恢复：GoStop 可被 NotifyForegroundForNodeGoResume 取消（移除延迟任务 + GoResume）；FlushPendingNodeReleaseTask 提供立即执行通道。
+- 恢复：GoStop 可被 NotifyForegroundForNodeGoResume 取消（移除延迟任务 + GoResume）；taskExecutor 升级失败时取消路径降级为日志告警，延迟任务保留至到期按双重检查自决。
 
 ## 多设备适配声明
 

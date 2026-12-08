@@ -74,9 +74,9 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN `AfterDestroyed()` 被调用 THEN 从 GlobalPipelineContextManager 移除 pipeline context（`RemoveGlobalPipelineContext`）、modal page node（`RemoveModalPageNode`）和 session ID（`RemoveSessionId`）。来源：`global_pipeline_context_manager.cpp:28-33` | 正常 |
-| AC-3.2 | WHEN modalPageNode 非空 THEN 从原父节点摘除，挂载到全局管线的 RootElement。来源：`global_pipeline_context_manager.cpp:33-39` | 正常 |
-| AC-3.3 | WHEN globalPipelineContext 非空 THEN 调用 `globalPipelineContext->Destroy()` 后 `Reset()`。来源：`global_pipeline_context_manager.cpp:40-42` | 正常 |
+| AC-3.1 | WHEN `AfterDestroyed()` 被调用 THEN 从 GlobalPipelineContextManager 移除 pipeline context（`RemoveGlobalPipelineContext`）、modal page node（`RemoveModalPageNode`）和 session ID（`RemoveSessionId`）。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:29-33` | 正常 |
+| AC-3.2 | WHEN modalPageNode 非空 THEN 从原父节点摘除；随后 `MountToParent(globalPipelineContext->GetRootElement())` 在 `CHECK_NULL_VOID(globalPipelineContext)` **之前**执行——modalPageNode 非空而 globalPipelineContext 已为空时存在空解引用风险（当前实现未守卫，已登记为边界缺陷）。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:34-40` | 边界 |
+| AC-3.3 | WHEN `globalPipelineContext` 非空 THEN 调用 `globalPipelineContext->Destroy()` 后 `Reset()`。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:41-43` | 正常 |
 
 ### US-4: ProcessModalPageNode 模态页面转移
 
@@ -88,8 +88,8 @@
 |--------|---------|------|
 | AC-4.1 | WHEN `ProcessModalPageNode(name, instanceId)` 被调用 THEN 获取 `globalPipelineContext` 和 `pipelineContext`（通过 `NG::PipelineContext::GetContextByContainerId(instanceId)`）；若任一为空则 LOGE 并返回。来源：`global_pipeline_context_manager.cpp:137-144` | 正常 |
 | AC-4.2 | WHEN modalPageMap_ 中不存在该 name THEN 从 globalPipelineContext 的 OverlayManager 获取 `GetModalStackTop()`，从原父节点摘除，存入 `modalPageMap_`。来源：`global_pipeline_context_manager.cpp:145-156` | 正常 |
-| AC-4.3 | WHEN modalPageNode 已获取 THEN 挂载到 `pipelineContext->GetRootElement()`，调用 `RebuildRenderContextTree()` 和 `MarkDirtyNode(PROPERTY_UPDATE_MEASURE)`。来源：`global_pipeline_context_manager.cpp:157-163` | 正常 |
-| AC-4.4 | WHEN globalOverlayManager 为空 **或** GetModalStackTop 为空 THEN CHECK_NULL_VOID 静默返回。来源：`global_pipeline_context_manager.cpp:146-149` | 异常 |
+| AC-4.3 | WHEN modalPageNode 已获取 THEN 挂载到 `pipelineContext->GetRootElement()`，调用 `RebuildRenderContextTree()` 和 `MarkDirtyNode(PROPERTY_UPDATE_MEASURE)`。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:157-163` | 正常 |
+| AC-4.4 | WHEN globalPipelineContext/pipelineContext 无效 THEN 记录 LOGE 返回；globalOverlayManager 为空 **或** GetModalStackTop 为空 THEN CHECK_NULL_VOID 静默返回。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:139-145,151-156` | 异常 |
 
 ### US-5: 子窗口 VSync 扇出
 
@@ -162,8 +162,8 @@
 | R-8 | 边界 | isGlobalPipeline=true | RosenWindow 构造函数中 `isGlobalPipeline` 优先于 Rosen::Window 提供的 director：即使 rsWindow->GetRSUIDirector() 非空，也创建独立 RSUIDirector（`directorFromWindow_=false`）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:125-128`。 | — | — |
 | R-9 | 行为 | — | PipelineContext 使用 `MakeRefPtr<NG::PipelineContext>(window, taskExecutor, assetManagerImpl, nullptr, frontend, instanceId)` 创建；第 4 参数（reflectionBridge）为 nullptr。来源：`global_pipeline_context_manager.cpp:84-85`。 | — | — |
 | R-10 | 行为 | — | 创建后通过 `AddGlobalPipelineContext` 存入 map。来源：`global_pipeline_context_manager.cpp:86`。 | — | — |
-| R-11 | 行为 | — | 创建 `WindowLifeCycle(name)` 并通过 `rsWindow->RegisterLifeCycleListener(windowLifeCycle)` 注册；Rosen::Window 销毁后回调 `AfterDestroyed()` 触发清理。来源：`global_pipeline_context_manager.cpp:88-89`。 | — | — |
-| R-12 | 行为 | — | `WindowLifeCycle::AfterDestroyed` 依次调用 `RemoveGlobalPipelineContext(name)`、`RemoveModalPageNode(name)`、`RemoveSessionId(name)`。来源：`global_pipeline_context_manager.cpp:28-33`。 | — | — |
+| R-11 | 行为 | — | 创建 `WindowLifeCycle(name)` 并通过 `rsWindow->RegisterLifeCycleListener(windowLifeCycle)` 注册；Rosen::Window 销毁后回调 `AfterDestroyed()` 触发清理。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:88-89`。 | — | — |
+| R-12 | 行为 | — | `WindowLifeCycle::AfterDestroyed` 依次调用 `RemoveGlobalPipelineContext(name)`、`RemoveModalPageNode(name)`、`RemoveSessionId(name)`；modal 挂载发生在 globalPipelineContext 空值保护之前（边界缺陷见 AC-3.2）。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:27-43`。 | — | AC-3.1、AC-3.2、AC-3.3 |
 | R-13 | 行为 | modalPageNode 非空 | `AfterDestroyed` 将 modalPageNode 从原父节点摘除，挂载到全局管线的 RootElement。来源：`global_pipeline_context_manager.cpp:33-39`。 | — | — |
 | R-14 | 行为 | globalPipelineContext 非空 | `AfterDestroyed` 调用 `globalPipelineContext->Destroy()` 和 `Reset()`。来源：`global_pipeline_context_manager.cpp:40-42`。 | — | — |
 | R-15 | 行为 | — | `ProcessModalPageNode(name, instanceId)` 获取 globalPipelineContext 和 pipelineContext（按 containerId）；任一为空则 LOGE 并返回。来源：`global_pipeline_context_manager.cpp:137-144`。 | — | — |
