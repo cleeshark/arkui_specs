@@ -76,15 +76,15 @@
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | 智能指针实现位置 | 规范实现在 `interfaces/inner_api/ace_kit/include/ui/base/`，框架通过 `frameworks/base/memory/` 转发 | 直接在 frameworks/base/ 实现 | ace_kit 为 inner API，外部模块也需要使用 RefPtr/AceType | 双层架构，转发层仅为 #include |
-| ADR-2 | 引用计数线程安全 | RefCounter 使用 ThreadSafeCounter (std::atomic CAS)，WeakPtr::Upgrade 使用 TryIncStrongRef 原子操作 | 非原子操作、全局锁 | 细粒度无锁原子操作性能最优 | ref_counter.h:27,66 |
+| ADR-2 | 引用计数线程安全 | RefCounter 使用 ThreadSafeCounter (std::atomic CAS)，WeakPtr::Upgrade 使用 TryIncStrongRef 原子操作 | 非原子操作、全局锁 | 细粒度无锁原子操作性能最优 | interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:27,66 |
 | ADR-3 | 自定义 RTTI 替代 C++ RTTI | TypeInfoBase + DECLARE_RELATIONSHIP_OF_CLASSES + SafeCastById 实现类型识别 | 标准 C++ RTTI (dynamic_cast) | C++ RTTI 在 ARM 上二进制开销大，且 -fno-rtti 编译选项下不可用 | 所有 ArkUI 对象继承 AceType |
-| ADR-4 | WeakPtr→RefPtr 提升安全 | WeakPtr::Upgrade() 调用 refCounter_->TryIncStrongRef()，原子测试并递增，strongRef==0 时返回 nullptr | 直接检查 strongRef 然后 IncStrongRef（两步非原子） | 消除 check-then-act 竞争窗口 | referenced.h:412 |
-| ADR-5 | RefCounter 自销毁 | 当 weakRef 降为 0 时，RefCounter 自行 delete（ref_counter.h:97） | 外部管理 RefCounter 生命周期 | 引用计数对象销毁时 RefCounter 自动清理，无需外部干预 | 全框架 RefPtr/WeakPtr |
+| ADR-4 | WeakPtr→RefPtr 提升安全 | WeakPtr::Upgrade() 调用 refCounter_->TryIncStrongRef()，原子测试并递增，strongRef==0 时返回 nullptr | 直接检查 strongRef 然后 IncStrongRef（两步非原子） | 消除 check-then-act 竞争窗口 | interfaces/inner_api/ace_kit/include/ui/base/referenced.h:412 |
+| ADR-5 | RefCounter 自销毁 | 当 weakRef 降为 0 时，RefCounter 自行 delete（interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:97） | 外部管理 RefCounter 生命周期 | 引用计数对象销毁时 RefCounter 自动清理，无需外部干预 | 全框架 RefPtr/WeakPtr |
 | ADR-F2-1 | 内存分配监控启用条件 | MemoryMonitor 仅在 ACE_DEBUG 定义时编译，运行时受 SystemProperties::GetIsUseMemoryMonitor() 控制 | 始终启用 | Debug-only 避免性能影响 | memory_monitor.cpp:39,132 |
 | ADR-F3-1 | 图片回收延迟策略 | PostMemRecycleTask 延迟 500ms 执行 TrimMemRecycle，跳过 SceneBoard 窗口 | 立即回收 | 延迟避免频繁切换页面时的抖动；SceneBoard 有独立回收逻辑 | memory_manager.cpp:22,119 |
 | ADR-F3-2 | 单次回收数量限制 | RECYCLE_PAGE_IMAGE_NUM=20，每页最多回收 20 张图片 | 全量回收 | 分批回收避免单帧卡顿 | memory_manager.cpp:23 |
 | ADR-F3-3 | 图片回收安全检查 | 网络图片需 loadingCtx_->IsNetworkImageSafeToRecycle() 通过才回收，避免缓存数据丢失 | 无条件回收 | 网络图片重新加载代价高，回收前需确认数据可恢复 | image_pattern.cpp:1639 |
-| ADR-F4-1 | 内存压力通知注册模式 | PipelineContext 维护 nodesToNotifyMemoryLevel_ 列表，消费者自行注册/注销 | Pipeline 遍历所有节点 | 仅感兴趣节点收到通知，避免全树遍历开销 | pipeline_context.h:1473 |
+| ADR-F4-1 | 内存压力通知注册模式 | PipelineContext 维护 nodesToNotifyMemoryLevel_ 列表，消费者自行注册/注销 | Pipeline 遍历所有节点 | 仅感兴趣节点收到通知，避免全树遍历开销 | frameworks/core/pipeline_ng/pipeline_context.h:1473 |
 | ADR-F4-2 | 全局 GC 多线程 purge | AceEngine::TriggerGarbageCollection 向 PLATFORM/GPU/IO/UI/JS 线程各投递 PurgeMallocCache + BackgroundTaskExecutor 全线程 purge | 单线程 purge | 多线程并行 purge 最大化内存回收效率 | ace_engine.cpp:213-241 |
 | ADR-F4-3 | ImageCache 弱引用 PixelMap | ImageDecoder 使用 WeakPtr<PixelMap> 缓存解码结果 | 强引用缓存 | 弱引用缓存自动随内存压力释放，无需主动管理 | image_decoder.h:69 |
 
@@ -103,10 +103,10 @@
 
 | Task ID | 目标 | 受影响文件 | AC |
 |---------|------|-----------|-----|
-| TASK-SKELETON-1 | 智能指针核心 | referenced.h, ref_counter.h, ace_type.h, type_info_base.h | Feat-01 AC |
+| TASK-SKELETON-1 | 智能指针核心 | interfaces/inner_api/ace_kit/include/ui/base/referenced.h, interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h, interfaces/inner_api/ace_kit/include/ui/base/ace_type.h, type_info_base.h | Feat-01 AC |
 | TASK-SKELETON-2 | MemoryMonitor | memory_monitor.cpp | Feat-02 AC |
 | TASK-SKELETON-3 | 回收管线 | memory_manager.cpp, image_pattern.cpp | Feat-03 AC |
-| TASK-SKELETON-4 | 压力响应 + 全局 GC | ui_content_impl.cpp, pipeline_context.cpp, ace_engine.cpp, image_cache.cpp | Feat-04 AC |
+| TASK-SKELETON-4 | 压力响应 + 全局 GC | adapter/ohos/entrance/ui_content_impl.cpp, frameworks/core/pipeline_ng/pipeline_context.cpp, ace_engine.cpp, image_cache.cpp | Feat-04 AC |
 
 ## 后续 Task 拆分
 
@@ -115,7 +115,7 @@
 | TASK-01 | RefPtr/WeakPtr/AceType引用计数智能指针 | interfaces/inner_api/ace_kit/include/ui/base/, frameworks/base/memory/ | 无 |
 | TASK-02 | MemoryMonitor调试分配监控 | frameworks/base/memory/memory_monitor.cpp | TASK-01 |
 | TASK-03 | NG MemoryManager内存回收管线 | frameworks/core/components_ng/manager/memory/, image_pattern.cpp | TASK-01 |
-| TASK-04 | 系统内存压力监听与全局GC | ui_content_impl.cpp, pipeline_context.cpp, ace_engine.cpp, image_cache.cpp | TASK-01, TASK-03 |
+| TASK-04 | 系统内存压力监听与全局GC | adapter/ohos/entrance/ui_content_impl.cpp, frameworks/core/pipeline_ng/pipeline_context.cpp, ace_engine.cpp, image_cache.cpp | TASK-01, TASK-03 |
 
 ## API 签名、Kit 与权限
 
@@ -133,7 +133,7 @@
 
 ```text
 文件: interfaces/inner_api/ace_kit/BUILD.gn
-变更说明: 导出 ui/base/ 头文件（referenced.h, ref_counter.h, ace_type.h, type_info_base.h）作为 inner API
+变更说明: 导出 ui/base/ 头文件（interfaces/inner_api/ace_kit/include/ui/base/referenced.h, interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h, interfaces/inner_api/ace_kit/include/ui/base/ace_type.h, type_info_base.h）作为 inner API
 ```
 
 ```text
@@ -202,14 +202,14 @@ stateDiagram-v2
 
 | 转换 | 触发操作 | RefCounter 调用 | 语义 | 源码 |
 |------|----------|------------------|------|------|
-| `[*] → Unreferenced` | MakeRefPtr / RawPtr | strongRef_ 初始 0, weakRef_ 初始 1 | 对象创建，无人持有强引用 | `ref_counter.h:107-110` |
-| `Unreferenced → StrongRef` | RefPtr 构造 | IncStrongRef() | 首次强引用绑定 | `referenced.h:341` |
-| `StrongRef → StrongRef` | RefPtr 拷贝/赋值 | IncStrongRef() 新 + DecStrongRef() 旧 | 强引用计数递增 | `referenced.h:248-249` |
-| `StrongRef → WeakRef` | RefPtr 析构 | DecStrongRef(), strongRef=0 → OnLastStrongRef | 最后一个强引用释放 | `ref_counter.h:107-110` |
-| `WeakRef → StrongRef` | WeakPtr::Upgrade | TryIncStrongRef(), strongRef>0 时递增 | 弱引用升级为强引用 | `referenced.h:412` |
-| `WeakRef → Dead` | WeakPtr 析构 | DecWeakRef(), weakRef=0 → delete this | 最后一个弱引用释放，RefCounter 自删 | `ref_counter.h:97` |
-| `WeakRef → StrongRef` | WeakPtr 拷贝 | IncWeakRef() | 弱引用计数递增 | `referenced.h:361` |
-| `Dead → [*]` | RefCounter self-delete | delete this | RefCounter 对象销毁 | `ref_counter.h:97` |
+| `[*] → Unreferenced` | MakeRefPtr / RawPtr | strongRef_ 初始 0, weakRef_ 初始 1 | 对象创建，无人持有强引用 | `interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:107-110` |
+| `Unreferenced → StrongRef` | RefPtr 构造 | IncStrongRef() | 首次强引用绑定 | `interfaces/inner_api/ace_kit/include/ui/base/referenced.h:341` |
+| `StrongRef → StrongRef` | RefPtr 拷贝/赋值 | IncStrongRef() 新 + DecStrongRef() 旧 | 强引用计数递增 | `interfaces/inner_api/ace_kit/include/ui/base/referenced.h:248-249` |
+| `StrongRef → WeakRef` | RefPtr 析构 | DecStrongRef(), strongRef=0 → OnLastStrongRef | 最后一个强引用释放 | `interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:107-110` |
+| `WeakRef → StrongRef` | WeakPtr::Upgrade | TryIncStrongRef(), strongRef>0 时递增 | 弱引用升级为强引用 | `interfaces/inner_api/ace_kit/include/ui/base/referenced.h:412` |
+| `WeakRef → Dead` | WeakPtr 析构 | DecWeakRef(), weakRef=0 → delete this | 最后一个弱引用释放，RefCounter 自删 | `interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:97` |
+| `WeakRef → StrongRef` | WeakPtr 拷贝 | IncWeakRef() | 弱引用计数递增 | `interfaces/inner_api/ace_kit/include/ui/base/referenced.h:361` |
+| `Dead → [*]` | RefCounter self-delete | delete this | RefCounter 对象销毁 | `interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:97` |
 
 ### 数据流/控制流
 
@@ -243,33 +243,33 @@ stateDiagram-v2
 
 ### RefPtr/WeakPtr/AceType 引用计数智能指针 (Feat-01)
 
-**Referenced 基类** (`referenced.h:39`):
+**Referenced 基类** (`interfaces/inner_api/ace_kit/include/ui/base/referenced.h:39`):
 - 继承自 `virtual TypeInfoBase` (通过 AceType)
-- 持有 `RefCounter* refCounter_` (`referenced.h:172`)
+- 持有 `RefCounter* refCounter_` (`interfaces/inner_api/ace_kit/include/ui/base/referenced.h:172`)
 - 工厂方法: `Claim()` → RefPtr, `WeakClaim()` → WeakPtr, `MakeRefPtr()` → RefPtr (静态模板)
 
-**RefCounter** (`ref_counter.h:66`):
-- `ThreadSafeCounter` (`ref_counter.h:27`): `std::atomic<uint32_t>` CAS 操作
-- `strongRef_` 初始 0, `weakRef_` 初始 1 (`ref_counter.h:107-110`)
+**RefCounter** (`interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:66`):
+- `ThreadSafeCounter` (`interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:27`): `std::atomic<uint32_t>` CAS 操作
+- `strongRef_` 初始 0, `weakRef_` 初始 1 (`interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:107-110`)
 - `IncStrongRef()`: 原子递增 strongRef_
 - `DecStrongRef()`: 原子递减，strongRef_=0 时调用 OnLastStrongRef (虚方法)
 - `TryIncStrongRef()`: 原子 CAS，strongRef_>0 时递增并返回 true，否则返回 false
-- `DecWeakRef()`: 原子递减，weakRef_=0 时 `delete this` (`ref_counter.h:97`)
+- `DecWeakRef()`: 原子递减，weakRef_=0 时 `delete this` (`interfaces/inner_api/ace_kit/include/ui/base/ref_counter.h:97`)
 
-**RefPtr** (`referenced.h:182`):
-- 构造: `IncStrongRef()` (`referenced.h:341`)
+**RefPtr** (`interfaces/inner_api/ace_kit/include/ui/base/referenced.h:182`):
+- 构造: `IncStrongRef()` (`interfaces/inner_api/ace_kit/include/ui/base/referenced.h:341`)
 - 析构: `DecStrongRef()`
 - 拷贝构造/赋值: 先 Inc 新对象，再 Dec 旧对象
 - `Upgrade(const WeakPtr&)`: 调用 `TryIncStrongRef()`，失败返回空 RefPtr
 
-**WeakPtr** (`referenced.h:361`):
+**WeakPtr** (`interfaces/inner_api/ace_kit/include/ui/base/referenced.h:361`):
 - 构造: `IncWeakRef()` (不改变 strongRef)
 - 析构: `DecWeakRef()`
-- `Upgrade()`: 调用 `refCounter_->TryIncStrongRef()` (`referenced.h:412`)，成功构造 RefPtr，失败返回空
+- `Upgrade()`: 调用 `refCounter_->TryIncStrongRef()` (`interfaces/inner_api/ace_kit/include/ui/base/referenced.h:412`)，成功构造 RefPtr，失败返回空
 
-**AceType** (`ace_type.h:50`):
+**AceType** (`interfaces/inner_api/ace_kit/include/ui/base/ace_type.h:50`):
 - 继承 `virtual TypeInfoBase` + `virtual Referenced`
-- `DECLARE_ACE_TYPE(ClassName, ParentName)` 宏 (`ace_type.h:38`): 声明 TypeId、TypeIdHash、TypeName
+- `DECLARE_ACE_TYPE(ClassName, ParentName)` 宏 (`interfaces/inner_api/ace_kit/include/ui/base/ace_type.h:38`): 声明 TypeId、TypeIdHash、TypeName
 - `DynamicCast<T>(obj)`: 通过 TypeInfoHelper::DynamicCast → SafeCastById 查表
 - `InstanceOf<T>(obj)`: 类型检查
 
@@ -311,7 +311,7 @@ stateDiagram-v2
 - 对每个不可见且未回收页面: `RecycleImageByPage(node, 20)`
 
 **RecycleImageByPage** (`memory_manager.cpp:77`):
-- `node->SetTrimMemRecycle(true)` (`frame_node.h:666-673`)
+- `node->SetTrimMemRecycle(true)` (`frameworks/core/components_ng/base/frame_node.h:666-673`)
 - `RecycleImage(node, RECYCLE_PAGE_IMAGE_NUM=20)` (`memory_manager.cpp:23`)
 
 **RecycleImage** (`memory_manager.cpp:53`):
@@ -329,24 +329,24 @@ stateDiagram-v2
 - 设置 `isRecycledImage_ = true`
 
 **PipelineContext 集成**:
-- `RefPtr<MemoryManager> memoryMgr_` (`pipeline_context.h:1612`)
-- 构造: `MakeRefPtr<MemoryManager>()` (`pipeline_context.cpp:8398`)
-- 触发: `memoryMgr_->PostMemRecycleTask()` (`pipeline_context.cpp:5671`)
-- 销毁: `memoryMgr_.Reset()` (`pipeline_context.cpp:5919`)
+- `RefPtr<MemoryManager> memoryMgr_` (`frameworks/core/pipeline_ng/pipeline_context.h:1612`)
+- 构造: `MakeRefPtr<MemoryManager>()` (`frameworks/core/pipeline_ng/pipeline_context.cpp:8398`)
+- 触发: `memoryMgr_->PostMemRecycleTask()` (`frameworks/core/pipeline_ng/pipeline_context.cpp:5671`)
+- 销毁: `memoryMgr_.Reset()` (`frameworks/core/pipeline_ng/pipeline_context.cpp:5919`)
 
 ### 系统内存压力监听与全局 GC (Feat-04)
 
-**NotifyMemoryLevel 入口** (`ui_content_impl.cpp:4847`):
+**NotifyMemoryLevel 入口** (`adapter/ohos/entrance/ui_content_impl.cpp:4847`):
 - 系统级内存压力入口
 - `pipelineContext->NotifyMemoryLevel(level)` (`:4856`)
 
-**PipelineContext::NotifyMemoryLevel** (`pipeline_context.cpp:6260`):
+**PipelineContext::NotifyMemoryLevel** (`frameworks/core/pipeline_ng/pipeline_context.cpp:6260`):
 - 遍历 `nodesToNotifyMemoryLevel_` (`:6268`)
 - 对每个存活节点: `node->OnNotifyMemoryLevel(level)`
 - 清除已销毁节点
 - `window_->FlushTasks()` (`:6273`)
 
-**注册/注销 API** (`pipeline_context.cpp:6250-6255`):
+**注册/注销 API** (`frameworks/core/pipeline_ng/pipeline_context.cpp:6250-6255`):
 - `AddNodesToNotifyMemoryLevel(node)`
 - `RemoveNodesToNotifyMemoryLevel(node)`
 
@@ -360,7 +360,7 @@ stateDiagram-v2
 | ImagePattern | image_pattern.cpp:1663 | (当前为占位实现) |
 | SwiperPattern | swiper_pattern.h:1290 | override 声明 |
 | WebPattern | web_pattern.h:1219 | isMemoryLevelEnable_ 标志 |
-| CustomNode | custom_node.h:266 | register/unregister |
+| CustomNode | frameworks/core/components_ng/pattern/custom/custom_node.h:266 | register/unregister |
 
 **前端路由** (`frontend_delegate_declarative.cpp:662`):
 - `OnMemoryLevel(level)` → 投递到 JS 线程 `"ArkUIMemoryLevel"`

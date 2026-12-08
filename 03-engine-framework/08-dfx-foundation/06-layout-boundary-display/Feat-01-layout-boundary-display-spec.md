@@ -32,11 +32,11 @@
 
 ### US-1: 开发者开启布局边界调试显示
 
-**As a** 应用开发者
-**I want** 通过系统参数开启布局边界显示，以便在调试 UI 布局问题时可视化每个组件的 margin/border/padding 区域
-**So that** 快速定位布局溢出、margin 重叠、尺寸异常等问题
+**作为** 应用开发者
+**我想要** 通过系统参数开启布局边界显示，以便在调试 UI 布局问题时可视化每个组件的 margin/border/padding 区域
+**以便** 快速定位布局溢出、margin 重叠、尺寸异常等问题
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|---------|------|
 | AC-1.1 | **WHEN** 系统处于开发者模式且设置 `persist.ace.debug.boundary.enabled` 为 `"true"` **THEN** 所有 FrameNode 的 marginFrameSize 区域显示红色（`0xFFFA2A2D`）矩形边界框，线宽 1.0px | 正常 |
 | AC-1.2 | **WHEN** 布局边界显示已开启 **THEN** 每个 FrameNode 的四角显示蓝色（`0xFF007DFF`）L 型角标，每条边长度 8.0px | 正常 |
@@ -50,11 +50,11 @@
 
 ### US-2: 开发者开启手势边界调试显示
 
-**As a** 应用开发者
-**I want** 通过系统参数开启手势响应区域边界显示，以便在调试手势冲突时可视化每个组件注册的手势响应区域
-**So that** 快速定位手势抢占、响应区域重叠、手势未注册等问题
+**作为** 应用开发者
+**我想要** 通过系统参数开启手势响应区域边界显示，以便在调试手势冲突时可视化每个组件注册的手势响应区域
+**以便** 快速定位手势抢占、响应区域重叠、手势未注册等问题
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|---------|------|
 | AC-2.1 | **WHEN** 设置 `persist.ace.debug.gesture.boundary.enabled` 为 `"true"` 且编译宏 `GESTURE_DEBUG_BOUNDARY_SUPPORTED` 已定义 **THEN** 活跃手势节点的边界按手势类型着色显示，线宽 8.0px | 正常 |
 | AC-2.2 | **WHEN** 手势边界显示已开启且节点同时注册了多种手势类型 **THEN** 该节点边界显示多种颜色的叠加（每种手势类型对应一种颜色） | 正常 |
@@ -65,11 +65,11 @@
 
 ### US-3: 开发者模式安全门控
 
-**As a** 系统安全管理者
-**I want** 布局边界显示功能仅在开发者模式下可用
-**So that** 生产环境用户不会意外看到调试边界或泄露布局信息
+**作为** 系统安全管理者
+**我想要** 布局边界显示功能仅在开发者模式下可用
+**以便** 生产环境用户不会意外看到调试边界或泄露布局信息
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|---------|------|
 | AC-3.1 | **WHEN** `developerModeOn_` 从 `true` 变为 `false`（开发者模式关闭）**THEN** `SetDebugBoundaryEnabled` 的结果被 AND 运算置为 `false`，布局边界立即消失 | 正常 |
 | AC-3.2 | **WHEN** `developerModeOn_` 为 `false` 时 `SetDebugBoundaryEnabled(true)` 被调用 **THEN** `debugBoundaryEnabled_` 原子变量存储 `false`（`true && false`） | 边界 |
@@ -77,32 +77,32 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|---------|----------|---------|------|
-| AC-1.1 | R-1, R-7 | TASK-1 | 手动验证 | `debug_boundary_painter.cpp:24,34-35` |
-| AC-1.2 | R-1, R-8 | TASK-1 | 手动验证 | `debug_boundary_painter.cpp:23,25,82-83` |
-| AC-1.3 | R-1, R-9 | TASK-1 | 手动验证 | `debug_boundary_painter.cpp:26,57` |
-| AC-1.4 | R-2 | TASK-1 | 手动验证 | `system_properties.cpp:770,1330` |
+| AC-1.1 | R-1, R-7 | TASK-1 | 手动验证 | `frameworks/core/components_ng/render/debug_boundary_painter.cpp:24,34-35` |
+| AC-1.2 | R-1, R-8 | TASK-1 | 手动验证 | `frameworks/core/components_ng/render/debug_boundary_painter.cpp:23,25,82-83` |
+| AC-1.3 | R-1, R-9 | TASK-1 | 手动验证 | `frameworks/core/components_ng/render/debug_boundary_painter.cpp:26,57` |
+| AC-1.4 | R-2 | TASK-1 | 手动验证 | `adapter/ohos/osal/system_properties.cpp:770,1330` |
 | AC-1.5 | R-3, R-10 | TASK-1 | 单元测试 | `render_boundary_manager.cpp:26,53-73` |
 | AC-1.6 | R-4 | TASK-1 | 手动验证 | `ui_node.cpp:2641-2646` |
-| AC-1.7 | R-5 | TASK-1 | 手动验证 | `debug_boundary_painter.cpp:20-26` (NG), `components/common/painter/debug_boundary_painter.h:38-46` (Legacy) |
-| AC-1.8 | R-6 | TASK-1 | 手动验证 | `rosen_render_context.cpp:1052` |
-| AC-1.9 | R-1, R-11 | TASK-1 | 手动验证 | `ace_container.cpp:145-151,4668-4669` |
-| AC-2.1 | R-7, R-12 | TASK-1 | 手动验证 | `gesture_debug_boundary_manager.h:60`, `system_properties.cpp:118-124` |
+| AC-1.7 | R-5 | TASK-1 | 手动验证 | `frameworks/core/components_ng/render/debug_boundary_painter.cpp:20-26` (NG), `components/common/painter/debug_boundary_painter.h:38-46` (Legacy) |
+| AC-1.8 | R-6 | TASK-1 | 手动验证 | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1052` |
+| AC-1.9 | R-1, R-11 | TASK-1 | 手动验证 | `adapter/ohos/entrance/ace_container.cpp:145-151,4668-4669` |
+| AC-2.1 | R-7, R-12 | TASK-1 | 手动验证 | `gesture_debug_boundary_manager.h:60`, `adapter/ohos/osal/system_properties.cpp:118-124` |
 | AC-2.2 | R-12 | TASK-1 | 手动验证 | `gesture_debug_boundary_manager.cpp:130-135` |
 | AC-2.3 | R-13 | TASK-1 | 手动验证 | `gesture_debug_boundary_manager.cpp:144` |
-| AC-2.4 | R-14 | TASK-1 | 手动验证 | `system_properties.cpp:118-124`（无 WatchParameter） |
+| AC-2.4 | R-14 | TASK-1 | 手动验证 | `adapter/ohos/osal/system_properties.cpp:118-124`（无 WatchParameter） |
 | AC-2.5 | R-15 | TASK-1 | 单元测试 | `gesture_debug_boundary_manager.h:59`, `gesture_debug_boundary_manager.cpp:121-124` |
-| AC-2.6 | R-16 | TASK-1 | 手动验证 | `system_properties.cpp:122-124` |
-| AC-3.1 | R-2 | TASK-1 | 手动验证 | `system_properties.cpp:1330` |
-| AC-3.2 | R-2 | TASK-1 | 单元测试 | `system_properties.cpp:1330` |
-| AC-3.3 | R-17 | TASK-1 | 手动验证 | `system_properties.cpp:771`（无 `&& developerModeOn_`） |
+| AC-2.6 | R-16 | TASK-1 | 手动验证 | `adapter/ohos/osal/system_properties.cpp:122-124` |
+| AC-3.1 | R-2 | TASK-1 | 手动验证 | `adapter/ohos/osal/system_properties.cpp:1330` |
+| AC-3.2 | R-2 | TASK-1 | 单元测试 | `adapter/ohos/osal/system_properties.cpp:1330` |
+| AC-3.3 | R-17 | TASK-1 | 手动验证 | `adapter/ohos/osal/system_properties.cpp:771`（无 `&& developerModeOn_`） |
 
 ## 规则定义
 
-| 规则 ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联 AC |
+| 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |---------|------|---------|---------|-----------|---------|
-| R-1 | 行为 | `GetDebugBoundaryEnabled() == true` 且 `NeedDebugBoundary() == true` | 在 `SyncGeometryProperties` 中调用 `PaintDebugBoundary(true)`，创建 `DebugBoundaryModifier` 并添加到 RS 节点 | 仅对 `RSCanvasNode` 类型创建修饰器（`rosen_render_context.cpp:1049`） | AC-1.1, AC-1.9 |
+| R-1 | 行为 | `GetDebugBoundaryEnabled() == true` 且 `NeedDebugBoundary() == true` | 在 `SyncGeometryProperties` 中调用 `PaintDebugBoundary(true)`，创建 `DebugBoundaryModifier` 并添加到 RS 节点 | 仅对 `RSCanvasNode` 类型创建修饰器（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1049`） | AC-1.1, AC-1.9 |
 | R-2 | 边界 | `SetDebugBoundaryEnabled(value)` 被调用 | `debugBoundaryEnabled_` 存储 `value && developerModeOn_` | `developerModeOn_ == false` 时无论 value 为何，结果为 `false` | AC-1.4, AC-3.1, AC-3.2 |
 | R-3 | 行为 | `PostTaskRenderBoundary` 被调用且任务队列非空 | 调用 `ResetTaskQueue` 检查队首任务目标值：相同则取消队尾冗余任务并返回 `false`（不新增）；不同则取消队首并返回 `true`（新增） | 快速 toggle 时保证最终状态与最后一次调用一致 | AC-1.5 |
 | R-4 | 行为 | `PaintDebugBoundaryTreeAll(flag)` 在 LazyForEachNode/RepeatVirtualScroll2Node 等语法节点上调用 | 覆盖实现遍历内部缓存的活跃项，对每个缓存项调用 `PaintDebugBoundary` 和递归 | 不触发额外项的创建，保持惰性加载语义 | AC-1.6 |
@@ -124,14 +124,14 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|---------|---------|
-| VM-1 | AC-1.1 ~ AC-1.3 | 手动验证 | 设置参数后肉眼检查红色边界框、蓝色角标、品红 margin 填充的颜色和位置 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3 | 手动验证 | 设置参数后肉眼检查红色边界框、蓝色角标、品红 margin 填充的颜色和位置 |
 | VM-2 | AC-1.4, AC-3.1, AC-3.2 | 手动验证 + 单元测试 | 关闭开发者模式后验证边界消失；单测验证 `SetDebugBoundaryEnabled` AND 逻辑 |
 | VM-3 | AC-1.5 | 单元测试 | 模拟快速 toggle，验证 `ResetTaskQueue` 去重逻辑 |
 | VM-4 | AC-1.6 | 手动验证 | 包含 LazyForEach/Repeat 的页面验证缓存项边界显示 |
 | VM-5 | AC-1.7 | 手动验证 | 对比 NG/Legacy 管线下边界视觉效果 |
 | VM-6 | AC-1.8 | 手动验证 | 截图后验证不包含调试边界 |
 | VM-7 | AC-1.9 | 手动验证 | 运行时切换参数后验证即时生效 |
-| VM-8 | AC-2.1 ~ AC-2.3 | 手动验证 | 手势边界颜色、叠加、回退 |
+| VM-8 | AC-2.1、AC-2.2、AC-2.3 | 手动验证 | 手势边界颜色、叠加、回退 |
 | VM-9 | AC-2.4 | 手动验证 | 运行时修改参数后验证不生效 |
 | VM-10 | AC-2.5 | 单元测试 | 构造小于 32vp 的节点验证不绘制 |
 | VM-11 | AC-2.6 | 编译验证 | 不定义 `GESTURE_DEBUG_BOUNDARY_SUPPORTED` 编译后验证功能不可用 |
@@ -182,8 +182,8 @@ N/A，无新增 Public/System/InnerApi。
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|----------|---------|------|
 | 性能 | 开启布局边界后帧率不低于 45 fps（500 节点树） | 性能测试 | 任务去重机制（`render_boundary_manager.cpp:26`）减少冗余重绘 |
-| 内存 | DebugBoundaryModifier 仅在边界开启时创建，关闭时不持有 | 代码评审 | `rosen_render_context.cpp:1049-1061`（按需创建） |
-| 安全 | 生产环境（非开发者模式）下布局边界不可用 | 手动验证 | `system_properties.cpp:770,1330`（AND 门控） |
+| 内存 | DebugBoundaryModifier 仅在边界开启时创建，关闭时不持有 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1049-1061`（按需创建） |
+| 安全 | 生产环境（非开发者模式）下布局边界不可用 | 手动验证 | `adapter/ohos/osal/system_properties.cpp:770,1330`（AND 门控） |
 | 可测试性 | 任务去重逻辑可独立单元测试 | 单元测试 | `render_boundary_manager.cpp:53-73` |
 | 自动化维测 | 通过系统参数即可远程开启/关闭，无需代码修改 | 手动验证 | `hdc shell param set persist.ace.debug.boundary.enabled true` |
 
@@ -202,7 +202,7 @@ N/A，无新增 Public/System/InnerApi。
 | 无障碍 | 否 | 调试边界不影响无障碍树 | — |
 | 大字体 | 否 | 边界尺寸为固定像素值，不随字体缩放 | — |
 | 深色模式 | 否 | 边界颜色为固定 ARGB 值，不随深色模式变化 | — |
-| 多窗口/分屏 | 否 | 每个容器实例独立注册 `WatchParameter`，互不影响 | `ace_container.cpp:4653-4674` |
+| 多窗口/分屏 | 否 | 每个容器实例独立注册 `WatchParameter`，互不影响 | `adapter/ohos/entrance/ace_container.cpp:4653-4674` |
 | 多用户 | 否 | 系统参数为全局参数，所有用户共享 | — |
 | 版本升级 | 否 | 无持久化数据，无迁移需求 | — |
 | 生态兼容 | 否 | 框架内部功能，不影响应用兼容性 | — |

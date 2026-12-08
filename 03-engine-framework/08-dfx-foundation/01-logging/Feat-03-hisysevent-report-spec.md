@@ -39,9 +39,9 @@
 | 序号 | 文档 | 来源 | 关键内容 |
 |------|------|------|----------|
 | 1 | `event_report.h` | `frameworks/base/log/event_report.h` | EventReport 全部公开方法签名、异常类别常量、异常类型枚举、数据结构定义 |
-| 2 | `event_report.cpp` | `adapter/ohos/osal/event_report.cpp` | 所有方法的 HiSysEventWrite 调用实现、domain/eventType 映射、参数组装 |
+| 2 | `adapter/ohos/osal/event_report.cpp` | `adapter/ohos/osal/event_report.cpp` | 所有方法的 HiSysEventWrite 调用实现、domain/eventType 映射、参数组装 |
 | 3 | `exception_handler.h` | `frameworks/base/log/exception_handler.h` | ExceptionHandler::HandleJsException 声明、JsErrorObject 结构体 |
-| 4 | `exception_handler.cpp` | `adapter/ohos/osal/exception_handler.cpp` | JS 异常处理实现、应用终止逻辑 |
+| 4 | `adapter/ohos/osal/exception_handler.cpp` | `adapter/ohos/osal/exception_handler.cpp` | JS 异常处理实现、应用终止逻辑 |
 
 ---
 
@@ -49,37 +49,74 @@
 
 ### US-01：异常类别分发
 
-**作为**框架开发者，**我希望**通过统一的异常类别常量和类型枚举分发不同领域的事件上报，**以便**所有异常被归类到正确的 HiSysEvent 事件名下。
+**作为** 框架开发者
+**我想要** 通过统一的异常类别常量和类型枚举分发不同领域的事件上报
+**以便** 所有异常被归类到正确的 HiSysEvent 事件名下
 
 ### US-02：组件异常上报（Legacy + NG）
 
-**作为**组件开发者，**我希望**分别通过 `SendComponentException` 和 `SendComponentExceptionNG` 上报旧组件和新组件（components_ng）的异常，**以便**在故障日志中区分组件代际并附带节点信息。
+**作为** 组件开发者
+**我想要** 分别通过 `SendComponentException` 和 `SendComponentExceptionNG` 上报旧组件和新组件（components_ng）的异常
+**以便** 在故障日志中区分组件代际并附带节点信息
 
 ### US-03：ANR 检测与弹窗
 
-**作为**系统可靠性工程师，**我希望**框架在 UI 线程阻塞时分阶段上报 WARNING（3s）、FREEZE（6s）并最终弹出 ANR 对话框，**以便**采集卡顿证据并通知用户。
+**作为** 系统可靠性工程师
+**我想要** 框架在 UI 线程阻塞时分阶段上报 WARNING（3s）、FREEZE（6s）并最终弹出 ANR 对话框
+**以便** 采集卡顿证据并通知用户
 
 ### US-04：性能阈值违规上报
 
-**作为**性能优化工程师，**我希望**当页面节点数、页面深度或生命周期函数执行时间超过阈值时自动上报 FAULT 事件，**以便**定位性能劣化根因。
+**作为** 性能优化工程师
+**我想要** 当页面节点数、页面深度或生命周期函数执行时间超过阈值时自动上报 FAULT 事件
+**以便** 定位性能劣化根因
 
 ### US-05：JS 异常处理
 
-**作为**应用开发者，**我希望**JS 运行时异常通过 `ExceptionHandler::HandleJsException` 被捕获并通知注册的错误观察者，**以便**应用有机会自行处理错误而非直接崩溃。
+**作为** 应用开发者
+**我想要** JS 运行时异常通过 `ExceptionHandler::HandleJsException` 被捕获并通知注册的错误观察者
+**以便** 应用有机会自行处理错误而非直接崩溃
 
 ### US-06：拖拽与滚动错误上报
 
-**作为**交互体验工程师，**我希望**拖拽行为和滚动容器内部错误通过 BEHAVIOR/FAULT 事件被采集，**以便**分析拖拽跨窗成功率和滚动容器稳定性。
+**作为** 交互体验工程师
+**我想要** 拖拽行为和滚动容器内部错误通过 BEHAVIOR/FAULT 事件被采集
+**以便** 分析拖拽跨窗成功率和滚动容器稳定性
 
 ### US-07：表单更新超时监控
 
-**作为**卡片系统开发者，**我希望**表单 modify 操作通过 XCollie 设置 10 秒超时定时器，超时后上报 FORM_ERROR 事件，**以便**监控卡片更新链路健康度。
+**作为** 卡片系统开发者
+**我想要** 表单 modify 操作通过 XCollie 设置 10 秒超时定时器，超时后上报 FORM_ERROR 事件
+**以便** 监控卡片更新链路健康度
 
 ---
 
+
+| AC编号 | 验收标准 | 类型 |
+|---|---|---|
+| AC-01 | Domain 固定为 "ACE"，除 ReportDragInfo(domain=DRAG_UE)、StartFormModifyTimeoutReportTimer超时回调…（R-1） | 正常 |
+| AC-02 | 每个异常类别常量与对应枚举配对使用，通过 static_cast<int32_t> 转为 errorType 字段（R-3） | 正常 |
+| AC-03 | 每个异常类别常量与对应枚举配对使用，通过 static_cast<int32_t> 转为 errorType 字段（R-3） | 正常 |
+| AC-04 | 上报事件包含 ERROR_TYPE(int32) 和 PACKAGE_NAME(string) 两个字段，eventType 为 FAULT（R-4） | 正常 |
+| AC-05 | 除基本字段外附加 NODE_TYPE(int32)、NODE_ID(int32)、ERROR_MESSAGE(string)（R-5） | 正常 |
+| AC-06 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog …（R-6） | 正常 |
+| AC-07 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog …（R-6） | 正常 |
+| AC-08 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog …（R-6） | 正常 |
+| AC-09 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog …（R-6） | 正常 |
+| AC-10 | ReportPageNodeOverflow/ReportPageDepthOverflow/ReportFunctionTimeout 同时上报实际值和阈值（R-8） | 正常 |
+| AC-11 | ReportPageNodeOverflow/ReportPageDepthOverflow/ReportFunctionTimeout 同时上报实际值和阈值（R-8） | 正常 |
+| AC-12 | ReportPageNodeOverflow/ReportPageDepthOverflow/ReportFunctionTimeout 同时上报实际值和阈值（R-8） | 正常 |
+| AC-15 | Domain 固定为 "ACE"，除 ReportDragInfo(domain=DRAG_UE)、StartFormModifyTimeoutReportTimer超时回调…（R-1） | 正常 |
+| AC-16 | 携带 TARGET_API_VERSION（AceApplicationInfo::GetInstance().GetApiTargetVersion()）和 VERSION…（R-12） | 正常 |
+| AC-17 | 超时值为 WAIT_MODIFY_TIMEOUT(10秒)，XCollie flag 为 XCOLLIE_FLAG_NOOP；超时回调写入 domain=FORM_MANAG…（R-10） | 正常 |
+| AC-18 | 超时值为 WAIT_MODIFY_TIMEOUT(10秒)，XCollie flag 为 XCOLLIE_FLAG_NOOP；超时回调写入 domain=FORM_MANAG…（R-10） | 正常 |
+| AC-19 | 在 formEventTimerMutex_ 保护下进行；StartFormModifyTimeoutReportTimer 设置新定时器前先停止同 formId 的旧定时器（R-9） | 正常 |
+| AC-20 | 在 formEventTimerMutex_ 保护下进行；StartFormModifyTimeoutReportTimer 设置新定时器前先停止同 formId 的旧定时器（R-9） | 正常 |
+| AC-21 | JsEventReport 调用先经 JsonUtil::ParseJsonString 校验 JSON，失败记录 LOGE 并直接返回（R-7） | 边界 |
+| AC-22 | JsErrReport 写入事件名 JS_ERROR（domain ACE，eventType FAULT），含 PACKAGE_NAME/REASON/SUMMARY（R-11） | 异常 |
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-01 | R-1 / R-4 | TASK-03 | 代码审查 | 代码审查 |
 | AC-02 | R-3 | TASK-03 | 代码审查 | 代码审查 |
@@ -101,6 +138,8 @@
 | AC-18 | R-10 | TASK-03 | 代码审查 | 代码审查 |
 | AC-19 | R-9 | TASK-03 | 代码审查 | 代码审查 |
 | AC-20 | R-9 | TASK-03 | 代码审查 | 代码审查 |
+| AC-21 | R-7 | TASK-03 | 代码审查 | 代码审查 |
+| AC-22 | R-11 | TASK-03 | 代码审查 | 代码审查 |
 
 ---
 
@@ -116,11 +155,11 @@
 | R-4 | 行为 | SendEventInner 调用 HiSysEventWrite | 上报事件包含 ERROR_TYPE(int32) 和 PACKAGE_NAME(string) 两个字段，eventType 为 FAULT | 所有通过 SendEventInner 上报的异常遵循此格式 | AC-01 / AC-03 / AC-04 |
 | R-5 | 行为 | SendComponentExceptionNG 调用 | 除基本字段外附加 NODE_TYPE(int32)、NODE_ID(int32)、ERROR_MESSAGE(string) | 仅 NG 组件异常使用此扩展格式 | AC-05 |
 | R-6 | 行为 | ANR 上报流程触发 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog 独立使用 UI_BLOCK_DIALOG | 4 个独立事件名 | AC-06 / AC-07 / AC-08 / AC-09 |
-| R-7 | 边界 | JsEventReport 调用 | 先调用 JsonUtil::ParseJsonString(jsonStr) 校验 JSON 合法性，校验失败记录 LOGE 并直接返回 | 校验失败不上报事件 | — |
+| R-7 | 边界 | JsEventReport 调用 | 先调用 JsonUtil::ParseJsonString(jsonStr) 校验 JSON 合法性，校验失败记录 LOGE 并直接返回 | 校验失败不上报事件 | AC-21 |
 | R-8 | 行为 | 性能阈值违规上报 | ReportPageNodeOverflow/ReportPageDepthOverflow/ReportFunctionTimeout 同时上报实际值和阈值 | 实际值和阈值成对出现 | AC-10 / AC-11 / AC-12 |
 | R-9 | 行为 | formEventTimerMap_ 读写 | 在 formEventTimerMutex_ 保护下进行；StartFormModifyTimeoutReportTimer 设置新定时器前先停止同 formId 的旧定时器 | std::lock_guard<std::mutex> 保护 | AC-19 / AC-20 |
 | R-10 | 行为 | 表单 modify 超时定时器设置 | 超时值为 WAIT_MODIFY_TIMEOUT(10秒)，XCollie flag 为 XCOLLIE_FLAG_NOOP；超时回调写入 domain=FORM_MANAGER、事件名=FORM_ERROR、ERROR_TYPE=WAIT_MODIFY_FAILED(1) | 超时值固定 10 秒 | AC-17 / AC-18 |
-| R-11 | 行为 | JsErrReport 调用 | 写入事件名 JS_ERROR，domain 为 ACE，eventType 为 FAULT，包含 PACKAGE_NAME、REASON、SUMMARY 三个字段 | 固定三字段格式 | — |
+| R-11 | 行为 | JsErrReport 调用 | 写入事件名 JS_ERROR，domain 为 ACE，eventType 为 FAULT，包含 PACKAGE_NAME、REASON、SUMMARY 三个字段 | 固定三字段格式 | AC-22 |
 | R-12 | 行为 | ReportScrollableErrorEvent 调用 | 携带 TARGET_API_VERSION（AceApplicationInfo::GetInstance().GetApiTargetVersion()）和 VERSION_CODE/VERSION_NAME | 用于按版本聚合错误 | AC-16 |
 
 ---
@@ -129,17 +168,17 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | R001 / AC-1.1 | 代码审查 | event_report.cpp 全文 HiSysEventWrite domain 参数为 ACE |
-| VM-2 | R002 / AC-2.1 | 代码审查 | event_report.cpp:150-155 StrTrim 调用点及各 Report 方法 |
-| VM-3 | R003 / AC-1.2..1.3 | 代码审查 | event_report.cpp:255-396 eventType 与枚举对应 |
-| VM-4 | R004 / AC-1.4 | 代码审查 | event_report.cpp:473-480 SendEventInner 实现 |
-| VM-5 | R005 / AC-2.2 | 代码审查 | event_report.cpp:286-295 SendComponentExceptionNG 参数 |
-| VM-6 | R006 / AC-3.1..3.2 | 代码审查 | event_report.cpp:425-444 ANRRawReport switch 逻辑 |
-| VM-7 | R007 / AC-4.1..4.2 | 代码审查 | event_report.cpp:410-416 JsEventReport JSON 校验 |
-| VM-8 | R008 / AC-5.1..5.3 | 代码审查 | event_report.cpp:521-546 阈值上报方法参数 |
-| VM-9 | R009..R010 / AC-3.3 | 代码审查 | event_report.cpp:638-668 mutex + XCollie 定时器 |
-| VM-10 | R011 / AC-4.3 | 代码审查 | event_report.cpp:418-423 JsErrReport 实现 |
-| VM-11 | R012 / AC-5.4 | 代码审查 | event_report.cpp:590-604 ReportScrollableErrorEvent 版本参数 |
+| VM-1 | R001 / AC-1.1（AC-01、AC-15） | 代码审查 | adapter/ohos/osal/event_report.cpp 全文 HiSysEventWrite domain 参数为 ACE |
+| VM-2 | R002 / AC-2.1 | 代码审查 | adapter/ohos/osal/event_report.cpp:150-155 StrTrim 调用点及各 Report 方法 |
+| VM-3 | R003 / AC-1.2、AC-1.3（AC-02、AC-03） | 代码审查 | adapter/ohos/osal/event_report.cpp:255-396 eventType 与枚举对应 |
+| VM-4 | R004 / AC-1.4（AC-01、AC-03、AC-04） | 代码审查 | adapter/ohos/osal/event_report.cpp:473-480 SendEventInner 实现 |
+| VM-5 | R005 / AC-2.2（AC-05） | 代码审查 | adapter/ohos/osal/event_report.cpp:286-295 SendComponentExceptionNG 参数 |
+| VM-6 | R006 / AC-3.1、AC-3.2（AC-06、AC-07、AC-08、AC-09） | 代码审查 | adapter/ohos/osal/event_report.cpp:425-444 ANRRawReport switch 逻辑 |
+| VM-7 | R007 / AC-4.1、AC-4.2（AC-21） | 代码审查 | adapter/ohos/osal/event_report.cpp:410-416 JsEventReport JSON 校验 |
+| VM-8 | R008 / AC-5.1、AC-5.2、AC-5.3（AC-10、AC-11、AC-12） | 代码审查 | adapter/ohos/osal/event_report.cpp:521-546 阈值上报方法参数 |
+| VM-9 | R009..R010 / AC-3.3（AC-17、AC-18、AC-19、AC-20） | 代码审查 | adapter/ohos/osal/event_report.cpp:638-668 mutex + XCollie 定时器 |
+| VM-10 | R011 / AC-4.3（AC-22） | 代码审查 | adapter/ohos/osal/event_report.cpp:418-423 JsErrReport 实现 |
+| VM-11 | R012 / AC-5.4（AC-16） | 代码审查 | adapter/ohos/osal/event_report.cpp:590-604 ReportScrollableErrorEvent 版本参数 |
 
 ---
 
@@ -196,7 +235,7 @@ N/A，无新增 Public/System/InnerApi。
 | NFR-03 | 线程安全 | `formEventTimerMap_` 的并发访问必须通过 `formEventTimerMutex_` 保护 | `std::lock_guard<std::mutex>` |
 | NFR-04 | 可维护性 | 新增异常类型需在对应枚举中追加，并通过 `static_cast<int32_t>` 隐式转换为 `errorType` 字段 | 枚举值从 0 开始自增 |
 | NFR-05 | 可观测性 | ANR 上报需区分三个阶段（3s/6s/recovered）和独立弹窗事件，供 hiview 侧按阶段聚合分析 | 4 个独立事件名 |
-| NFR-06 | 内存安全 | `KillApplicationByUid` 中 `AppMgrClient` 通过 `std::make_unique` 创建，使用 `CHECK_NULL_VOID` 空指针保护 | `exception_handler.cpp:27-28` |
+| NFR-06 | 内存安全 | `KillApplicationByUid` 中 `AppMgrClient` 通过 `std::make_unique` 创建，使用 `CHECK_NULL_VOID` 空指针保护 | `adapter/ohos/osal/exception_handler.cpp:27-28` |
 
 ---
 
@@ -246,29 +285,29 @@ context-queries:
   - repo: "openharmony/ace_engine"
     query: "EventReport 类全部 public/private 方法声明 (event_report.h:229-303)"
   - repo: "openharmony/ace_engine"
-    query: "内部常量定义 EVENT_KEY_* / MAX_PACKAGE_NAME_LENGTH / StrTrim (event_report.cpp:36-157)"
+    query: "内部常量定义 EVENT_KEY_* / MAX_PACKAGE_NAME_LENGTH / StrTrim (adapter/ohos/osal/event_report.cpp:36-157)"
   - repo: "openharmony/ace_engine"
-    query: "SendEvent 实现 (event_report.cpp:159-168)"
+    query: "SendEvent 实现 (adapter/ohos/osal/event_report.cpp:159-168)"
   - repo: "openharmony/ace_engine"
-    query: "各 Send*Exception 方法实现 (event_report.cpp:255-396)"
+    query: "各 Send*Exception 方法实现 (adapter/ohos/osal/event_report.cpp:255-396)"
   - repo: "openharmony/ace_engine"
-    query: "JsEventReport / JsErrReport / ANRRawReport / ANRShowDialog 实现 (event_report.cpp:410-456)"
+    query: "JsEventReport / JsErrReport / ANRRawReport / ANRShowDialog 实现 (adapter/ohos/osal/event_report.cpp:410-456)"
   - repo: "openharmony/ace_engine"
-    query: "JankFrameReport 实现 (event_report.cpp:458-471)"
+    query: "JankFrameReport 实现 (adapter/ohos/osal/event_report.cpp:458-471)"
   - repo: "openharmony/ace_engine"
-    query: "SendEventInner 实现 (event_report.cpp:473-480)"
+    query: "SendEventInner 实现 (adapter/ohos/osal/event_report.cpp:473-480)"
   - repo: "openharmony/ace_engine"
-    query: "ReportDragInfo 实现 domain=DRAG_UE (event_report.cpp:482-489)"
+    query: "ReportDragInfo 实现 domain=DRAG_UE (adapter/ohos/osal/event_report.cpp:482-489)"
   - repo: "openharmony/ace_engine"
-    query: "ReportPageNodeOverflow / ReportPageDepthOverflow / ReportFunctionTimeout 实现 (event_report.cpp:521-546)"
+    query: "ReportPageNodeOverflow / ReportPageDepthOverflow / ReportFunctionTimeout 实现 (adapter/ohos/osal/event_report.cpp:521-546)"
   - repo: "openharmony/ace_engine"
-    query: "ReportScrollableErrorEvent 实现 (event_report.cpp:590-604)"
+    query: "ReportScrollableErrorEvent 实现 (adapter/ohos/osal/event_report.cpp:590-604)"
   - repo: "openharmony/ace_engine"
-    query: "StartFormModifyTimeoutReportTimer / StopFormModifyTimeoutReportTimer 实现 (event_report.cpp:638-668)"
+    query: "StartFormModifyTimeoutReportTimer / StopFormModifyTimeoutReportTimer 实现 (adapter/ohos/osal/event_report.cpp:638-668)"
   - repo: "openharmony/ace_engine"
     query: "JsErrorObject 结构体及 ExceptionHandler 类声明 (exception_handler.h:24-34)"
   - repo: "openharmony/ace_engine"
-    query: "KillApplicationByUid 及 HandleJsException 实现 (exception_handler.cpp:25-54)"
+    query: "KillApplicationByUid 及 HandleJsException 实现 (adapter/ohos/osal/exception_handler.cpp:25-54)"
 ```
 
 **关键文档：**

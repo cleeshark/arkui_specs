@@ -52,13 +52,13 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| 入口层 | AceContainer::Dump (ace_container.cpp:2418) | hidumper 系统入口 | 已有实现 |
+| 入口层 | AceContainer::Dump (adapter/ohos/entrance/ace_container.cpp:2418) | hidumper 系统入口 | 已有实现 |
 | 基类路由层 | PipelineBase::Dump (pipeline_base.cpp:571) | 跨域命令路由 (-memory/-jscrash/-frontend) | 已有实现 |
-| NG 命令层 | PipelineContext::OnDumpInfo (pipeline_context.cpp:4339) | 30+ NG dump 命令 | 已有实现 |
+| NG 命令层 | PipelineContext::OnDumpInfo (frameworks/core/pipeline_ng/pipeline_context.cpp:4339) | 30+ NG dump 命令 | 已有实现 |
 | 输出引擎层 | DumpLog (dump_log.h/.cpp) | 格式化输出 + 文件溢出 + 压缩 | 已有实现 |
-| Inspector 层 | Inspector (inspector.h/.cpp) | 全量 JSON 树构建 | 已有实现 |
+| Inspector 层 | Inspector (frameworks/core/components_ng/base/inspector.h/.cpp) | 全量 JSON 树构建 | 已有实现 |
 | 节点 dump 层 | UINode::DumpTree / FrameNode::DumpInfo (ui_node.cpp, frame_node.cpp) | 递归节点信息 | 已有实现 |
-| 组件 dump 层 | Pattern::DumpInfo/DumpSimplifyInfo (pattern.h:335-342) | 组件特有属性 dump | 已有实现 |
+| 组件 dump 层 | Pattern::DumpInfo/DumpSimplifyInfo (frameworks/core/components_ng/pattern/pattern.h:335-342) | 组件特有属性 dump | 已有实现 |
 | 简化树层 | SimplifiedInspector (simplified_inspector.h/.cpp) | 轻量 JSON + 裁剪 | 已有实现 |
 | 无障碍层 | AccessibilityHidumper + JsAccessibilityManager | 22+ DumpMode | 已有实现 |
 | 事件层 | EventManager::DumpEvent (event_manager.cpp) | 事件树历史 dump | 已有实现 |
@@ -85,10 +85,10 @@
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | Dump 输出引擎设计 | DumpLog 单例，支持 Print/AddDesc/Append 文本模式和 JSON 模式 | 每个模块自行输出 | 统一格式化、深度缩进、文件溢出 | dump_log.h:32-189 |
 | ADR-2 | Dump 输出大小限制 | MAX_DUMP_LENGTH=100000，超限时溢出到 arkui.dump 文件 | 无限制 | 防止 oom 和 hidumper buffer 溢出 | dump_log.h |
-| ADR-3 | Inspector 双格式 | 每个节点同时支持文本 (DumpInfo) 和 JSON (DumpInfo(json)) dump | 仅文本或仅 JSON | 文本用于 hidumper，JSON 用于 IDE 和自动化测试 | pattern.h:335-342 |
-| ADR-4 | InspectorFilter 属性过滤 | FixedAttrBit 位掩码 + CheckExtAttr 字符串匹配，支持深度限制和节点 ID 过滤 | 全量 dump 后客户端过滤 | 减少不必要属性遍历，大幅提升大树的 dump 性能 | inspector_filter.h:49-71 |
+| ADR-3 | Inspector 双格式 | 每个节点同时支持文本 (DumpInfo) 和 JSON (DumpInfo(json)) dump | 仅文本或仅 JSON | 文本用于 hidumper，JSON 用于 IDE 和自动化测试 | frameworks/core/components_ng/pattern/pattern.h:335-342 |
+| ADR-4 | InspectorFilter 属性过滤 | FixedAttrBit 位掩码 + CheckExtAttr 字符串匹配，支持深度限制和节点 ID 过滤 | 全量 dump 后客户端过滤 | 减少不必要属性遍历，大幅提升大树的 dump 性能 | interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:49-71 |
 | ADR-5 | SimplifiedInspector 视口裁剪 | RectCullingState 计算视口和裁剪矩形，跳过屏外节点 | 全量 dump 后客户端裁剪 | 大幅减少大树（如长列表）的 dump 体积 | ui_node.cpp:1519-1608 |
-| ADR-F2-1 | Pattern 虚方法覆盖 | 25+ Pattern 子类覆盖 DumpInfo/DumpSimplifyInfo，按组件类型输出特有属性 | 反射/注册表 | 编译期绑定，无运行时开销 | pattern.h:335-342 |
+| ADR-F2-1 | Pattern 虚方法覆盖 | 25+ Pattern 子类覆盖 DumpInfo/DumpSimplifyInfo，按组件类型输出特有属性 | 反射/注册表 | 编译期绑定，无运行时开销 | frameworks/core/components_ng/pattern/pattern.h:335-342 |
 | ADR-F4-1 | 无障碍 DumpMode 体系 | 22+ DumpMode 枚举（TREE/NODE/HANDLE_EVENT/HOVER_TEST/EVENT_TEST/INJECT_ACTION_TEST 等） | 单一 dump 格式 | 支持精细化的无障碍调试和测试 | accessibility_hidumper.h:37-60 |
 | ADR-F4-2 | 事件树历史记录 | EventTreeRecord 保存事件树历史，支持 text/JSON dump 和深度/起始编号控制 | 仅当前帧 | 支持回溯分析事件分发链路 | event_dump.h:108-145 |
 | ADR-F5-2 | DumpRecorder 帧快照差异 | DumpRecorder 记录每帧 JSON 快照，支持 Compare/Diff 对比 | 仅单帧 dump | 支持调试帧间状态变化 | dump_recorder.h |
@@ -110,8 +110,8 @@
 
 | Task ID | 目标 | 受影响文件 | AC |
 |---------|------|-----------|-----|
-| TASK-SKELETON-1 | DumpLog + Pipeline 命令路由 | dump_log.h/.cpp, ace_container.cpp, pipeline_context.cpp | Feat-01 AC |
-| TASK-SKELETON-2 | Inspector 树形诊断 | inspector.h/.cpp, ui_node.cpp, frame_node.cpp, pattern.h | Feat-02 AC |
+| TASK-SKELETON-1 | DumpLog + Pipeline 命令路由 | dump_log.h/.cpp, adapter/ohos/entrance/ace_container.cpp, frameworks/core/pipeline_ng/pipeline_context.cpp | Feat-01 AC |
+| TASK-SKELETON-2 | Inspector 树形诊断 | frameworks/core/components_ng/base/inspector.h/.cpp, ui_node.cpp, frame_node.cpp, frameworks/core/components_ng/pattern/pattern.h | Feat-02 AC |
 | TASK-SKELETON-3 | SimplifiedInspector | simplified_inspector.h/.cpp | Feat-03 AC |
 | TASK-SKELETON-4 | 无障碍 + 事件 dump | accessibility_hidumper.h, js_accessibility_manager.cpp, event_manager.cpp | Feat-04 AC |
 
@@ -119,8 +119,8 @@
 
 | Task ID | 目标 | 受影响文件 | 依赖 |
 |---------|------|-----------|------|
-| TASK-01 | DumpLog核心引擎与Pipeline命令路由 | dump_log.h/.cpp, dump_recorder.h/.cpp, ace_container.cpp, pipeline_context.cpp | 无 |
-| TASK-02 | Inspector树形诊断系统 | inspector.h/.cpp, inspector_filter.h, ui_node.cpp, frame_node.cpp, pattern.h, layout_inspector.h | TASK-01 |
+| TASK-01 | DumpLog核心引擎与Pipeline命令路由 | dump_log.h/.cpp, dump_recorder.h/.cpp, adapter/ohos/entrance/ace_container.cpp, frameworks/core/pipeline_ng/pipeline_context.cpp | 无 |
+| TASK-02 | Inspector树形诊断系统 | frameworks/core/components_ng/base/inspector.h/.cpp, interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h, ui_node.cpp, frame_node.cpp, frameworks/core/components_ng/pattern/pattern.h, layout_inspector.h | TASK-01 |
 | TASK-03 | SimplifiedInspector与简化树 | simplified_inspector.h/.cpp | TASK-02 |
 | TASK-04 | 可访问性Dump与事件Dump | accessibility_hidumper.h, js_accessibility_manager.cpp, event_manager.cpp, event_dump.h | TASK-02 |
 
@@ -162,9 +162,9 @@ graph TB
     end
 
     subgraph "容器/管线"
-        ACD["AceContainer::Dump<br/>(ace_container.cpp:2418)"]
+        ACD["AceContainer::Dump<br/>(adapter/ohos/entrance/ace_container.cpp:2418)"]
         PBD["PipelineBase::Dump<br/>(pipeline_base.cpp:571)"]
-        PCD["PipelineContext::OnDumpInfo<br/>30+命令(pipeline_context.cpp:4339)"]
+        PCD["PipelineContext::OnDumpInfo<br/>30+命令(frameworks/core/pipeline_ng/pipeline_context.cpp:4339)"]
     end
 
     subgraph "输出引擎"
@@ -257,7 +257,7 @@ graph TB
 - Compare / CompareDumpParam: 连续帧差异对比
 - GetFrameDumpFunc()
 
-**AceContainer::Dump** (`ace_container.cpp:2418-2591`):
+**AceContainer::Dump** (`adapter/ohos/entrance/ace_container.cpp:2418-2591`):
 - 入口: DumpCommon() / DumpDynamicUiContent()
 - DumpCommon (:2428): 设置 DumpLog ostringstream → DumpInfo()
 - DumpInfo (:2472): 依次尝试:
@@ -274,7 +274,7 @@ graph TB
 - -frontend → Dump frontend page info (:597)
 - Otherwise → OnDumpInfo(params) (:602)
 
-**PipelineContext::OnDumpInfo** (`pipeline_context.cpp:4339-4593`):
+**PipelineContext::OnDumpInfo** (`frameworks/core/pipeline_ng/pipeline_context.cpp:4339-4593`):
 - 始终打印 (:4347-4359): LastRequestVsyncTime, transactionFlags, last vsyncId, finishCount, UINodeCount
 
 | 命令 | 行 | 功能 |
@@ -309,17 +309,17 @@ graph TB
 | -contentChange | 4581 | 内容变更管理器 |
 | -relaxedinteractioncmd/log | 4586-4589 | 宽松交互 |
 
-**DumpPipelineInfo** (`pipeline_context.cpp:4654-4678`):
+**DumpPipelineInfo** (`frameworks/core/pipeline_ng/pipeline_context.cpp:4654-4678`):
 - DisplayRefreshRate, LastRequestVsyncTime, NowTime
 - dumpFrameInfos_ (帧任务历史，含 layout/render 任务时序)
 
 ### Inspector 树形诊断系统 (Feat-02)
 
-**Inspector 类** (`inspector.h:56-87`):
+**Inspector 类** (`frameworks/core/components_ng/base/inspector.h:56-87`):
 
 | API | 行 | 功能 |
 |-----|-----|------|
-| GetInspector(isLayoutInspector) | inspector.cpp:780 | 当前页面全量 Inspector JSON |
+| GetInspector(isLayoutInspector) | frameworks/core/components_ng/base/inspector.cpp:780 | 当前页面全量 Inspector JSON |
 | GetInspector(isLayoutInspector, filter, needThrow) | :787 | 过滤后的 Inspector JSON |
 | GetInspectorOfNode(RefPtr<UINode>) | :834 | 指定节点 Inspector JSON |
 | GetInspectorNodeByKey(key, filter) | :663 | 按 key/id 查找节点 |
@@ -335,14 +335,14 @@ graph TB
 4. GetFrameNodeChildren() 收集子节点
 5. GetInspectorInfo() → GetInspectorChildren() 递归遍历
 
-**InspectorFilter** (`inspector_filter.h:49-71`):
+**InspectorFilter** (`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h:49-71`):
 - CheckFixedAttr(FixedAttrBit): 位掩码检查
 - FixedAttrBit (:38-47): FIXED_ATTR_ID, FIXED_ATTR_CONTENT, FIXED_ATTR_SRC, FIXED_ATTR_EDITABLE, FIXED_ATTR_SCROLLABLE, FIXED_ATTR_SELECTABLE, FIXED_ATTR_FOCUSABLE, FIXED_ATTR_FOCUSED
 - CheckExtAttr(string): 字符串匹配
 - IsFastFilter(): 仅请求 FixedAttr 时快速路径
 - AddFilterAttr(string), SetFilterID(string), SetFilterDepth(size_t), EnableFreeNodes()
 
-**InspectorOffscreenNodesMgr** (`inspector.h:44-54`):
+**InspectorOffscreenNodesMgr** (`frameworks/core/components_ng/base/inspector.h:44-54`):
 - AddOffscreenNode/RemoveOffscreenNode/GetOffscreenNodes/ClearOffscreenNodes
 
 **UINode::DumpTree** (`ui_node.cpp:1385-1435`):
@@ -360,7 +360,7 @@ graph TB
 - 文本: FrameRect, PaintRect, BackgroundColor, ParentLayoutConstraint, Active, Freeze, Visible
 - JSON: FrameRect, PaintRect, BackgroundColor, LayoutInfo, SafeArea, VisibleArea, Constraints, compid, AlignRules, DragInfo, OverlayInfo
 
-**Pattern dump 虚方法** (`pattern.h:335-342`):
+**Pattern dump 虚方法** (`frameworks/core/components_ng/pattern/pattern.h:335-342`):
 ```cpp
 virtual void DumpInfo() {}
 virtual void DumpInfo(std::unique_ptr<JsonValue>&) {}
@@ -421,7 +421,7 @@ InspectorConfig: contentOnly, callingOnMain
 | DumpSimplifyCommonInfoOnlyForParamConfig(json, config) | 1419 | clickable, longClickable, focusable, accessibilityContent, scrollable, editable |
 | DumpSimplifySafeAreaInfo(json) | 1467 | SafeAreaExpandOpts, SafeAreaInsets, SelfAdjust, ParentSelfAdjust, KeyboardInset, IgnoreSafeArea |
 
-**AceContainer::DumpSimplifyTreeWithParamConfig** (`ace_container.cpp:2593`):
+**AceContainer::DumpSimplifyTreeWithParamConfig** (`adapter/ohos/entrance/ace_container.cpp:2593`):
 - 委托到 pipeline root node
 - 支持子窗口上下文
 

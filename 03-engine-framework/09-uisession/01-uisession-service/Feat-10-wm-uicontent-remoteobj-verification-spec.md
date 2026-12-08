@@ -43,9 +43,9 @@
 
 ### US-1: unified/sceneboard 路径 WindowSessionImpl fallback
 
-- As a 系统验证开发者
-- I want 当焦点窗口 UIContent remote object 为空时，WindowSessionImpl 遍历同进程其他窗口寻找非空 remote object 作为 fallback
-- So that ui_sa 可获取到至少一个承载 ArkUI 主内容窗口的 IUiContentService 远端对象
+**作为** 系统验证开发者
+**我想要** 当焦点窗口 UIContent remote object 为空时，WindowSessionImpl 遍历同进程其他窗口寻找非空 remote object 作为 fallback
+**以便** ui_sa 可获取到至少一个承载 ArkUI 主内容窗口的 IUiContentService 远端对象
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -55,9 +55,9 @@
 
 ### US-2: separated WMS IPC 链路
 
-- As a 系统验证开发者
-- I want separated WMS 架构下 ui_sa 通过 WMS IPC 到应用进程 WindowAgent/WindowImpl 获取 UIContentRemoteObj
-- So that separated WMS 架构下 ui_sa 也能获取应用进程暴露的 IUiContentService 远端对象
+**作为** 系统验证开发者
+**我想要** separated WMS 架构下 ui_sa 通过 WMS IPC 到应用进程 WindowAgent/WindowImpl 获取 UIContentRemoteObj
+**以便** separated WMS 架构下 ui_sa 也能获取应用进程暴露的 IUiContentService 远端对象
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -68,9 +68,9 @@
 
 ### US-3: ui_sa 真机验证链路
 
-- As a 系统验证开发者
-- I want ui_sa 通过 hidumper -s 16666 -a Connect 验证端到端 IPC 链路连通性
-- So that 验证人员可确认 WM → app 进程 UISession IPC 链路正常
+**作为** 系统验证开发者
+**我想要** ui_sa 通过 hidumper -s 16666 -a Connect 验证端到端 IPC 链路连通性
+**以便** 验证人员可确认 WM → app 进程 UISession IPC 链路正常
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -80,7 +80,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-10 | 集成测试：当前窗口 remote 非空 | 真机验证 |
 | AC-1.2 | R-2 | TASK-10 | 集成测试：当前窗口 remote 空 + fallback | 真机验证 |
@@ -110,9 +110,9 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|---------|---------|
-| VM-1 | AC-1.1..1.3 / R-1 / R-2 | 真机验证 | unified/sceneboard fallback 验证 |
-| VM-2 | AC-2.1..2.4 / R-3 / R-4 / R-5 / R-6 | 真机验证 | separated WMS IPC 链路 + reply 格式 |
-| VM-3 | AC-3.1..3.3 / R-7 / R-8 | 真机验证 | ui_sa Connect 端到端验证 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3 / R-1 / R-2 | 真机验证 | unified/sceneboard fallback 验证 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4 / R-3 / R-4 / R-5 / R-6 | 真机验证 | separated WMS IPC 链路 + reply 格式 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3 / R-7 / R-8 | 真机验证 | ui_sa Connect 端到端验证 |
 
 ## API 变更分析
 
@@ -232,7 +232,7 @@ context-queries:
   - repo: "openharmony/ace_engine"
     query: "UIContent::GetRemoteObj 基类默认实现 (ui_content.h:518)"
   - repo: "openharmony/ace_engine"
-    query: "UIContentImpl::GetRemoteObj 返回 IUiContentService stub 实例 (ui_content_impl.h:383)"
+    query: "UIContentImpl::GetRemoteObj 返回 IUiContentService stub 实例 (adapter/ohos/entrance/ui_content_impl.h:383)"
   - repo: "openharmony/window_manager"
     query: "WindowSessionImpl fallback 验证逻辑 (window_session_impl.cpp)"
   - repo: "openharmony/window_manager"
@@ -249,4 +249,4 @@ context-queries:
 
 **关键文档：**
 - [design.md](03-engine-framework/09-uisession/01-uisession-service/design.md)
-- [WM 验证补丁文档](docs/architecture/UISession/WindowManager_UIContentRemoteObj_Verification_CN.md)
+- WM 验证补丁文档（跨仓 UISession 归档，随评审附件提供）

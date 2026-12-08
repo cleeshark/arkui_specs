@@ -30,7 +30,7 @@
 | ADDED | ExeAppAIFunction + AI_CALL 错误码 0-5 规格 | ui_session_manager_ohos.cpp:1921-2001 AI 函数执行 + 错误码 0(成功) / 1(参数错误) / 2(不支持) / 3(超时) / 4(内部错误) / 5(权限不足) |
 | ADDED | GetSpecifiedContentOffsets 规格 | ui_session_manager_ohos.cpp:1921-2001 查询指定内容偏移量 |
 | ADDED | HighlightSpecifiedContent 规格 | ui_session_manager_ohos.cpp:1921-2001 高亮指定内容 |
-| ADDED | DumpViewData autofill 链规格 | ui_content_impl.cpp:5321-5373 autofill 数据链路 dump |
+| ADDED | DumpViewData autofill 链规格 | adapter/ohos/entrance/ui_content_impl.cpp:5321-5373 autofill 数据链路 dump |
 
 ## 输入文档
 
@@ -46,9 +46,9 @@
 
 ### US-1: HitTest 分段 IPC 查询
 
-- As a SA 工具开发者
-- I want HitTest 查询结果数据量超过 ONCE_IPC_SEND_DATA_MAX_SIZE=131072 时分段发送
-- So that 大数据量 HitTest 查询结果可通过 IPC 正常传输，不会因单次 IPC 数据量限制而丢失
+**作为** SA 工具开发者
+**我想要** HitTest 查询结果数据量超过 ONCE_IPC_SEND_DATA_MAX_SIZE=131072 时分段发送
+**以便** 大数据量 HitTest 查询结果可通过 IPC 正常传输，不会因单次 IPC 数据量限制而丢失
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -58,9 +58,9 @@
 
 ### US-2: PixelMap 广播与 GetMultiImagesById 双错误码
 
-- As a SA 工具开发者
-- I want PixelMap 数据广播至所有已注册 SA 进程，GetMultiImagesById 返回双错误码（innerErrorCode 全局错误 + errorIndex 逐图错误）
-- So that SA 工具可获取图片数据并精确定位错误来源
+**作为** SA 工具开发者
+**我想要** PixelMap 数据广播至所有已注册 SA 进程，GetMultiImagesById 返回双错误码（innerErrorCode 全局错误 + errorIndex 逐图错误）
+**以便** SA 工具可获取图片数据并精确定位错误来源
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -71,9 +71,9 @@
 
 ### US-3: GetCurrentPageName 与 GetStateMgmtInfo 同步查询
 
-- As a SA 工具开发者
-- I want GetCurrentPageName 同步查询当前页面名称，GetStateMgmtInfo 查询状态管理信息
-- So that SA 工具可同步获取当前页面名称和状态管理信息
+**作为** SA 工具开发者
+**我想要** GetCurrentPageName 同步查询当前页面名称，GetStateMgmtInfo 查询状态管理信息
+**以便** SA 工具可同步获取当前页面名称和状态管理信息
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -83,9 +83,9 @@
 
 ### US-4: GetWebInfoByRequest 与 ExeAppAIFunction
 
-- As a SA 工具开发者
-- I want GetWebInfoByRequest 查询 Web 信息并返回 WebRequestErrorCode，ExeAppAIFunction 执行 AI 函数并返回错误码 0-5
-- So that SA 工具可查询 Web 组件信息和执行 AI 函数，错误码区分不同失败类型
+**作为** SA 工具开发者
+**我想要** GetWebInfoByRequest 查询 Web 信息并返回 WebRequestErrorCode，ExeAppAIFunction 执行 AI 函数并返回错误码 0-5
+**以便** SA 工具可查询 Web 组件信息和执行 AI 函数，错误码区分不同失败类型
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -100,9 +100,9 @@
 
 ### US-5: GetSpecifiedContentOffsets 与 HighlightSpecifiedContent
 
-- As a SA 工具开发者
-- I want GetSpecifiedContentOffsets 查询指定内容偏移量，HighlightSpecifiedContent 高亮指定内容
-- So that SA 工具可定位页面内容位置和执行内容高亮
+**作为** SA 工具开发者
+**我想要** GetSpecifiedContentOffsets 查询指定内容偏移量，HighlightSpecifiedContent 高亮指定内容
+**以便** SA 工具可定位页面内容位置和执行内容高亮
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -113,17 +113,17 @@
 
 ### US-6: DumpViewData autofill 链
 
-- As a 框架维护者
-- I want DumpViewData autofill 链路 dump 支持表单自动填充数据链路追踪
-- So that 框架维护者可通过 DumpViewData 追踪 autofill 数据链路
+**作为** 框架维护者
+**我想要** DumpViewData autofill 链路 dump 支持表单自动填充数据链路追踪
+**以便** 框架维护者可通过 DumpViewData 追踪 autofill 数据链路
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN DumpViewData autofill 链被触发 THEN 追踪 autofill 数据链路从数据源到 UI 节点的完整路径。来源：`ui_content_impl.cpp:5321-5373` | 正常 |
+| AC-6.1 | WHEN DumpViewData autofill 链被触发 THEN 追踪 autofill 数据链路从数据源到 UI 节点的完整路径。来源：`adapter/ohos/entrance/ui_content_impl.cpp:5321-5373` | 正常 |
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-SKELETON-7 | 集成测试 | 代码审查 |
 | AC-1.2 | R-1 | TASK-SKELETON-7 | 集成测试 | 代码审查 |
@@ -168,13 +168,13 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|---------|---------|
-| VM-1 | AC-1.1..1.3 / R-1 | 集成测试 | HitTest 分段 IPC 128KB 分段 + 无重试机制 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3 / R-1 | 集成测试 | HitTest 分段 IPC 128KB 分段 + 无重试机制 |
 | VM-2 | AC-2.1 / R-2 | 集成测试 | PixelMap 广播上报至所有 SA 进程 |
-| VM-3 | AC-2.2..2.4 / R-3 | 集成测试 | GetMultiImagesById 双错误码（全局 + 逐图） |
-| VM-4 | AC-3.1..3.3 / R-4 / R-5 | 集成测试 | GetCurrentPageName + GetStateMgmtInfo 同步查询 |
+| VM-3 | AC-2.2、AC-2.3、AC-2.4 / R-3 | 集成测试 | GetMultiImagesById 双错误码（全局 + 逐图） |
+| VM-4 | AC-3.1、AC-3.2、AC-3.3 / R-4 / R-5 | 集成测试 | GetCurrentPageName + GetStateMgmtInfo 同步查询 |
 | VM-5 | AC-4.1 / AC-4.2 / R-6 | 集成测试 | GetWebInfoByRequest + WebRequestErrorCode |
-| VM-6 | AC-4.3..4.8 / R-7 | 集成测试 | ExeAppAIFunction 错误码 0-5 |
-| VM-7 | AC-5.1..5.4 / R-8 / R-9 | 集成测试 | GetSpecifiedContentOffsets + HighlightSpecifiedContent |
+| VM-6 | AC-4.3、AC-4.4、AC-4.5、AC-4.6、AC-4.7、AC-4.8 / R-7 | 集成测试 | ExeAppAIFunction 错误码 0-5 |
+| VM-7 | AC-5.1、AC-5.2、AC-5.3、AC-5.4 / R-8 / R-9 | 集成测试 | GetSpecifiedContentOffsets + HighlightSpecifiedContent |
 | VM-8 | AC-6.1 / R-10 | 代码评审 | DumpViewData autofill 链路追踪 |
 
 ## API 变更分析
@@ -381,7 +381,7 @@ N/A，全部为 InnerApi（框架内部 IPC 接口）。无 Public/System API �
 | ONCE_IPC_SEND_DATA_MAX_SIZE=131072 | HitTest 分段 IPC 单段最大数据量 131072 字节（128KB + 8KB 头部空间） | AC-1.2 |
 | GetMultiImagesById 双错误码独立 | innerErrorCode（全局）与 errorIndex（逐图）独立表示错误来源，全局成功时逐图错误通过 errorIndex 标示 | AC-2.3 / AC-2.4 |
 | PixelMap 广播模式 | PixelMap 数据广播至所有已注册 SA 进程，非定向发送 | AC-2.1 |
-| ExeAppAIFunction 错误码 0-5 全覆盖 | 6 种错误码覆盖 AI 函数执行全场景：成功/参数错误/不支持/超时/内部错误/权限不足 | AC-4.3..4.8 |
+| ExeAppAIFunction 错误码 0-5 全覆盖 | 6 种错误码覆盖 AI 函数执行全场景：成功/参数错误/不支持/超时/内部错误/权限不足 | AC-4.3、AC-4.4、AC-4.5、AC-4.6、AC-4.7、AC-4.8 |
 
 ## 非功能性需求
 
@@ -435,7 +435,7 @@ context-queries:
   - repo: "openharmony/ace_engine"
     query: "GetSpecifiedContentOffsets + HighlightSpecifiedContent (ui_session_manager_ohos.cpp:1921-2001)"
   - repo: "openharmony/ace_engine"
-    query: "DumpViewData autofill 链路追踪 (ui_content_impl.cpp:5321-5373)"
+    query: "DumpViewData autofill 链路追踪 (adapter/ohos/entrance/ui_content_impl.cpp:5321-5373)"
 ```
 
 **关键文档：**

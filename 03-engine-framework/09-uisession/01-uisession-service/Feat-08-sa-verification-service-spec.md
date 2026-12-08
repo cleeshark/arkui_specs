@@ -37,18 +37,18 @@
 - 关联设计：`03-engine-framework/09-uisession/01-uisession-service/design.md`
 - 关联需求：已有能力补录（无独立 requirement.md）
 - 源码定位（关键文件）：
-  - `adapter/ohos/entrance/ui_sa/ui_sa_service.cpp:1-754` — SA 注册 + DUMP_MAP + EnsureConnected + handler 实现
-  - `interfaces/inner_api/ui_session/ui_sa_interface.h:1-35` — SA 接口声明
-  - `adapter/ohos/entrance/ui_sa/ui_sa.cfg:1-10` — SA 配置文件
-  - `adapter/ohos/entrance/ui_sa/16666.json:1-13` — SA ID 注册文件
+  - ui_sa_service.cpp（OHOS ui_sa SA 服务实现，冻结基线尚未包含） — SA 注册 + DUMP_MAP + EnsureConnected + handler 实现
+  - ui_sa_interface.h（SA 接口声明，冻结基线尚未包含）
+  - ui_sa.cfg（SA 配置文件，冻结基线尚未包含）
+  - 16666.json（SA ID 注册文件，冻结基线尚未包含）
 
 ## 用户故事
 
 ### US-1: SA 注册与 DUMP_MAP 命令路由
 
-- As a 系统服务开发者
-- I want ui_sa 以 SA_ID=16666 注册为 SystemAbility，DUMP_MAP 路由 25 条 hidumper 命令至对应 handler
-- So that hidumper 工具可通过 SA 服务调用 UiSession 各项诊断和查询能力
+**作为** 系统服务开发者
+**我想要** ui_sa 以 SA_ID=16666 注册为 SystemAbility，DUMP_MAP 路由 25 条 hidumper 命令至对应 handler
+**以便** hidumper 工具可通过 SA 服务调用 UiSession 各项诊断和查询能力
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -59,9 +59,9 @@
 
 ### US-2: getArkUIService 与 EnsureConnected 自动连接
 
-- As a 系统服务开发者
-- I want getArkUIService 通过 WindowManager::GetUIContentRemoteObj 获取 UiSession 服务代理，EnsureConnected 自动连接模式保证 SA 连接可用
-- So that SA handler 可自动获取和维持与 UiSession 服务的连接
+**作为** 系统服务开发者
+**我想要** getArkUIService 通过 WindowManager::GetUIContentRemoteObj 获取 UiSession 服务代理，EnsureConnected 自动连接模式保证 SA 连接可用
+**以便** SA handler 可自动获取和维持与 UiSession 服务的连接
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -72,9 +72,9 @@
 
 ### US-3: Connect handler 与事件处理器注册
 
-- As a 系统服务开发者
-- I want Connect handler 建立 SA 与 UiSession 服务连接，GetVisibleInspectorTree、RegisterContentChangeCallback、page translate 等 handler 处理对应 hidumper 命令
-- So that SA 可通过 handler 调用 UiSession 各项能力
+**作为** 系统服务开发者
+**我想要** Connect handler 建立 SA 与 UiSession 服务连接，GetVisibleInspectorTree、RegisterContentChangeCallback、page translate 等 handler 处理对应 hidumper 命令
+**以便** SA 可通过 handler 调用 UiSession 各项能力
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -85,9 +85,9 @@
 
 ### US-4: -tofile 结果文件输出
 
-- As a SA 工具开发者
-- I want -tofile 命令将 dump 结果输出至文件而非标准输出
-- So that 大数据量 dump 结果可持久化存储而非仅终端显示
+**作为** SA 工具开发者
+**我想要** -tofile 命令将 dump 结果输出至文件而非标准输出
+**以便** 大数据量 dump 结果可持久化存储而非仅终端显示
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -96,7 +96,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-SKELETON-8 | 集成测试 | 代码审查 |
 | AC-1.2 | R-2 | TASK-SKELETON-8 | 集成测试 | 代码审查 |
@@ -130,7 +130,7 @@
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|---------|---------|
 | VM-1 | AC-1.1 / R-1 | 集成测试 | SA_ID 16666 注册与查找 |
-| VM-2 | AC-1.2..1.4 / R-2 | 集成测试 | DUMP_MAP 25 条命令路由 + 未知命令处理 |
+| VM-2 | AC-1.2、AC-1.3、AC-1.4 / R-2 | 集成测试 | DUMP_MAP 25 条命令路由 + 未知命令处理 |
 | VM-3 | AC-2.1 / AC-2.4 / R-3 | 集成测试 | getArkUIService via WindowManager |
 | VM-4 | AC-2.2 / AC-2.3 / R-4 | 集成测试 | EnsureConnected 自动连接模式 |
 | VM-5 | AC-3.1 / R-7 | 集成测试 | Connect handler 建立 IPC 连接 |

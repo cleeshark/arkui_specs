@@ -56,7 +56,7 @@
 | 平台层 | HiTraceMeter (HITRACE_TAG_ACE) | 系统级 trace 写入 | 外部依赖 |
 | FrameTrace 层 | FrameTraceAdapter (frame_trace_adapter.h) | Quick/Slow 任务路由 | 已有实现 |
 | FrameTrace 适配 | frame_trace_adapter_impl.cpp | FFRT TraceAndExecute | 已有实现 |
-| 管线 trace 层 | pipeline_context.cpp / ui_task_scheduler.cpp / frame_node.cpp | 渲染管线各阶段打点 | 已有实现 |
+| 管线 trace 层 | frameworks/core/pipeline_ng/pipeline_context.cpp / ui_task_scheduler.cpp / frame_node.cpp | 渲染管线各阶段打点 | 已有实现 |
 | 帧调度报告层 | FrameReport (frame_report.h) | 动态加载 frame_scheduler .so | 已有实现 |
 | Jank 层 | JankFrameReport (jank_frame_report.h/.cpp) | thread_local jank 检测与上报 | 已有实现 |
 | 性能监控层 | AcePerformanceMonitor (ace_performance_monitor.h/.cpp) | thread_local 帧级耗时统计 | 已有实现 |
@@ -333,8 +333,8 @@ graph TB
 - 所有钩子为函数指针类型，从外部库加载 (:35-56)
 
 **管线集成**:
-- FlushBuild begin/end: `pipeline_context.cpp:893-929`
-- FlushAnimation begin/end: `pipeline_context.cpp:1532-1540`
+- FlushBuild begin/end: `frameworks/core/pipeline_ng/pipeline_context.cpp:893-929`
+- FlushAnimation begin/end: `frameworks/core/pipeline_ng/pipeline_context.cpp:1532-1540`
 - FlushRender begin: `ui_task_scheduler.cpp:233-234`
 
 **FrameInfo** (`frame_info.h:41`):

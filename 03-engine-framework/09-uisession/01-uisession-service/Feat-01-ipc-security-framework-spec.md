@@ -42,9 +42,9 @@
 
 ### US-1: SA-only 访问门控拒绝非 SA 进程
 
-- As a 框架安全维护者
-- I want OnRemoteRequest 入口处统一校验调用方为 SA 进程，非 SA 进程 IPC 调用被直接拒绝
-- So that UiSession IPC 接口仅对系统 SA 进程开放，防止第三方进程非法访问
+**作为** 框架安全维护者
+**我想要** OnRemoteRequest 入口处统一校验调用方为 SA 进程，非 SA 进程 IPC 调用被直接拒绝
+**以便** UiSession IPC 接口仅对系统 SA 进程开放，防止第三方进程非法访问
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -55,9 +55,9 @@
 
 ### US-2: Connect 连接生命周期建立
 
-- As a SA 进程开发者
-- I want ConnectInner 在 SA 进程首次请求时创建 reportStub、注册 handler、标记 isConnected，完成双向 IPC 通道建立
-- So that SA 进程可后续通过 UiReportProxy 接收 app 上报的事件数据
+**作为** SA 进程开发者
+**我想要** ConnectInner 在 SA 进程首次请求时创建 reportStub、注册 handler、标记 isConnected，完成双向 IPC 通道建立
+**以便** SA 进程可后续通过 UiReportProxy 接收 app 上报的事件数据
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -68,9 +68,9 @@
 
 ### US-3: UiReportProxyRecipient SA 死亡监听与清理
 
-- As a 框架稳定性维护者
-- I want UiReportProxyRecipient 监听 SA 进程死亡通知，触发 ordered cleanup 恢复 app 进程侧状态
-- So that SA 进程崩溃或退出后 app 进程侧的 IPC 资源和计数器被正确回收，避免悬空引用
+**作为** 框架稳定性维护者
+**我想要** UiReportProxyRecipient 监听 SA 进程死亡通知，触发 ordered cleanup 恢复 app 进程侧状态
+**以便** SA 进程崩溃或退出后 app 进程侧的 IPC 资源和计数器被正确回收，避免悬空引用
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -82,9 +82,9 @@
 
 ### US-4: 事件广播模式（所有已连接 SA）
 
-- As a SA 工具开发者
-- I want 事件上报广播至所有已连接 SA 进程，不做定向发送
-- So that 多个 SA 工具（如 Inspector、HiSysEvent、DFX）可同时接收同一事件
+**作为** SA 工具开发者
+**我想要** 事件上报广播至所有已连接 SA 进程，不做定向发送
+**以便** 多个 SA 工具（如 Inspector、HiSysEvent、DFX）可同时接收同一事件
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -94,7 +94,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-SKELETON-1 | 集成测试：mock SA caller | 代码审查 |
 | AC-1.2 | R-1 | TASK-SKELETON-1 | 集成测试：mock 非 SA caller | 代码审查 |
@@ -129,7 +129,7 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
 | VM-1 | AC-1.1 / AC-1.2 / R-1 | 集成测试 | mock SA caller vs mock 非 SA caller，验证 IsSACalling 门控 |
 | VM-2 | AC-1.3 / R-1 | 代码评审 | ui_content_stub.cpp:45-265 52 事务码统一门控对照 |
@@ -137,8 +137,8 @@
 | VM-4 | AC-2.1 / AC-2.3 / R-3 | 集成测试 | 首次 Connect vs 重复 Connect 行为对照 |
 | VM-5 | AC-2.2 / R-4 | 集成测试 | Connect 后验证 reportObjectMap_ 存入 proxy |
 | VM-6 | AC-2.4 / R-5 | 集成测试 | Connect 后验证 SendBaseInfo 推送 |
-| VM-7 | AC-3.1..3.5 / R-6 / R-7 / R-8 | 集成测试 | 触发 OnRemoteDied，验证 ordered cleanup 全序列 |
-| VM-8 | AC-4.1..4.3 / R-9 | 集成测试 | 2 SA proxy 注册，触发事件，验证均收到广播 |
+| VM-7 | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5 / R-6 / R-7 / R-8 | 集成测试 | 触发 OnRemoteDied，验证 ordered cleanup 全序列 |
+| VM-8 | AC-4.1、AC-4.2、AC-4.3 / R-9 | 集成测试 | 2 SA proxy 注册，触发事件，验证均收到广播 |
 
 ## API 变更分析
 
@@ -206,7 +206,7 @@ N/A，全部为 InnerApi（框架内部 IPC 接口）。无 Public/System API �
 | 返回值 | void |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-3.1..3.5 |
+| 关联 AC | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5 |
 
 **行为场景**
 

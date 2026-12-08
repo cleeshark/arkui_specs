@@ -23,8 +23,8 @@
 |------|------|------|
 | ADDED | AccessibilityHidumper 参数解析规格 | accessibility_hidumper.h:37-60 定义 DumpMode 枚举（23 种模式）；:62-91 定义 DumpInfoArgument 参数结构；:99-115 定义 AccessibilityHidumper 静态方法 DumpProcessInjectActionParameters / DumpProcessExecuteActionParameters / DumpProcessCustomActionParameters |
 | ADDED | OSAL 无障碍 Dump 辅助规格 | accessibility_hidumper_osal.h:67-77 定义 AccessibilityManagerHidumper，提供 ConvertAccessibilityAction / ConvertActionTypeToString / DumpCustomActionTest |
-| ADDED | NG 无障碍树 Dump 规格定义 | js_accessibility_manager.h:584 声明 OnDumpInfoNG；:823-832 声明 DumpTreeNG 系列（useWindowId 重载 / 递归重载 / SafeArea / CommonInfo / Simplify / AccessibilityNode）；:965 声明 DumpTreeNodeInfoInJson；:587 声明 DumpTree |
-| ADDED | NG 无障碍树 Dump 实现规格 | js_accessibility_manager.cpp:5036 OnDumpInfoNG 参数校验与分发；:5055 ChooseDumpEvent switch on DumpMode；:4834 DumpTreeNG(useWindowId) 入口；:5666 DumpTreeNodeInfoNG 节点信息；:5706 DumpTreeNodeSafeAreaInfoNg 安全区域；:5780 DumpTreeNodeCommonInfoNg 通用属性；:5827 DumpTreeNodeSimplifyInfoNG 简化模式；:5835 DumpTreeAccessibilityNodeNG 虚拟节点；:5859 DumpTreeNG(递归)；:5914 DumpTree 入口（NG 与 legacy 分发）；:10211 DumpTreeNodeInfoInJson JSON 格式 |
+| ADDED | NG 无障碍树 Dump 规格定义 | adapter/ohos/osal/js_accessibility_manager.h:584 声明 OnDumpInfoNG；:823-832 声明 DumpTreeNG 系列（useWindowId 重载 / 递归重载 / SafeArea / CommonInfo / Simplify / AccessibilityNode）；:965 声明 DumpTreeNodeInfoInJson；:587 声明 DumpTree |
+| ADDED | NG 无障碍树 Dump 实现规格 | adapter/ohos/osal/js_accessibility_manager.cpp:5036 OnDumpInfoNG 参数校验与分发；:5055 ChooseDumpEvent switch on DumpMode；:4834 DumpTreeNG(useWindowId) 入口；:5666 DumpTreeNodeInfoNG 节点信息；:5706 DumpTreeNodeSafeAreaInfoNg 安全区域；:5780 DumpTreeNodeCommonInfoNg 通用属性；:5827 DumpTreeNodeSimplifyInfoNG 简化模式；:5835 DumpTreeAccessibilityNodeNG 虚拟节点；:5859 DumpTreeNG(递归)；:5914 DumpTree 入口（NG 与 legacy 分发）；:10211 DumpTreeNodeInfoInJson JSON 格式 |
 | ADDED | 第三方无障碍 Dump 规格 | js_third_accessibility_hover_ng.cpp:361 -simplify 标志解析；:403 DumpTreeNodeInfoForThird 第三方节点信息；:438 DumpTreeForThird 第三方树递归；:461 IsDumpTreeForThird 判定 |
 | ADDED | EventManager 事件 Dump 规格定义 | event_manager.h:286-299 声明 DumpEvent / DumpEventWithCount / DoDumpTouchInfo / DumpTouchInfo / AddDumpTouchInfo；:436-442 声明 IsUseDumpTouchInfo / SetIsUseDumpTouchInfo |
 | ADDED | EventManager 事件 Dump 实现规格 | event_manager.cpp:2523 DumpEvent 事件树 Dump（文本/JSON）；:3115 DumpEventWithCount 含 count 限制；:3151 DoDumpTouchInfo 触摸点历史输出；:3169 DumpTouchInfo 命令分发（-b/-d/-e/-c）；:1141 AddDumpTouchInfo 触摸事件记录 |
@@ -48,9 +48,9 @@
 
 ### US-1: AccessibilityHidumper 参数解析与 DumpMode 模式分发
 
-- As a 可访问性调试开发者
-- I want hidumper 命令经 DumpInfoArgument 结构解析后，按 DumpMode 枚举分发到对应的 dump 处理逻辑
-- So that 一条 hidumper 入口可支持 23 种不同的无障碍调试模式
+**作为** 可访问性调试开发者
+**我想要** hidumper 命令经 DumpInfoArgument 结构解析后，按 DumpMode 枚举分发到对应的 dump 处理逻辑
+**以便** 一条 hidumper 入口可支持 23 种不同的无障碍调试模式
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -61,36 +61,36 @@
 
 ### US-2: NG 无障碍树 Dump 入口与模式分发
 
-- As a 可访问性测试工程师
-- I want OnDumpInfoNG 作为 NG 无障碍 Dump 统一入口，校验参数后经 ChooseDumpEvent 按 DumpMode 分发
-- So that 所有 NG 无障碍 dump 命令通过单一入口进入，参数校验集中处理
+**作为** 可访问性测试工程师
+**我想要** OnDumpInfoNG 作为 NG 无障碍 Dump 统一入口，校验参数后经 ChooseDumpEvent 按 DumpMode 分发
+**以便** 所有 NG 无障碍 dump 命令通过单一入口进入，参数校验集中处理
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN OnDumpInfoNG(params, windowId, hasJson) 被调用 THEN 先调用 CheckDumpInfoParams 校验参数，校验失败输出 "Error: invalid arguments!" 并 return；再调用 GetDumpInfoArgument 解析参数结构；最后调用 ChooseDumpEvent 分发。来源：`js_accessibility_manager.cpp:5036-5053` | 正常 |
-| AC-2.2 | WHEN ChooseDumpEvent 中 argument.mode==TREE THEN 设置 isUseJson_=hasJson，调用 DumpTreeNG(useWindowId, windowId, rootId, isDumpSimplify)。来源：`js_accessibility_manager.cpp:5058-5062` | 正常 |
-| AC-2.3 | WHEN ChooseDumpEvent 中 argument.mode 为 HOVER_TEST THEN 调用 DumpHoverTestNG(windowId, rootId, pointX, pointY, verbose)；为 INJECT_ACTION_TEST 调用 DumpInjectActionTest；为 CUSTOM_ACTION_TEST 调用 DumpCustomActionTest；为 WEB_ACC_DUMP（WEB_SUPPORTED 编译守卫下）调用 ChooseWebDumpEvent。来源：`js_accessibility_manager.cpp:5069-5100` | 正常 |
-| AC-2.4 | WHEN ChooseDumpEvent 中 argument.mode 不匹配任何 case THEN 输出 "Error: invalid arguments!"。来源：`js_accessibility_manager.cpp:5110-5112` | 边界 |
+| AC-2.1 | WHEN OnDumpInfoNG(params, windowId, hasJson) 被调用 THEN 先调用 CheckDumpInfoParams 校验参数，校验失败输出 "Error: invalid arguments!" 并 return；再调用 GetDumpInfoArgument 解析参数结构；最后调用 ChooseDumpEvent 分发。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:5036-5053` | 正常 |
+| AC-2.2 | WHEN ChooseDumpEvent 中 argument.mode==TREE THEN 设置 isUseJson_=hasJson，调用 DumpTreeNG(useWindowId, windowId, rootId, isDumpSimplify)。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:5058-5062` | 正常 |
+| AC-2.3 | WHEN ChooseDumpEvent 中 argument.mode 为 HOVER_TEST THEN 调用 DumpHoverTestNG(windowId, rootId, pointX, pointY, verbose)；为 INJECT_ACTION_TEST 调用 DumpInjectActionTest；为 CUSTOM_ACTION_TEST 调用 DumpCustomActionTest；为 WEB_ACC_DUMP（WEB_SUPPORTED 编译守卫下）调用 ChooseWebDumpEvent。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:5069-5100` | 正常 |
+| AC-2.4 | WHEN ChooseDumpEvent 中 argument.mode 不匹配任何 case THEN 输出 "Error: invalid arguments!"。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:5110-5112` | 边界 |
 
 ### US-3: NG 无障碍树递归 Dump 与节点信息输出
 
-- As a 可访问性调试开发者
-- I want DumpTreeNG 以递归方式遍历 NG 无障碍树，每个节点输出 ID / compid / text / 坐标 / 尺寸 / 可见性 / 可点击性等属性
-- So that 可以完整查看应用 UI 树的无障碍语义结构
+**作为** 可访问性调试开发者
+**我想要** DumpTreeNG 以递归方式遍历 NG 无障碍树，每个节点输出 ID / compid / text / 坐标 / 尺寸 / 可见性 / 可点击性等属性
+**以便** 可以完整查看应用 UI 树的无障碍语义结构
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN DumpTreeNG(useWindowId, windowId, rootId, isDumpSimplify) 被调用且 useWindowId==false 且 rootId==-1 THEN 回退到 DumpTree(0, 0) 走旧路径。来源：`js_accessibility_manager.cpp:4836-4839` | 边界 |
-| AC-3.2 | WHEN DumpTreeNG(useWindowId, windowId, rootId, isDumpSimplify) 被调用且 pipeline 不存在 THEN 输出 "Error: pipeline is not found!" 并 return。来源：`js_accessibility_manager.cpp:4842-4846` | 异常 |
-| AC-3.3 | WHEN DumpTreeNodeInfoNG(node, depth, commonProperty, childSize) 输出节点信息 THEN 通过 AddDesc 输出 ID / compid / text / accessibilityText / accessibilityGroup / accessibilityLevel / accessibilityCustomRole / top / left / width / height / visible / debugLine / clickable / longclickable / checkable / scrollable / checked / hint / childTree 共 18 个属性。来源：`js_accessibility_manager.cpp:5666-5704` | 正常 |
-| AC-3.4 | WHEN DumpTreeNG(递归) 中 isDumpSimplify==true THEN 调用 DumpTreeNodeSimplifyInfoNG（DumpTreeNodeCommonInfoNg + DumpTreeNodeSafeAreaInfoNg）；isDumpSimplify==false 且 isUseJson_==false 调用 DumpTreeNodeInfoNG；isUseJson_==true 调用 DumpTreeNodeInfoInJson。来源：`js_accessibility_manager.cpp:5880-5886` | 正常 |
-| AC-3.5 | WHEN DumpTreeNG(递归) 遍历到存在 AccessibilityVirtualNode 的节点 THEN 调用 DumpTreeAccessibilityNodeNG 输出虚拟节点子树，且 hasVirtualNode=true 时跳过常规子节点递归。来源：`js_accessibility_manager.cpp:5887-5911` | 正常 |
+| AC-3.1 | WHEN DumpTreeNG(useWindowId, windowId, rootId, isDumpSimplify) 被调用且 useWindowId==false 且 rootId==-1 THEN 回退到 DumpTree(0, 0) 走旧路径。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:4836-4839` | 边界 |
+| AC-3.2 | WHEN DumpTreeNG(useWindowId, windowId, rootId, isDumpSimplify) 被调用且 pipeline 不存在 THEN 输出 "Error: pipeline is not found!" 并 return。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:4842-4846` | 异常 |
+| AC-3.3 | WHEN DumpTreeNodeInfoNG(node, depth, commonProperty, childSize) 输出节点信息 THEN 通过 AddDesc 输出 ID / compid / text / accessibilityText / accessibilityGroup / accessibilityLevel / accessibilityCustomRole / top / left / width / height / visible / debugLine / clickable / longclickable / checkable / scrollable / checked / hint / childTree 共 18 个属性。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:5666-5704` | 正常 |
+| AC-3.4 | WHEN DumpTreeNG(递归) 中 isDumpSimplify==true THEN 调用 DumpTreeNodeSimplifyInfoNG（DumpTreeNodeCommonInfoNg + DumpTreeNodeSafeAreaInfoNg）；isDumpSimplify==false 且 isUseJson_==false 调用 DumpTreeNodeInfoNG；isUseJson_==true 调用 DumpTreeNodeInfoInJson。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:5880-5886` | 正常 |
+| AC-3.5 | WHEN DumpTreeNG(递归) 遍历到存在 AccessibilityVirtualNode 的节点 THEN 调用 DumpTreeAccessibilityNodeNG 输出虚拟节点子树，且 hasVirtualNode=true 时跳过常规子节点递归。来源：`adapter/ohos/osal/js_accessibility_manager.cpp:5887-5911` | 正常 |
 
 ### US-4: 第三方无障碍 Dump
 
-- As a 第三方无障碍服务开发者
-- I want 对第三方 Provider 提供的无障碍节点进行树 Dump，使用与主树一致的输出格式
-- So that 可以在调试中查看跨进程无障碍树的节点信息
+**作为** 第三方无障碍服务开发者
+**我想要** 对第三方 Provider 提供的无障碍节点进行树 Dump，使用与主树一致的输出格式
+**以便** 可以在调试中查看跨进程无障碍树的节点信息
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -101,9 +101,9 @@
 
 ### US-5: 事件树 Dump（含 count 限制）
 
-- As a 事件系统调试工程师
-- I want 通过 hidumper 调用 EventManager::DumpEvent 或 DumpEventWithCount，输出事件树（触摸点、命中测试树、手势树）的快照
-- So that 可以诊断事件分发链路、命中测试结果和手势识别竞争状态
+**作为** 事件系统调试工程师
+**我想要** 通过 hidumper 调用 EventManager::DumpEvent 或 DumpEventWithCount，输出事件树（触摸点、命中测试树、手势树）的快照
+**以便** 可以诊断事件分发链路、命中测试结果和手势识别竞争状态
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -114,9 +114,9 @@
 
 ### US-6: 触摸点历史 Dump
 
-- As a 触摸事件调试工程师
-- I want 通过 hidumper 控制 EventManager 触摸点历史记录的开启 / dump / 关闭 / 计数，在运行时抓取触摸事件的时间戳信息
-- So that 可以分析触摸事件从创建到派发的时延
+**作为** 触摸事件调试工程师
+**我想要** 通过 hidumper 控制 EventManager 触摸点历史记录的开启 / dump / 关闭 / 计数，在运行时抓取触摸事件的时间戳信息
+**以便** 可以分析触摸事件从创建到派发的时延
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -128,9 +128,9 @@
 
 ### US-7: 事件 Dump 数据结构与 EventTouchInfoRecord
 
-- As a 事件可观测性开发者
-- I want EventTreeRecord / EventTouchInfoRecord 等数据结构提供 Dump 接口，支持文本和 JSON 双模式输出
-- So that 事件快照数据可通过 hidumper 以文本或 JSON 格式呈现
+**作为** 事件可观测性开发者
+**我想要** EventTreeRecord / EventTouchInfoRecord 等数据结构提供 Dump 接口，支持文本和 JSON 双模式输出
+**以便** 事件快照数据可通过 hidumper 以文本或 JSON 格式呈现
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -143,7 +143,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|---------|------|
 | AC-1.1 | R-1 | TASK-04 | 代码评审 | 代码审查 |
 | AC-1.2 | R-2 | TASK-04 | 代码评审 | 代码审查 |
@@ -214,16 +214,16 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
-| VM-1 | AC-1.1..1.4 / R-1..R-3 | 代码评审 + 单元测试 | accessibility_hidumper.h:37-115 |
-| VM-2 | AC-2.1..2.4 / R-4..R-6 | 单元测试 + 代码评审 | js_accessibility_manager.cpp:5036-5114 |
-| VM-3 | AC-3.1..3.5 / R-7..R-11 | 代码评审 + 单元测试 | js_accessibility_manager.cpp:4834-4854,5666-5912 |
-| VM-4 | AC-4.1..4.4 / R-12..R-15 | 代码评审 + 单元测试 | js_third_accessibility_hover_ng.cpp:356-474 |
-| VM-5 | AC-5.1..5.4 / R-16..R-18 | 代码评审 + 单元测试 | event_manager.cpp:2523-2538,3115-3147 |
-| VM-6 | AC-6.1..6.5 / R-19..R-22 | 单元测试 + 代码评审 | event_manager.cpp:1141-1158,3151-3186, event_manager.h:436-442 |
-| VM-7 | AC-7.1..7.6 / R-23..R-27 | 代码评审 + 单元测试 | event_dump.h:34-162 |
-| VM-8 | AC-3.5 / R-11 | 代码评审 | js_accessibility_manager.cpp:5887-5911 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4 / R-1..R-3 | 代码评审 + 单元测试 | accessibility_hidumper.h:37-115 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4 / R-4..R-6 | 单元测试 + 代码评审 | adapter/ohos/osal/js_accessibility_manager.cpp:5036-5114 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5 / R-7..R-11 | 代码评审 + 单元测试 | adapter/ohos/osal/js_accessibility_manager.cpp:4834-4854,5666-5912 |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4 / R-12..R-15 | 代码评审 + 单元测试 | js_third_accessibility_hover_ng.cpp:356-474 |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3、AC-5.4 / R-16..R-18 | 代码评审 + 单元测试 | event_manager.cpp:2523-2538,3115-3147 |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3、AC-6.4、AC-6.5 / R-19..R-22 | 单元测试 + 代码评审 | event_manager.cpp:1141-1158,3151-3186, event_manager.h:436-442 |
+| VM-7 | AC-7.1、AC-7.2、AC-7.3、AC-7.4、AC-7.5、AC-7.6 / R-23..R-27 | 代码评审 + 单元测试 | event_dump.h:34-162 |
+| VM-8 | AC-3.5 / R-11 | 代码评审 | adapter/ohos/osal/js_accessibility_manager.cpp:5887-5911 |
 | VM-9 | AC-1.1 / R-1 | 代码评审 | accessibility_hidumper.h:37-60 |
 
 ## API 变更分析
@@ -261,7 +261,7 @@ N/A，无新增 Public/System/InnerApi。
 | isUseDumpTouchInfo_ 默认 false | 必须通过 -b 命令显式开启，避免正常运行性能开销 | AC-6.1 / AC-7.6 |
 | DumpLog 统一写入 | 所有 Dump 输出通过 DumpLog::GetInstance()，Dump 方法不直接写标准输出 | AC-3.3 / AC-5.1 |
 
-## 非性能需求
+## 非功能性需求
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|----------|---------|------|

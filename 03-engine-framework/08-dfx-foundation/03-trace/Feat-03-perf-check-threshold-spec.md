@@ -54,7 +54,7 @@
 | 4 | `ace_performance_monitor.h` | `frameworks/base/log/ace_performance_monitor.h` | MonitorTag 枚举、MonitorStatus 枚举、ScopedMonitor 类、ArkUIPerfMonitor 类、6 个耗时宏 |
 | 5 | `ace_performance_monitor.cpp` | `frameworks/base/log/ace_performance_monitor.cpp` | thread_local 单例实现、FlushPerfMonitor、FlushPerfMonitorOutOfVsync、RecordTimeSlice 嵌套状态管理 |
 | 6 | `ace_checker.h` | `frameworks/base/log/ace_checker.h` | AceChecker 类声明、8 个阈值 getter、IsPerformanceCheckEnabled/NotifyCaution/InitPerformanceParameters/SetPerformanceCheckStatus |
-| 7 | `ace_checker.cpp` | `adapter/ohos/osal/ace_checker.cpp` | HiChecker 委托实现、8 个默认阈值常量、系统参数读取 |
+| 7 | `adapter/ohos/osal/ace_checker.cpp` | `adapter/ohos/osal/ace_checker.cpp` | HiChecker 委托实现、8 个默认阈值常量、系统参数读取 |
 | 8 | `ace_tracker.h` | `frameworks/base/log/ace_tracker.h` | ACE_FUNCTION_TRACK 宏、AceTracker 和 AceScopedTracker 类声明 |
 | 9 | `ace_tracker.cpp` | `frameworks/base/log/ace_tracker.cpp` | JSON 计时 Start/Stop、AceScopedTracker 微秒级 RAII 实现 |
 | 10 | `ace_scoring_log.h` | `frameworks/base/log/ace_scoring_log.h` | ACE_SCORING_EVENT/ACE_SCORING_COMPONENT 宏、AceScoringLog 类声明 |
@@ -66,52 +66,85 @@
 
 ### US-01：性能检查生命周期管理
 
-**作为**性能优化工程师，**我希望**通过 `AcePerformanceCheck::Start()` 和 `Stop()` 控制性能检查的开始和结束，**以便**在需要时采集性能数据，采集完成后输出到 JSON 文件或通过 WebSocket 发送。
+**作为** 性能优化工程师
+**我想要** 通过 `AcePerformanceCheck::Start()` 和 `Stop()` 控制性能检查的开始和结束
+**以便** 在需要时采集性能数据，采集完成后输出到 JSON 文件或通过 WebSocket 发送
 
 ### US-02：页面级阈值违规检测
 
-**作为**应用开发者，**我希望**框架自动检测页面节点数、页面深度、子节点数是否超过阈值，**以便**在开发阶段发现组件树过于复杂的问题。
+**作为** 应用开发者
+**我想要** 框架自动检测页面节点数、页面深度、子节点数是否超过阈值
+**以便** 在开发阶段发现组件树过于复杂的问题
 
 ### US-03：函数执行超时检测
 
-**作为**框架开发者，**我希望**通过 RAII 作用域计时器自动测量关键函数执行时间并在超时时上报，**以便**定位卡顿根因而无需手动插桩。
+**作为** 框架开发者
+**我想要** 通过 RAII 作用域计时器自动测量关键函数执行时间并在超时时上报
+**以便** 定位卡顿根因而无需手动插桩
 
 ### US-04：Vsync 超时与节点布局超时检测
 
-**作为**渲染管线工程师，**我希望**在 Vsync 周期超过阈值时记录页面级和节点级布局耗时，**以便**识别布局性能瓶颈。
+**作为** 渲染管线工程师
+**我想要** 在 Vsync 周期超过阈值时记录页面级和节点级布局耗时
+**以便** 识别布局性能瓶颈
 
 ### US-05：ForEach 和 Flex 布局过量检测
 
-**作为**组件开发者，**我希望**检测 ForEach 条目数和 Flex 布局次数是否超过阈值，**以便**避免列表过大或布局重算过多导致的性能问题。
+**作为** 组件开发者
+**我想要** 检测 ForEach 条目数和 Flex 布局次数是否超过阈值
+**以便** 避免列表过大或布局重算过多导致的性能问题
 
 ### US-06：帧级性能监控
 
-**作为**性能分析工程师，**我希望**通过 thread_local 的 ArkUIPerfMonitor 按组件创建/生命周期/更新/JS回调/静态API/其他六类统计每帧耗时，**以便**在 trace 中观察框架开销占比。
+**作为** 性能分析工程师
+**我想要** 通过 thread_local 的 ArkUIPerfMonitor 按组件创建/生命周期/更新/JS回调/静态API/其他六类统计每帧耗时
+**以便** 在 trace 中观察框架开销占比
 
 ---
 
+
+| AC编号 | 验收标准 | 类型 |
+|---|---|---|
+| AC-01 | （R-001） | 正常 |
+| AC-02 | （R-001） | 正常 |
+| AC-03 | （R-001） | 正常 |
+| AC-04 | （R-002） | 正常 |
+| AC-05 | （R-002） | 正常 |
+| AC-06 | （R-004） | 正常 |
+| AC-07 | （R-004） | 正常 |
+| AC-08 | （R-006） | 正常 |
+| AC-09 | （R-004） | 正常 |
+| AC-10 | （R-007） | 正常 |
+| AC-11 | （R-002） | 正常 |
+| AC-12 | （R-009） | 正常 |
+| AC-13 | （R-009） | 正常 |
+| AC-14 | （R-009） | 正常 |
+| AC-15 | （R-009） | 正常 |
+| AC-16 | （R-008） | 正常 |
+| AC-17 | （R-009） | 正常 |
+| AC-18 | （R-003） | 正常 |
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
-| AC-01 | R001 | TASK-01 | 代码审查 | 代码审查 |
-| AC-02 | R001 | TASK-01 | 代码审查 | 代码审查 |
-| AC-03 | R001 | TASK-01 | 代码审查 | 代码审查 |
-| AC-04 | R002 | TASK-01 | 代码审查 | 代码审查 |
-| AC-05 | R002 | TASK-01 | 代码审查 | 代码审查 |
-| AC-06 | R004 | TASK-01 | 代码审查 | 代码审查 |
-| AC-07 | R004 | TASK-01 | 代码审查 | 代码审查 |
-| AC-08 | R006 | TASK-01 | 代码审查 | 代码审查 |
-| AC-09 | R004 | TASK-01 | 代码审查 | 代码审查 |
-| AC-10 | R007 | TASK-01 | 代码审查 | 代码审查 |
-| AC-11 | R002 | TASK-01 | 代码审查 | 代码审查 |
-| AC-12 | R009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-13 | R009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-14 | R009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-15 | R009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-16 | R008 | TASK-01 | 代码审查 | 代码审查 |
-| AC-17 | R009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-18 | R003 | TASK-01 | 代码审查 | 代码审查 |
+| AC-01 | R-001 | TASK-01 | 代码审查 | 代码审查 |
+| AC-02 | R-001 | TASK-01 | 代码审查 | 代码审查 |
+| AC-03 | R-001 | TASK-01 | 代码审查 | 代码审查 |
+| AC-04 | R-002 | TASK-01 | 代码审查 | 代码审查 |
+| AC-05 | R-002 | TASK-01 | 代码审查 | 代码审查 |
+| AC-06 | R-004 | TASK-01 | 代码审查 | 代码审查 |
+| AC-07 | R-004 | TASK-01 | 代码审查 | 代码审查 |
+| AC-08 | R-006 | TASK-01 | 代码审查 | 代码审查 |
+| AC-09 | R-004 | TASK-01 | 代码审查 | 代码审查 |
+| AC-10 | R-007 | TASK-01 | 代码审查 | 代码审查 |
+| AC-11 | R-002 | TASK-01 | 代码审查 | 代码审查 |
+| AC-12 | R-009 | TASK-01 | 代码审查 | 代码审查 |
+| AC-13 | R-009 | TASK-01 | 代码审查 | 代码审查 |
+| AC-14 | R-009 | TASK-01 | 代码审查 | 代码审查 |
+| AC-15 | R-009 | TASK-01 | 代码审查 | 代码审查 |
+| AC-16 | R-008 | TASK-01 | 代码审查 | 代码审查 |
+| AC-17 | R-009 | TASK-01 | 代码审查 | 代码审查 |
+| AC-18 | R-003 | TASK-01 | 代码审查 | 代码审查 |
 
 ---
 
@@ -134,18 +167,18 @@
 
 ## 验证映射
 
-| VM编号 | 规则ID | 验证方法 | 验证位置 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |--------|--------|----------|----------|
-| VM-01 | R001 | 代码审查 `IsPerformanceCheckEnabled()` 的 HiChecker 调用和 OR 逻辑 | `ace_checker.cpp:52-55`（HICHECKER_EXISTS 分支）、`ace_checker.cpp:94-97`（非 HICHECKER 分支） |
-| VM-02 | R002 | 代码审查匿名命名空间中的 8 个常量定义及其与静态成员的绑定 | `ace_checker.cpp:29-36`、`ace_checker.cpp:39-46` |
-| VM-03 | R003 | 代码审查 `InitPerformanceParameters` 的 `system::GetIntParameter` 调用和参数命名 | `ace_checker.cpp:64-78` |
-| VM-04 | R004 | 代码审查 `AceScopedPerformanceCheck` 析构和 `AceScopedTracker` 析构的时间单位转换 | `ace_performance_check.cpp:97`、`ace_tracker.cpp:51` |
-| VM-05 | R005 | 代码审查 `CheckIsRuleContainsPage` 的 WebSocket 分支和 JSON 遍历逻辑 | `ace_performance_check.cpp:108-138` |
-| VM-06 | R006 | 代码审查 `RecordVsyncTimeout` 中 nodeTag 过滤条件 | `ace_performance_check.cpp:319-320` |
-| VM-07 | R007 | 代码审查 `RecordForEachItemsCount` 的 codeRow 聚合和 items+1 逻辑 | `ace_performance_check.cpp:220-228, 358` |
-| VM-08 | R008 | 代码审查 `SetRecordingStatus` 的 STATIC_API 栈操作 | `ace_performance_monitor.cpp:110-128` |
-| VM-09 | R009 | 代码审查 `GetTimePoint` 的开关检查和各 Record 方法的隐式依赖 | `ace_performance_monitor.cpp:29-34` |
-| VM-10 | R010 | 代码审查 `AceScoringLog::Init` 的 call_once 和 isDebuggingEnabled_ 门控 | `ace_scoring_log.cpp:53-63`、`ace_scoring_log.cpp:34, 67` |
+| VM-01 | R-001 | 代码审查 `IsPerformanceCheckEnabled()` 的 HiChecker 调用和 OR 逻辑 | `adapter/ohos/osal/ace_checker.cpp:52-55`（HICHECKER_EXISTS 分支）、`adapter/ohos/osal/ace_checker.cpp:94-97`（非 HICHECKER 分支） |
+| VM-02 | R-002 | 代码审查匿名命名空间中的 8 个常量定义及其与静态成员的绑定 | `adapter/ohos/osal/ace_checker.cpp:29-36`、`adapter/ohos/osal/ace_checker.cpp:39-46` |
+| VM-03 | R-003 | 代码审查 `InitPerformanceParameters` 的 `system::GetIntParameter` 调用和参数命名 | `adapter/ohos/osal/ace_checker.cpp:64-78` |
+| VM-04 | R-004 | 代码审查 `AceScopedPerformanceCheck` 析构和 `AceScopedTracker` 析构的时间单位转换 | `ace_performance_check.cpp:97`、`ace_tracker.cpp:51` |
+| VM-05 | R-005 | 代码审查 `CheckIsRuleContainsPage` 的 WebSocket 分支和 JSON 遍历逻辑 | `ace_performance_check.cpp:108-138` |
+| VM-06 | R-006 | 代码审查 `RecordVsyncTimeout` 中 nodeTag 过滤条件 | `ace_performance_check.cpp:319-320` |
+| VM-07 | R-007 | 代码审查 `RecordForEachItemsCount` 的 codeRow 聚合和 items+1 逻辑 | `ace_performance_check.cpp:220-228, 358` |
+| VM-08 | R-008 | 代码审查 `SetRecordingStatus` 的 STATIC_API 栈操作 | `ace_performance_monitor.cpp:110-128` |
+| VM-09 | R-009 | 代码审查 `GetTimePoint` 的开关检查和各 Record 方法的隐式依赖 | `ace_performance_monitor.cpp:29-34` |
+| VM-10 | R-010、AC-01、AC-02、AC-03、AC-04、AC-05、AC-06、AC-07、AC-08、AC-09、AC-10、AC-11、AC-12、AC-13、AC-14、AC-15、AC-16、AC-17、AC-18 | 代码审查 `AceScoringLog::Init` 的 call_once 和 isDebuggingEnabled_ 门控 | `ace_scoring_log.cpp:53-63`、`ace_scoring_log.cpp:34, 67` |
 
 ---
 
@@ -202,7 +235,7 @@ N/A，无新增 Public/System/InnerApi。
 | NFR-02 | 性能 | `GetTimePoint` 在 monitor 未启用时直接返回，不调用 `steady_clock::now()` | `ace_performance_monitor.cpp:29-34` |
 | NFR-03 | 内存 | `AceScopedPerformanceCheck::records_` 为 `static vector<pair<int64_t, string>>`，在 `RecordFunctionTimeout` 处理后调用 `records_.clear()` 释放内存 | `ace_performance_check.cpp:299` |
 | NFR-04 | 线程安全 | `ArkUIPerfMonitor` 为 thread_local，无需加锁；`AceScoringLog::Init` 使用 `std::call_once` 保证初始化线程安全 | `ace_performance_monitor.cpp:51`、`ace_scoring_log.cpp:55-56` |
-| NFR-05 | 可配置性 | 8 个阈值均可通过系统参数动态覆盖，参数命名规则为 `arkui.performancecheck.{故障码}.{参数名}`，无需重新编译 | `ace_checker.cpp:64-78` |
+| NFR-05 | 可配置性 | 8 个阈值均可通过系统参数动态覆盖，参数命名规则为 `arkui.performancecheck.{故障码}.{参数名}`，无需重新编译 | `adapter/ohos/osal/ace_checker.cpp:64-78` |
 | NFR-06 | 可观测性 | 帧级监控输出通过 `ACE_SCOPED_TRACE` 写入 HiTraceMeter，标签分别为 "ArkUIPerfMonitor" 和 "ArkUIOutOfVsyncPerfMonitor"，可在 trace 工具中直接查看 | `ace_performance_monitor.cpp:188, 208` |
 
 ---

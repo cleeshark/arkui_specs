@@ -6,7 +6,7 @@
 
 | Field | Content |
 |-------|---------|
-| Design ID | `DESIGN-Func-03-08-06` |
+| Design ID | DESIGN-Func-03-08-06 |
 | 关联需求 | 已有能力补录（无独立 requirement.md） |
 | 关联 Epic | 无 |
 | 目标 Feature | Feat-01: 布局边界显示调试能力 |
@@ -67,12 +67,12 @@
 
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
-| ADR-1 | 布局边界标志是否应受开发者模式门控？ | 是。初始化时 AND 运算 `IsDebugBoundaryEnabled() && developerModeOn_`（`system_properties.cpp:770`），`SetDebugBoundaryEnabled` 再次 AND（`:1330`）。手势边界不受门控（`:771`） | (A) 两个标志都不门控 — 安全风险：生产环境可能泄露布局信息<br/>(B) 两个标志都门控 — 手势边界功能受限 | 布局边界包含完整的组件几何信息（margin/border/padding），泄露风险高；手势边界仅显示手势响应区域，风险较低。这种不对称设计是 **推测** 的安全分级策略 | 开发者可能预期两个参数行为一致；AC-1.4 需明确记录此差异 |
-| ADR-2 | 边界开关是否支持运行时切换？ | 布局边界：支持。通过 `WatchParameter` 注册回调（`ace_container.cpp:4668-4669`），参数变更时即时触发 `RenderLayoutBoundary`（`:4645-4651`）。手势边界：不支持。仅在初始化时读取一次（`system_properties.cpp:118-124`），无 `WatchParameter` 注册 | (A) 两者都运行时切换 — 手势边界需要监听所有手势事件路由，运行时开启开销大<br/>(B) 两者都重启切换 — 布局边界调试体验差 | 布局边界绘制开销恒定（树遍历 + RS 修饰器），适合运行时切换；手势边界需要在每次手势分发时检查状态，重启模式更安全 | 手势边界修改后需重启应用；AC-2.4 需明确此约束 |
+| ADR-1 | 布局边界标志是否应受开发者模式门控？ | 是。初始化时 AND 运算 `IsDebugBoundaryEnabled() && developerModeOn_`（`adapter/ohos/osal/system_properties.cpp:770`），`SetDebugBoundaryEnabled` 再次 AND（`:1330`）。手势边界不受门控（`:771`） | (A) 两个标志都不门控 — 安全风险：生产环境可能泄露布局信息<br/>(B) 两个标志都门控 — 手势边界功能受限 | 布局边界包含完整的组件几何信息（margin/border/padding），泄露风险高；手势边界仅显示手势响应区域，风险较低。这种不对称设计是 **推测** 的安全分级策略 | 开发者可能预期两个参数行为一致；AC-1.4 需明确记录此差异 |
+| ADR-2 | 边界开关是否支持运行时切换？ | 布局边界：支持。通过 `WatchParameter` 注册回调（`adapter/ohos/entrance/ace_container.cpp:4668-4669`），参数变更时即时触发 `RenderLayoutBoundary`（`:4645-4651`）。手势边界：不支持。仅在初始化时读取一次（`adapter/ohos/osal/system_properties.cpp:118-124`），无 `WatchParameter` 注册 | (A) 两者都运行时切换 — 手势边界需要监听所有手势事件路由，运行时开启开销大<br/>(B) 两者都重启切换 — 布局边界调试体验差 | 布局边界绘制开销恒定（树遍历 + RS 修饰器），适合运行时切换；手势边界需要在每次手势分发时检查状态，重启模式更安全 | 手势边界修改后需重启应用；AC-2.4 需明确此约束 |
 | ADR-3 | 快速 toggle 参数时如何避免重复全树重绘？ | 使用 deque 任务队列 + `ResetTaskQueue` 去重机制（`render_boundary_manager.cpp:26,53-73`）。如果新任务的目标值与队首相同，则取消队尾冗余任务；如果不同，则取消队首任务 | (A) 无去重，每个参数变更都触发全树遍历 — 大型 UI 树可能卡顿<br/>(B) 使用 debounce/throttle — 延迟不够灵活 | deque 方案保证最终状态一致（最后一个有效任务的目标值生效），同时最小化中间态重绘 | 高频 toggle 场景下任务被合并；AC-1.5 需验证 |
 | ADR-4 | 惰性列表（LazyForEach/Repeat）的离屏/回收项如何绘制边界？ | 4 种语法节点覆盖 `PaintDebugBoundaryTreeAll`，遍历内部缓存而非 `GetChildren()`：`LazyForEachNode`、`LazyForEachBuilder`、`RepeatVirtualScroll2Node`、`RepeatVirtualScrollNode` | (A) 不覆盖 — 离屏项不显示边界，调试盲区<br/>(B) 强制加载所有项 — 性能开销巨大，破坏惰性加载语义 | 覆盖方案仅遍历已缓存的活跃项，不触发额外创建，保持惰性语义 | 惰性列表中仅缓存项显示边界；AC-1.6 需验证 |
-| ADR-5 | NG 与 Legacy 两套实现如何保持视觉一致性？ | 两套独立实现：NG 使用 `DebugBoundaryPainter` 实例化对象（`debug_boundary_painter.cpp:20-26`），Legacy 使用 `DebugBoundaryPainter` 静态方法（`components/common/painter/debug_boundary_painter.h:38-46`）。颜色常量相同：RED `0xFFFA2A2D`、BLUE `0xFF007DFF`、MAGENTA `0x3FFF00AA`。Legacy 额外需 per-component 标志 `needPaintDebugBoundary_`，NG 依赖全局标志 + per-node `needDebugBoundary_`（默认 `true`，基类默认 `false`） | (A) 共享一套绘制代码 — 两管线数据结构差异大（SizeF/Size、OffsetF/Offset），合并成本高<br/>(B) 完全独立不约束一致性 — 视觉不一致风险 | 两套独立实现但颜色/尺寸常量对齐，接受类型差异（float vs double）。NG 的 `needDebugBoundary_` 默认 `true`（`rosen_render_context.h:929`），Legacy 基类默认 `false`（`render_context.h:121-124`） | 跨管线迁移时需注意默认值差异；AC-1.7 需验证视觉一致性 |
-| ADR-6 | 边界绘制应在哪个线程执行？ | 使用 `RSForegroundStyleModifier`（`debug_boundary_modifier.h:25`），在 RenderService/GPU 线程执行绘制。`SetNoNeedUICaptured(true)`（`rosen_render_context.cpp:1052`）确保修饰器不出现在 UI 截图中 | (A) 在 UI 线程直接绘制到 canvas — 阻塞 UI 线程，性能差<br/>(B) 使用独立的 overlay 层 — 增加层级复杂度 | RS 修饰器利用 RenderService 线程的 GPU 加速，通过 `RSProperty<bool>` 驱动失效重绘，不阻塞 UI 线程 | 截图功能不包含调试边界；AC-1.8 需验证截图排除 |
+| ADR-5 | NG 与 Legacy 两套实现如何保持视觉一致性？ | 两套独立实现：NG 使用 `DebugBoundaryPainter` 实例化对象（`frameworks/core/components_ng/render/debug_boundary_painter.cpp:20-26`），Legacy 使用 `DebugBoundaryPainter` 静态方法（`components/common/painter/debug_boundary_painter.h:38-46`）。颜色常量相同：RED `0xFFFA2A2D`、BLUE `0xFF007DFF`、MAGENTA `0x3FFF00AA`。Legacy 额外需 per-component 标志 `needPaintDebugBoundary_`，NG 依赖全局标志 + per-node `needDebugBoundary_`（默认 `true`，基类默认 `false`） | (A) 共享一套绘制代码 — 两管线数据结构差异大（SizeF/Size、OffsetF/Offset），合并成本高<br/>(B) 完全独立不约束一致性 — 视觉不一致风险 | 两套独立实现但颜色/尺寸常量对齐，接受类型差异（float vs double）。NG 的 `needDebugBoundary_` 默认 `true`（`frameworks/core/components_ng/render/adapter/rosen_render_context.h:929`），Legacy 基类默认 `false`（`frameworks/core/components_ng/render/render_context.h:121-124`） | 跨管线迁移时需注意默认值差异；AC-1.7 需验证视觉一致性 |
+| ADR-6 | 边界绘制应在哪个线程执行？ | 使用 `RSForegroundStyleModifier`（`debug_boundary_modifier.h:25`），在 RenderService/GPU 线程执行绘制。`SetNoNeedUICaptured(true)`（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1052`）确保修饰器不出现在 UI 截图中 | (A) 在 UI 线程直接绘制到 canvas — 阻塞 UI 线程，性能差<br/>(B) 使用独立的 overlay 层 — 增加层级复杂度 | RS 修饰器利用 RenderService 线程的 GPU 加速，通过 `RSProperty<bool>` 驱动失效重绘，不阻塞 UI 线程 | 截图功能不包含调试边界；AC-1.8 需验证截图排除 |
 | ADR-7 | 手势边界是否应有最小尺寸阈值？ | 是。`GestureDebugBoundaryManager` 跳过小于 32vp x 32vp 的节点（`gesture_debug_boundary_manager.h:59`，`gesture_debug_boundary_manager.cpp:121-124`）。布局边界无此限制 | (A) 不设阈值 — 小组件边界重叠密集，可读性差<br/>(B) 使用更大的阈值（如 48vp） — 过多组件被跳过，调试覆盖不足 | 32vp 是 OHOS 触控目标最小尺寸标准，低于此尺寸的节点手势边界信息量有限 | 小于 32vp 的组件不显示手势边界；AC-2.5 需验证 |
 
 ## 设计骨架
@@ -252,25 +252,25 @@ sequenceDiagram
 | 四角角标 | `0xFF007DFF`（蓝色） | 1.0 px | `BOUNDARY_CORNER_COLOR`，长度 8.0 px（`BOUNDARY_CORNER_LENGTH`） |
 | Margin 区域 | `0x3FFF00AA`（品红色半透明） | 填充 | `BOUNDARY_MARGIN_COLOR`，alpha = 0x3F |
 
-绘制流程（`debug_boundary_painter.cpp:35-40`）：
+绘制流程（`frameworks/core/components_ng/render/debug_boundary_painter.cpp:35-40`）：
 1. `PaintDebugBoundary` — 红色矩形框，覆盖 marginFrameSize 区域
 2. `PaintDebugCorner` — 蓝色 L 型角标，四角各画两条线
 3. `PaintDebugMargin` — 品红色半透明填充，绘制上/下/左/右四块 margin 区域
 
 ### NG 管线门控链路
 
-1. **全局标志检查**：`rosen_render_context.cpp:1006` — `if (SystemProperties::GetDebugBoundaryEnabled())` 在 `SyncGeometryProperties` 中检查
-2. **per-node 标志检查**：`rosen_render_context.cpp:1025` — `if (!NeedDebugBoundary()) return` 在 `PaintDebugBoundary` 中检查
-3. **修饰器创建**：`rosen_render_context.cpp:1049-1061` — 仅对 `RSCanvasNode` 类型创建修饰器
-4. **绘制区域更新**：`rosen_render_context.cpp:1055-1058` — 通过 `UpdateDrawRegion` 设置绘制区域
+1. **全局标志检查**：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1006` — `if (SystemProperties::GetDebugBoundaryEnabled())` 在 `SyncGeometryProperties` 中检查
+2. **per-node 标志检查**：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1025` — `if (!NeedDebugBoundary()) return` 在 `PaintDebugBoundary` 中检查
+3. **修饰器创建**：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1049-1061` — 仅对 `RSCanvasNode` 类型创建修饰器
+4. **绘制区域更新**：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1055-1058` — 通过 `UpdateDrawRegion` 设置绘制区域
 
 ### Legacy 管线门控链路
 
 Legacy 管线通过 `RosenRenderBox` 的 `needPaintDebugBoundary_` 标志控制，需在组件级别设置该标志。全局 `GetDebugBoundaryEnabled()` 标志也需要为 `true`。
 
 `needDebugBoundary_` 默认值差异：
-- NG（`RosenRenderContext`）：`true`（`rosen_render_context.h:929`）
-- 基类（`RenderContext`）：`false`（`render_context.h:121-124`）
+- NG（`RosenRenderContext`）：`true`（`frameworks/core/components_ng/render/adapter/rosen_render_context.h:929`）
+- 基类（`RenderContext`）：`false`（`frameworks/core/components_ng/render/render_context.h:121-124`）
 
 ### 手势边界着色策略
 

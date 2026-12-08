@@ -30,7 +30,7 @@
 | ADDED | UINode ParamConfig 矩形剔除与不透明度剔除规格 | ui_node.cpp:1519-1608 RectCullingState / CreateRectCullingState / IsCulledByRect，ui_node.cpp:1610-1740 DumpSimplifyTreeWithParamConfig 系列 |
 | ADDED | FrameNode 简化公共信息与安全区域信息规格 | frame_node.cpp:1396-1500 DumpSimplifyCommonInfo / DumpSimplifyCommonInfoOnlyForParamConfig / DumpSimplifySafeAreaInfo |
 | ADDED | InspectorTreeCollector 异步任务计数与回调规格 | inspector_tree_collector.h:28-50, inspector_tree_collector.cpp:20-89 任务计数 / 结果回调 / 节点缓存 |
-| ADDED | AceContainer::DumpSimplifyTreeWithParamConfig 入口委托规格 | ace_container.cpp:2593-2600 委托 pipelineContext->GetComponentOverlayInspector |
+| ADDED | AceContainer::DumpSimplifyTreeWithParamConfig 入口委托规格 | adapter/ohos/entrance/ace_container.cpp:2593-2600 委托 pipelineContext->GetComponentOverlayInspector |
 
 ## 输入文档
 
@@ -54,9 +54,9 @@
 
 ### US-1: SimplifiedInspector 同步简化树采集
 
-- As a 自动化测试工具开发者
-- I want SimplifiedInspector::GetInspector 同步返回当前页面的简化 JSON 组件树
-- So that 在 UI 线程上即时获取组件树快照用于测试断言
+**作为** 自动化测试工具开发者
+**我想要** SimplifiedInspector::GetInspector 同步返回当前页面的简化 JSON 组件树
+**以便** 在 UI 线程上即时获取组件树快照用于测试断言
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -67,9 +67,9 @@
 
 ### US-2: SimplifiedInspector 异步与后台采集
 
-- As a UI 事件录制工具开发者
-- I want SimplifiedInspector 提供异步和后台线程采集模式，通过 InspectorTreeCollector 回调结果
-- So that 采集大量节点时不阻塞 UI 线程
+**作为** UI 事件录制工具开发者
+**我想要** SimplifiedInspector 提供异步和后台线程采集模式，通过 InspectorTreeCollector 回调结果
+**以便** 采集大量节点时不阻塞 UI 线程
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -79,9 +79,9 @@
 
 ### US-3: ExecuteUICommand UI 命令执行
 
-- As a 自动化驱动工具开发者
-- I want SimplifiedInspector::ExecuteUICommand 解析命令 JSON 并执行滚动定位操作
-- So that 自动化测试能通过命令驱动节点滚动到可视区域
+**作为** 自动化驱动工具开发者
+**我想要** SimplifiedInspector::ExecuteUICommand 解析命令 JSON 并执行滚动定位操作
+**以便** 自动化测试能通过命令驱动节点滚动到可视区域
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -91,9 +91,9 @@
 
 ### US-4: GetComponentImageInfo 组件截图
 
-- As a UI 截图工具开发者
-- I want SimplifiedInspector::GetComponentImageInfo 根据 mode 返回组件像素图或快照
-- So that 获取组件渲染结果用于视觉对比
+**作为** UI 截图工具开发者
+**我想要** SimplifiedInspector::GetComponentImageInfo 根据 mode 返回组件像素图或快照
+**以便** 获取组件渲染结果用于视觉对比
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -102,9 +102,9 @@
 
 ### US-5: UINode 简化树基础信息与递归遍历
 
-- As a 框架调试开发者
-- I want UINode 提供 DumpSimplifyTreeBase / DumpSimplifyTreeNode / DumpSimplifyTree 三层简化信息输出
-- So that 简化树以轻量 JSON 格式输出节点标识与关键属性
+**作为** 框架调试开发者
+**我想要** UINode 提供 DumpSimplifyTreeBase / DumpSimplifyTreeNode / DumpSimplifyTree 三层简化信息输出
+**以便** 简化树以轻量 JSON 格式输出节点标识与关键属性
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -114,9 +114,9 @@
 
 ### US-6: UINode ParamConfig 矩形剔除与不透明度剔除
 
-- As a 性能优化工程师
-- I want DumpSimplifyTreeWithParamConfig 支持 rectCulling 和 minOpacity 剔除离屏和近乎透明的节点
-- So that 长列表等大型树的 dump 输出量大幅减少
+**作为** 性能优化工程师
+**我想要** DumpSimplifyTreeWithParamConfig 支持 rectCulling 和 minOpacity 剔除离屏和近乎透明的节点
+**以便** 长列表等大型树的 dump 输出量大幅减少
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -126,9 +126,9 @@
 
 ### US-7: FrameNode 简化公共信息与安全区域信息
 
-- As a 框架调试开发者
-- I want FrameNode 输出简化公共信息（rect/compid/active/visible/opacity/backgroundColor）和安全区域信息
-- So that 简化树包含足够的视觉与布局状态用于调试
+**作为** 框架调试开发者
+**我想要** FrameNode 输出简化公共信息（rect/compid/active/visible/opacity/backgroundColor）和安全区域信息
+**以便** 简化树包含足够的视觉与布局状态用于调试
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -138,9 +138,9 @@
 
 ### US-8: InspectorTreeCollector 异步任务计数与结果回调
 
-- As a 异步采集调度开发者
-- I want InspectorTreeCollector 维护任务计数，在所有异步子任务完成后触发结果回调
-- So that 包含 Web 异步节点的完整树在所有结果就绪后才回调
+**作为** 异步采集调度开发者
+**我想要** InspectorTreeCollector 维护任务计数，在所有异步子任务完成后触发结果回调
+**以便** 包含 Web 异步节点的完整树在所有结果就绪后才回调
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -149,7 +149,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|---------|------|
 | AC-1.1 | R-1 | TASK-03 | 代码评审 | 代码审查 |
 | AC-1.2 | R-2 / R-3 | TASK-03 | 代码评审 | 代码审查 |
@@ -212,16 +212,16 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
-| VM-1 | AC-1.1..1.4 / R-1..R-5 | 代码评审 | simplified_inspector.cpp:277-481（GetInspector / Step1 / Step2 / GetInspectorChildren / CheckNodeRect） |
-| VM-2 | AC-2.1..2.3 / R-6..R-9 | 代码评审 | simplified_inspector.cpp:526-698（GetInspectorAsync / GetInspectorBackgroundAsync / GetInspectorTreeNode），inspector_tree_collector.cpp:80-83（RetainNode） |
-| VM-3 | AC-3.1..3.3 / R-10..R-13 | 代码评审 | simplified_inspector.cpp:92-175,700-758（ParseCommandParam / ScrollToTarget / ExecuteUICommand / ExecuteWebScrollCommand） |
-| VM-4 | AC-4.1..4.2 / R-14..R-15 | 代码评审 | simplified_inspector.cpp:760-824（GetComponentImageInfo / GetImagePixelMap / GetComponentSnapshot） |
-| VM-5 | AC-5.1..5.3 / R-16..R-18 | 代码评审 | ui_node.cpp:1495-1517,1742-1769（DumpSimplifyTreeBase / Node / Tree） |
-| VM-6 | AC-6.1..6.3 / R-19..R-23 | 代码评审 | ui_node.cpp:1519-1608,1610-1740（RectCullingState / CreateRectCullingState / IsCulledByRect / DumpSimplifyTreeWithParamConfig 系列） |
-| VM-7 | AC-7.1..7.3 / R-24..R-26 | 代码评审 | frame_node.cpp:1396-1500（DumpSimplifyCommonInfo / OnlyForParamConfig / SafeAreaInfo） |
-| VM-8 | AC-8.1..8.2 / R-27..R-28 | 代码评审 | inspector_tree_collector.cpp:27-68,80-89（IncreaseTaskNum / DecreaseTaskNum / UpdateTaskNum / RetainNode） |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4 / R-1..R-5 | 代码评审 | simplified_inspector.cpp:277-481（GetInspector / Step1 / Step2 / GetInspectorChildren / CheckNodeRect） |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3 / R-6..R-9 | 代码评审 | simplified_inspector.cpp:526-698（GetInspectorAsync / GetInspectorBackgroundAsync / GetInspectorTreeNode），inspector_tree_collector.cpp:80-83（RetainNode） |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3 / R-10..R-13 | 代码评审 | simplified_inspector.cpp:92-175,700-758（ParseCommandParam / ScrollToTarget / ExecuteUICommand / ExecuteWebScrollCommand） |
+| VM-4 | AC-4.1、AC-4.2 / R-14..R-15 | 代码评审 | simplified_inspector.cpp:760-824（GetComponentImageInfo / GetImagePixelMap / GetComponentSnapshot） |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3 / R-16..R-18 | 代码评审 | ui_node.cpp:1495-1517,1742-1769（DumpSimplifyTreeBase / Node / Tree） |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3 / R-19..R-23 | 代码评审 | ui_node.cpp:1519-1608,1610-1740（RectCullingState / CreateRectCullingState / IsCulledByRect / DumpSimplifyTreeWithParamConfig 系列） |
+| VM-7 | AC-7.1、AC-7.2、AC-7.3 / R-24..R-26 | 代码评审 | frame_node.cpp:1396-1500（DumpSimplifyCommonInfo / OnlyForParamConfig / SafeAreaInfo） |
+| VM-8 | AC-8.1、AC-8.2 / R-27..R-28 | 代码评审 | inspector_tree_collector.cpp:27-68,80-89（IncreaseTaskNum / DecreaseTaskNum / UpdateTaskNum / RetainNode） |
 
 ## API 变更分析
 
@@ -259,7 +259,7 @@ N/A，无新增 Public/System/InnerApi。
 | FrameNode 简化信息三层分发 | DumpSimplifyCommonInfo（无条件）/ DumpSimplifyCommonInfoOnlyForParamConfig（config 门控）/ DumpSimplifySafeAreaInfo（安全区域） | AC-7.1 / AC-7.2 / AC-7.3 |
 | AceContainer 入口委托 | DumpSimplifyTreeWithParamConfig 委托 PipelineContext::GetComponentOverlayInspector，支持 isInSubWindow | AC-7.1 |
 
-## 非性能需求
+## 非功能性需求
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|----------|---------|------|
