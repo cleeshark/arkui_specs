@@ -458,9 +458,9 @@ ResourceAdapterImplV2 (`adapter/ohos/osal/resource_adapter_impl_v2.h:30`) 在 V1
 
 | 阶段 | 内容 |
 |------|------|
-| 入口 | 容器初始化 `InitResourceAndThemeManager`（`ace_container.cpp:340`）与 `UpdateConfiguration`（`:3969`） |
-| 解析 | 动态内容场景 `CreateOverrideResourceAdapter`（isOverrideResourceAdapter_=true）；`BuildResConfig`（`:3831`）合并 ParsedConfig 生成 ResourceConfiguration + ConfigurationChange 位域 |
-| 核心处理 | 非 abilityLevel 分支：`themeManager->UpdateConfig` + `ResourceManager::UpdateResourceConfig`（`:3993-3994`）传播到同 instanceId 全部适配器；V2 适配器 UpdateColorMode/NeedUpdateResConfig 逐维判定 |
+| 入口 | 容器初始化 `InitResourceAndThemeManager`（`adapter/ohos/entrance/ace_container.cpp:340`）与 `UpdateConfiguration`（`:3969`） |
+| 解析 | 动态内容场景 `CreateOverrideResourceAdapter`（isOverrideResourceAdapter_=true）；`BuildResConfig`（`adapter/ohos/entrance/ace_container.cpp:3831`）合并 ParsedConfig 生成 ResourceConfiguration + ConfigurationChange 位域 |
+| 核心处理 | 非 abilityLevel 分支：`themeManager->UpdateConfig` + `ResourceManager::UpdateResourceConfig`（`adapter/ohos/entrance/ace_container.cpp:3993-3994`）传播到同 instanceId 全部适配器；V2 适配器 UpdateColorMode/NeedUpdateResConfig 逐维判定 |
 | 输出 | 配置作用域资源视图供组件取值；暗色资源按配置返回 |
 | 异常恢复 | NeedUpdateResConfig 任一维度置位才传播；@sys/@app ID 空间分离兜底 |
 | 测试衔接 | 专用 UT 随测试资产建设补充；现阶段源码审查 + 手工配置切换场景（见 Feat-03 验证映射） |
