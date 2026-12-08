@@ -27,7 +27,9 @@
 
 ### US-1: 数据发布和目标准入
 
-作为拖拽调用方，我希望发布 UDMF 数据或延迟加载参数，并仅向允许该数据类型的目标落放。
+**作为** 拖拽调用方
+**我想要** 发布 UDMF 数据或延迟加载参数，并仅向允许该数据类型的目标落放
+**以便** 数据类型安全约束在拖拽全程成立
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -37,7 +39,9 @@
 
 ### US-2: 数据获取、结果和延迟结束
 
-作为落放目标，我希望按本地、禁用预取或远端路径取得数据，并能协商结果和异步结束。
+**作为** 落放目标
+**我想要** 按本地、禁用预取或远端路径取得数据，并能协商结果和异步结束
+**以便** 数据获取方式与结束时机可控
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -46,12 +50,12 @@
 | AC-2.3 | WHEN Drop 完成，THEN ArkUI 将 result/behavior 交给 `InteractionInterface::StopDrag`。 | 正常 |
 | AC-2.4 | WHEN C API 在 Drop 阶段请求延迟结束，THEN 只能在最多 2 秒内通知结果并 Done；超时按失败默认收尾。 | 恢复 |
 
-## 验收追踪
+## 验收追溯
 
-| AC | 关联规则 | 关联Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |---|---|---|---|---|
-| AC-1.1~AC-1.3 | R-1~R-3 | Feat-03 | Host/UDMF mock | `drag_drop_func_wrapper.cpp:206` |
-| AC-2.1~AC-2.4 | R-4~R-7 | Feat-03 | Host/C API 测试 | `drag_and_drop_test.cpp:1721` |
+| AC-1.1、AC-1.2、AC-1.3 | R-1、R-2、R-3 | Feat-03 | Host/UDMF mock | `drag_drop_func_wrapper.cpp:206` |
+| AC-2.1、AC-2.2、AC-2.3、AC-2.4 | R-4、R-5、R-6、R-7 | Feat-03 | Host/C API 测试 | `drag_and_drop_test.cpp:1721` |
 
 ## 规则定义
 
@@ -69,9 +73,9 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |---|---|---|---|
-| VM-1 | R-1~R-3 | UDMF/Manager Host 测试 | 数据发布、类型过滤 |
-| VM-2 | R-4~R-6 | Host/Interaction mock | 本地、远端、结果协商 |
-| VM-3 | R-7 | C API 单元测试 | pending、通知、超时 |
+| VM-1 | AC-1.1、AC-1.3、AC-1.2 | UDMF/Manager Host 测试 | 数据发布、类型过滤 |
+| VM-2 | AC-2.1、AC-2.3、AC-2.2 | Host/Interaction mock | 本地、远端、结果协商 |
+| VM-3 | AC-2.4、AC-2.2 | C API 单元测试 | pending、通知、超时 |
 
 ## API 变更分析
 
@@ -89,8 +93,8 @@
 
 | 接口 | 开放范围 | 参数约束 | 行为场景 |
 |---|---|---|---|
-| `DragEvent.setData/setDataLoadParams` | Public | 两者互斥，最后设置决定模式 | 发布即时/延迟数据，AC-1.1~1.2 |
-| `DragEvent.startDataLoading` | Public | 仅 onDrop、需要有效 udKey | 异步数据获取，AC-2.1~2.2 |
+| `DragEvent.setData/setDataLoadParams` | Public | 两者互斥，最后设置决定模式 | 发布即时/延迟数据，AC-1.1、AC-1.2 |
+| `DragEvent.startDataLoading` | Public | 仅 onDrop、需要有效 udKey | 异步数据获取，AC-2.1、AC-2.2 |
 | `OH_ArkUI_DragEvent_RequestDragEndPending` | Public C | 仅 Drop phase，最多 2 秒 | 延迟收尾，AC-2.4 |
 
 ## 兼容性声明

@@ -34,7 +34,7 @@
 **我想要** 对指定节点下发动作（点击/长按/设值/滚动/复制等）并在组件上执行,
 **以便** 辅助技术代替用户完成交互
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-1.1 | WHEN SA 对 enabled 节点下发 CLICK THEN 经 `ConvertActionTypeToBoolen`→`ActClick` 执行手势点击，并在内部执行属性 `ActActionClick` 回调（结果取或） | 正常 |
 | AC-1.2 | WHEN SA 下发 FOCUS / CLEAR_FOCUS THEN 调 `RequestFocus` / `LostFocus` 改变输入焦点 | 正常 |
@@ -48,7 +48,7 @@
 **我想要** 在节点禁用或预览态时正确门控动作,
 **以便** 避免在不可交互节点上执行副作用
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-2.1 | WHEN 节点 disabled（FocusHub::IsEnabled 为 false）且动作为 CLICK/SET_TEXT/SCROLL 等 THEN 拒绝执行返回 false | 异常 |
 | AC-2.2 | WHEN 节点 disabled 且动作为 ACCESSIBILITY_FOCUS / CLEAR_ACCESSIBILITY_FOCUS THEN 仍放行执行 | 边界 |
@@ -62,7 +62,7 @@
 **我想要** 在执行动作期间临时抑制该节点的冗余变更事件,
 **以便** 避免与动作结果重复播报
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-3.1 | WHEN 执行非 SET_TEXT 动作 THEN 该节点的 TEXT_CHANGE/COMPONENT_CHANGE 事件被加入阻塞集，渲染后解除 | 正常 |
 | AC-3.2 | WHEN 执行 SET_TEXT 动作 THEN 不进入事件阻塞（跳过） | 边界 |
@@ -73,7 +73,7 @@
 **我想要** 经 NDK Provider 接收并自行处理动作执行,
 **以便** 为自绘内容提供交互
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-4.1 | WHEN SA 经应用自绘组件路径下发动作 THEN `JsThirdProviderInteractionOperation::ExecuteAction` 调 provider→`ExecuteAccessibilityAction`，WithInstance 优先 | 正常 |
 | AC-4.2 | WHEN 动作为 ACCESSIBILITY_FOCUS/CLEAR_ACCESSIBILITY_FOCUS 且经应用自绘组件路径 THEN 调 `ActThirdAccessibilityFocus` 画/清焦点框 | 正常 |
@@ -81,20 +81,20 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1 | R-1, R-2 | TASK-2 | 单测（ActClick） | js_accessibility_manager.cpp:2576, 2604 |
-| AC-1.2 | R-2 | TASK-2 | 单测 | js_accessibility_manager.cpp:8128, 2536 |
-| AC-1.3 | R-2 | TASK-2 | 单测 | js_accessibility_manager.cpp:8145, 2762 |
-| AC-1.4 | R-3 | TASK-2 | 单测（ActAccessibilityAction） | js_accessibility_manager.cpp:7990, 251 |
-| AC-1.5 | R-1 | TASK-2 | 单测（线程切换） | js_accessibility_manager.cpp:7765, 8233 |
-| AC-2.1 | R-4 | TASK-2 | 单测 | js_accessibility_manager.cpp:8108 |
-| AC-2.2 | R-4 | TASK-2 | 单测 | js_accessibility_manager.cpp:8108 |
-| AC-2.3 | R-5 | TASK-2 | 单测 | js_accessibility_manager.cpp:8079 |
-| AC-2.4 | R-5 | TASK-2 | 单测 | js_accessibility_manager.cpp:8079 |
-| AC-2.5 | R-6 | TASK-2 | 单测 | js_accessibility_manager.cpp:8197 |
-| AC-3.1 | R-7 | TASK-2 | 单测 | js_accessibility_manager.cpp:7967 |
-| AC-3.2 | R-7 | TASK-2 | 单测 | js_accessibility_manager.cpp:7971 |
+| AC-1.1 | R-1, R-2 | TASK-2 | 单测（ActClick） | adapter/ohos/osal/js_accessibility_manager.cpp:2576, 2604 |
+| AC-1.2 | R-2 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8128, 2536 |
+| AC-1.3 | R-2 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8145, 2762 |
+| AC-1.4 | R-3 | TASK-2 | 单测（ActAccessibilityAction） | adapter/ohos/osal/js_accessibility_manager.cpp:7990, 251 |
+| AC-1.5 | R-1 | TASK-2 | 单测（线程切换） | adapter/ohos/osal/js_accessibility_manager.cpp:7765, 8233 |
+| AC-2.1 | R-4 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8108 |
+| AC-2.2 | R-4 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8108 |
+| AC-2.3 | R-5 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8079 |
+| AC-2.4 | R-5 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8079 |
+| AC-2.5 | R-6 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8197 |
+| AC-3.1 | R-7 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:7967 |
+| AC-3.2 | R-7 | TASK-2 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:7971 |
 | AC-4.1 | R-8 | TASK-2 | 单测 | js_third_provider_interaction_operation.cpp:695, 704 |
 | AC-4.2 | R-8 | TASK-2 | 单测 | js_third_provider_interaction_operation.cpp:724 |
 | AC-4.3 | R-9 | TASK-2 | 单测 | js_third_provider_interaction_operation.cpp:170 |
@@ -117,10 +117,10 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.x（执行链路） | 单元测试：`js_accessibility_manager_*` 动作执行用例 | 布尔/属性分发、CLICK 双执行、带参解析、UI 线程 |
-| VM-2 | AC-2.x（门控） | 单元测试：disabled/IgnoreAllAction/虚拟节点门控 | 例外动作组差异 |
-| VM-3 | AC-3.x（事件抑制） | 单元测试：`blockerInAction_` 阻塞/解除 | SET_TEXT 跳过 |
-| VM-4 | AC-4.x（NDK Provider） | 单元测试：应用自绘组件路径动作分发 | WithInstance 优先、CLICK 参数剥离 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | 单元测试：`js_accessibility_manager_*` 动作执行用例 | 布尔/属性分发、CLICK 双执行、带参解析、UI 线程（执行链路） |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 | 单元测试：disabled/IgnoreAllAction/虚拟节点门控 | 例外动作组差异（门控） |
+| VM-3 | AC-3.1、AC-3.2 | 单元测试：`blockerInAction_` 阻塞/解除 | SET_TEXT 跳过（事件抑制） |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3 | 单元测试：应用自绘组件路径动作分发 | WithInstance 优先、CLICK 参数剥离（NDK Provider） |
 
 ## API 变更分析
 
@@ -151,7 +151,7 @@
 | 返回值 | `int32_t` — 0 成功 |
 | 开放范围 | Public (NDK, @since13) |
 | 错误码 | BAD_PARAMETER（任一参数为 null） |
-| 关联 AC | AC-1.4 |
+| 关联AC | AC-1.4 |
 
 **参数约束**
 
@@ -183,7 +183,7 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 可靠性 | disabled/IgnoreAllAction 节点动作不产生副作用 | 单测 | js_accessibility_manager.cpp:8108 |
+| 可靠性 | disabled/IgnoreAllAction 节点动作不产生副作用 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8108 |
 | 可测试性 | 动作分发各层可独立单测 | 单测 | test/unittest/core/accessibility/ |
 
 ## 多设备适配声明

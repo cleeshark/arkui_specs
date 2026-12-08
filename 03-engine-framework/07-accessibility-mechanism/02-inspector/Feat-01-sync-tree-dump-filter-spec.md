@@ -79,11 +79,11 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1~1.5 | R-1~R-4 | 已有实现 | 单测 + 代码评审 | `inspector.cpp`、`inspector_filter.cpp`、`inspector_test_ng.cpp` |
-| AC-2.1~2.4 | R-5~R-7 | 已有实现 | 单测 | `inspector_test_ng.cpp` GetInspectorNodeByKey/SendEventByKey |
-| AC-3.1~3.2 | R-8 | 已有实现 | 代码评审 | `inspector.cpp`/`inspector.h` InspectorOffscreenNodesMgr |
+| AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | R-1、R-2、R-3、R-4 | 已有实现 | 单测 + 代码评审 | `inspector.cpp`、`inspector_filter.cpp`、`inspector_test_ng.cpp` |
+| AC-2.1、AC-2.2、AC-2.3、AC-2.4 | R-5、R-6、R-7 | 已有实现 | 单测 | `inspector_test_ng.cpp` GetInspectorNodeByKey/SendEventByKey |
+| AC-3.1、AC-3.2 | R-8 | 已有实现 | 代码评审 | `inspector.cpp`/`inspector.h` InspectorOffscreenNodesMgr |
 
 ---
 
@@ -106,9 +106,9 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~1.5, R-1~R-4 | 单测（inspector_test_ng.cpp）+ 代码评审 | 树转储、isLayoutInspector、FixedAttrBit/Depth/ID 过滤 |
-| VM-2 | AC-2.1~2.4, R-5~R-7 | 单测 | 单节点查询、事件注入、needThrow |
-| VM-3 | AC-3.1~3.2, R-8 | 代码评审 | 离屏/游离节点 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5, R-1、R-2、R-3、R-4 | 单测（inspector_test_ng.cpp）+ 代码评审 | 树转储、isLayoutInspector、FixedAttrBit/Depth/ID 过滤 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4, R-5、R-6、R-7 | 单测 | 单节点查询、事件注入、needThrow |
+| VM-3 | AC-3.1、AC-3.2, R-8 | 代码评审 | 离屏/游离节点 |
 
 ---
 

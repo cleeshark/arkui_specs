@@ -6,7 +6,7 @@
 
 | Field | Content |
 |-------|---------|
-| Design ID | `DESIGN-Func-03-06-01` |
+| Design ID | DESIGN-Func-03-06-01 |
 | 关联需求 | 已有能力补录（无独立 requirement.md） |
 | 关联 Epic | 无 |
 | 目标 Feature | Feat-01: 多实例管理全能力 |
@@ -84,10 +84,10 @@
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | 容器注册表应使用单一还是双重数据结构？ | 双重并行注册表：`AceEngine::containerMap_`（instanceId→Container 对象，`ace_engine.h:82`）+ `ContainerScope::containerSet_`（仅 ID 集合，`container_scope.cpp:100`）。两者手动保持同步，在不同生命周期位置分别更新 | (A) 合并为单一注册表 — ContainerScope 查询需要快速判断"哪些实例存在"，从 containerMap_ 拷贝开销大<br/>(B) ContainerScope 直接引用 AceEngine — 引入循环依赖 | 双注册表允许 ContainerScope 在不依赖 AceEngine 的情况下快速查询实例存在性（用于 ID 解析策略）。代价是一致性依赖调用顺序（Add/AddContainer 和 Remove/RemoveContainer 分别在不同位置调用） | 一致性风险：若调用顺序错误，两个注册表可能不同步 |
-| ADR-2 | 容器实例 ID 如何分配以避免跨类型冲突？ | 按类型分区：`type * CONTAINER_ID_DIVIDE_SIZE (100000) + atomic_counter % 100000`（`container.h:820-829`）。每种类型独占 10 万 ID 空间，`GenerateId` 带 CAS 碰撞检测循环（`IsIdAvailable` 查询 `AceEngine::GetContainer`） | (A) 全局自增 ID — 无类型隔离，调试困难<br/>(B) UUID — 不可读，不便于调试<br/>(C) 连续分配无碰撞检测 — ID 复用可能导致幽灵引用 | 类型分区允许从 ID 范围快速推断容器类型（用于调试和诊断）。碰撞检测确保即使计数器回绕也不会冲突。PLUGIN_SUBCONTAINER 委托给 PluginManager 特殊处理（`container.h:831-832`） | ID 空间上限：每类型最多 100000 个实例。枚举值 8 被跳过（`container_consts.h:22-33`） |
-| ADR-3 | RS 图形实例隔离是否应默认开启？ | 默认开启。系统参数 `persist.rosen.rsclientmultiinstance.enabled` 默认 `"1"`（true）（`system_properties.cpp:335-338`）。multiInstanceEnabled_ 为弱符号，允许产品覆盖 | (A) 默认关闭 — 安全但多窗口性能差<br/>(B) 不提供开关 — 灵活性差 | OHOS 默认多窗口场景（分屏、浮动窗口、UIExtension）需要 RS 实例隔离以保证渲染独立性。默认开启避免每个场景都需手动配置。弱符号允许特定产品线关闭 | 兼容性风险：依赖全局 RS 单例的旧代码可能需要适配。开关变更需重启生效（`ReadSystemParametersCallOnce`，`system_properties.cpp:979`） |
+| ADR-2 | 容器实例 ID 如何分配以避免跨类型冲突？ | 按类型分区：`type * CONTAINER_ID_DIVIDE_SIZE (100000) + atomic_counter % 100000`（`frameworks/core/common/container.h:820-829`）。每种类型独占 10 万 ID 空间，`GenerateId` 带 CAS 碰撞检测循环（`IsIdAvailable` 查询 `AceEngine::GetContainer`） | (A) 全局自增 ID — 无类型隔离，调试困难<br/>(B) UUID — 不可读，不便于调试<br/>(C) 连续分配无碰撞检测 — ID 复用可能导致幽灵引用 | 类型分区允许从 ID 范围快速推断容器类型（用于调试和诊断）。碰撞检测确保即使计数器回绕也不会冲突。PLUGIN_SUBCONTAINER 委托给 PluginManager 特殊处理（`frameworks/core/common/container.h:831-832`） | ID 空间上限：每类型最多 100000 个实例。枚举值 8 被跳过（`container_consts.h:22-33`） |
+| ADR-3 | RS 图形实例隔离是否应默认开启？ | 默认开启。系统参数 `persist.rosen.rsclientmultiinstance.enabled` 默认 `"1"`（true）（`adapter/ohos/osal/system_properties.cpp:335-338`）。multiInstanceEnabled_ 为弱符号，允许产品覆盖 | (A) 默认关闭 — 安全但多窗口性能差<br/>(B) 不提供开关 — 灵活性差 | OHOS 默认多窗口场景（分屏、浮动窗口、UIExtension）需要 RS 实例隔离以保证渲染独立性。默认开启避免每个场景都需手动配置。弱符号允许特定产品线关闭 | 兼容性风险：依赖全局 RS 单例的旧代码可能需要适配。开关变更需重启生效（`ReadSystemParametersCallOnce`，`adapter/ohos/osal/system_properties.cpp:979`） |
 | ADR-4 | 当线程未显式设置 ContainerScope 时如何解析当前实例？ | SafelyId() 六级回退链（`container_scope.cpp:383-401`）：ContainerCount==0→UNDEFINED；==1→SingletonId()；RecentActiveId()≥0→返回；RecentForegroundId()≥0→返回；DefaultId()（set 末尾）→返回；否则 UNDEFINED。`CurrentIdWithReason()` 返回 reason 枚举用于诊断 | (A) 仅返回 CurrentId() — 无回退，易返回 -1<br/>(B) 固定返回第一个容器 — 多实例时错误<br/>(C) 抛异常 — 过于激进 | 六级回退覆盖从精确到模糊的场景。reason 枚举（SCOPE/ACTIVE/DEFAULT/SINGLETON/FOREGROUND/UNDEFINED）使调用方能诊断 ID 来源。isolated thread 场景下所有回退自动切换为线程局部值 | 行为不确定性：同一方法在不同上下文可能返回不同实例的 ID。调用方需了解回退优先级 |
-| ADR-5 | Dynamic Component 线程如何隔离实例上下文？ | `MarkIsolatedThread()` 设置 thread_local 标志（`container_scope.cpp:466-469`），使所有 ID 解析策略切换为线程局部值。UINode 和 PipelineContext 在构造时快照该标志（`ui_node.cpp:94-97`），后续跨域操作检测不匹配并报错/告警 | (A) 每个线程独立 Container 单例 — 架构变更大<br/>(B) 进程级锁串行化 — 性能差<br/>(C) 不隔离 — DC 线程可能操作错误实例 | 线程局部集允许同进程不同线程独立操作不同实例。快照+验证机制防止跨域节点操作。DC 初始化时调用（`ui_content_impl.cpp:1745-1752`） | 构造后不可变更隔离状态。跨域节点操作产生 error 日志（`ui_node.cpp:749-753`） |
+| ADR-5 | Dynamic Component 线程如何隔离实例上下文？ | `MarkIsolatedThread()` 设置 thread_local 标志（`container_scope.cpp:466-469`），使所有 ID 解析策略切换为线程局部值。UINode 和 PipelineContext 在构造时快照该标志（`ui_node.cpp:94-97`），后续跨域操作检测不匹配并报错/告警 | (A) 每个线程独立 Container 单例 — 架构变更大<br/>(B) 进程级锁串行化 — 性能差<br/>(C) 不隔离 — DC 线程可能操作错误实例 | 线程局部集允许同进程不同线程独立操作不同实例。快照+验证机制防止跨域节点操作。DC 初始化时调用（`adapter/ohos/entrance/ui_content_impl.cpp:1745-1752`） | 构造后不可变更隔离状态。跨域节点操作产生 error 日志（`ui_node.cpp:749-753`） |
 | ADR-6 | 全局容器操作是否应为每个容器设置 ContainerScope？ | NotifyContainers/NotifyContainersOrderly 设置 ContainerScope（`ace_engine.cpp:244-274`）。GC 操作（TriggerGarbageCollection/DumpJsHeap/ForceFullGC）不设置 ContainerScope（`ace_engine.cpp:213-242,276-310`） | (A) 全部设置 ContainerScope — GC 操作不依赖实例上下文，设置反而可能干扰<br/>(B) 全部不设置 — NotifyContainers 回调可能依赖正确的实例上下文 | NotifyContainers 回调通常访问容器特定资源（需正确 scope）；GC 操作是全局资源清理（不依赖 scope）。两种策略各得其所 | GC 回调中 `CurrentId()` 可能不正确。回调实现方不应依赖 CurrentId() |
 | ADR-7 | FormManagerDelegate 如何传播多实例标志？ | `SetMultiInstanceFlag()` 声明在 `form_manager_delegate.h:159` 但无实现（死声明）。实际传播路径：直接调用 `SystemProperties::GetMultiInstanceEnabled()` 读取标志，通过 IPC `SetMultiInstanceEnabled` 推送到 dispatcher（`form_manager_delegate.cpp:240`） | (A) 实现死声明 — 当前已有替代方案，实现会造成冗余<br/>(B) 删除声明 — 可能被外部引用，ABI 风险 | 死声明是历史遗留。`SystemProperties::GetMultiInstanceEnabled()` + IPC 推送是实际使用的路径。保留声明避免 ABI 问题但文档标注为未实现 | 调用 `SetMultiInstanceFlag()` 无效果。FormRendererDispatcherImpl 存储 `isMultiInstanceEnabled_` 但实际不读取（`form_renderer_dispatcher_impl.h:77`） |
 
@@ -216,7 +216,7 @@ graph TB
 | 8 | DC 初始化 | `ContainerScope::MarkIsolatedThread` | — | thread_local 标志，切换 ID 解析为线程局部 |
 | 9 | `AceContainer::DestroyContainer` | `AceEngine::RemoveContainer` | instanceId | 写锁删除 containerMap_，缓存到 destroyedUIContextCache_ |
 | 10 | `UIContentImpl` 销毁 | `ContainerScope::RemoveAndCheck` | instanceId | 从 containerSet_ 删除 |
-| 11 | `UIContentImpl` 销毁（DC 线程） | `ContainerScope::RemoveLocal` | instanceId | 从 localContainerSet_ 删除 + 重置线程局部缓存（`ui_content_impl.cpp:3141-3143`） |
+| 11 | `UIContentImpl` 销毁（DC 线程） | `ContainerScope::RemoveLocal` | instanceId | 从 localContainerSet_ 删除 + 重置线程局部缓存（`adapter/ohos/entrance/ui_content_impl.cpp:3141-3143`） |
 
 ### 时序设计
 
@@ -293,14 +293,14 @@ sequenceDiagram
 
 ### 实例生命周期管理
 
-**容器创建流程**（`ace_container.cpp:1626-1644`）：
+**容器创建流程**（`adapter/ohos/entrance/ace_container.cpp:1626-1644`）：
 1. `AceType::MakeRefPtr<AceContainer>(instanceId, type, ...)` — instanceId 由外部传入
 2. `AceEngine::Get().AddContainer(instanceId, aceContainer)` — 写锁 try_emplace（`ace_engine.cpp:124-135`）
 3. `aceContainer->Initialize()` — 初始化前端/管线/窗口
 4. `ContainerScope scope(instanceId)` — 设置当前线程上下文
-5. `ContainerScope::Add(instanceId)` — 插入全局 containerSet_（`ui_content_impl.cpp:2502`）
+5. `ContainerScope::Add(instanceId)` — 插入全局 containerSet_（`adapter/ohos/entrance/ui_content_impl.cpp:2502`）
 
-**容器销毁流程**（`ace_container.cpp:1646-1675`）：
+**容器销毁流程**（`adapter/ohos/entrance/ace_container.cpp:1646-1675`）：
 1. `SubwindowManager::CloseDialog(instanceId)` — 清理子窗口
 2. `container->Destroy()` — 前端/管线清理
 3. `AceEngine::UnRegisterFromWatchDog(instanceId)` — 注销看门狗
@@ -390,8 +390,8 @@ SafelyId():
 
 `IsIsolatedThread()` getter（`container_scope.cpp:471-476`）返回当前线程的 `isIsolatedThread_` 标志。UINode 和 PipelineContext 在构造时调用此方法快照隔离身份，该快照在对象整个生命周期内不可变：
 
-- UINode 快照：`ui_node.cpp:94-97`（`isIsolatedThread_ = ContainerScope::IsIsolatedThread()`），getter `ui_node.h:1155-1162`
-- PipelineContext 快照：`pipeline_context.cpp:436,475,509`（三个构造函数各一处），getter `pipeline_context.h:944-951`
+- UINode 快照：`ui_node.cpp:94-97`（`isIsolatedThread_ = ContainerScope::IsIsolatedThread()`），getter `frameworks/core/components_ng/base/ui_node.h:1155-1162`
+- PipelineContext 快照：`frameworks/core/pipeline_ng/pipeline_context.cpp:436,475,509`（三个构造函数各一处），getter `frameworks/core/pipeline_ng/pipeline_context.h:944-951`
 
 UINode 跨域验证点（快照 `isIsolatedThread_` 不匹配时输出日志）：
 
@@ -409,11 +409,11 @@ PipelineContext 跨域验证点（pipeline 快照与 node 快照不匹配时输�
 
 | 方法 | 源码 |
 |------|------|
-| `PipelineContext::AddDirtyPropertyNode()` | `pipeline_context.cpp:671-675` |
-| `PipelineContext::AddDirtyCustomNode()` | `pipeline_context.cpp:689-693` |
-| `PipelineContext::AddDirtyLayoutNode()` | `pipeline_context.cpp:719-723` |
-| `PipelineContext::AddDirtyRenderNode()` | `pipeline_context.cpp:784-788` |
-| `PipelineContext::AddDirtyFreezeNode()` | `pipeline_context.cpp:817-820` |
+| `PipelineContext::AddDirtyPropertyNode()` | `frameworks/core/pipeline_ng/pipeline_context.cpp:671-675` |
+| `PipelineContext::AddDirtyCustomNode()` | `frameworks/core/pipeline_ng/pipeline_context.cpp:689-693` |
+| `PipelineContext::AddDirtyLayoutNode()` | `frameworks/core/pipeline_ng/pipeline_context.cpp:719-723` |
+| `PipelineContext::AddDirtyRenderNode()` | `frameworks/core/pipeline_ng/pipeline_context.cpp:784-788` |
+| `PipelineContext::AddDirtyFreezeNode()` | `frameworks/core/pipeline_ng/pipeline_context.cpp:817-820` |
 
 以上所有验证点仅输出日志（observability-only），不阻断操作。
 
@@ -440,7 +440,7 @@ PipelineContext 跨域验证点（pipeline 快照与 node 快照不匹配时输�
 | 枚举值 8 被跳过 | 兼容性 | 低 | 历史遗留，不影响功能 | ArkUI SIG |
 | GetAllUIContexts() 不加锁（`container_scope.cpp:447-450`） | 并发 | 低 | 推测为低风险（调用频率低）；文档标注 | ArkUI SIG |
 | WindowFreeContainer 单例限制 | 功能 | 低 | g_WindowFreeContainer 静态指针确保唯一；文档标注约束 | ArkUI SIG |
-| 静态 DC 路径未隔离 | 兼容性 | 中 | `arkts_dynamic_uicontext_impl.cpp:489-491` 仅调 `UpdateLocalCurrent`，不调 `MarkIsolatedThread`/`AddLocal`，与动态 DC 路径（`ui_content_impl.cpp:1745-1752`）行为不对称。推测：静态前端 DC 可能运行在主 UI 线程故无需隔离，待确认 | ArkUI SIG |
+| 静态 DC 路径未隔离 | 兼容性 | 中 | `adapter/ohos/entrance/dynamic_component/arkts_dynamic_uicontent_impl.cpp:489-491` 仅调 `UpdateLocalCurrent`，不调 `MarkIsolatedThread`/`AddLocal`，与动态 DC 路径（`adapter/ohos/entrance/ui_content_impl.cpp:1745-1752`）行为不对称。推测：静态前端 DC 可能运行在主 UI 线程故无需隔离，待确认 | ArkUI SIG |
 
 ## 设计审批
 

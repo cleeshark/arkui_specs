@@ -36,7 +36,7 @@
 |------|------|
 | 问题陈述 | NG 框架下，PipelineContext 需要通过窗口抽象与 RenderService 交互：接收 VSync、提交 RS 消息、管理前后台状态。不同场景（普通页面、表单卡片、拖拽预览、折叠屏）需要不同的窗口类型，但 PipelineContext 必须通过统一的 Window 基类指针无感调用。此外，跨窗口模态和 UEC 需要独立于任何实例容器的全局渲染管线。 |
 | 核心目标 | （Feat-01）锁定 Window 基类 50+ 虚方法契约、RosenWindow 构造函数资源获取链（vsyncCallback / RSUIDirector / SurfaceNode / UITaskRunner）、directorFromWindow_ 所有权模型、Init 的 VSync 回调注册与多实例扇出、Destroy 按所有权差异化清理；（Feat-02）锁定 RSUIDirector 生命周期状态机（GoForeground/GoBackground/GoStop/GoResume）、windowAttachedStatus_ 三态语义、延迟节点释放（1000ms GoStop）、恢复路径、IsDisabledGoStopAndGoResume 守卫；（Feat-03）锁定 GlobalPipelineContextManager 单例、全局 PipelineContext 创建（isGlobalPipeline=true RosenWindow）、WindowLifeCycle 清理链、ProcessModalPageNode 模态页面转移、子窗口 VSync 扇出；（Feat-04）锁定 FormRenderWindow（自建 VSyncReceiver + RSSurfaceNode）、DragWindow（AceType 继承，一次性绘制）、FoldableWindow（AceType 继承，折叠状态查询）三种特殊窗口类型 |
-| P0 AC | （Feat-01）AC-2.3 isGlobalPipeline 强制创建独立 RSUIDirector；AC-4.4 Destroy 按所有权差异化销毁 director。（Feat-02）AC-5.4 延迟 GoStop 双重检查；AC-8.1..8.5 IsDisabledGoStopAndGoResume 守卫四种容器类型。（Feat-03）AC-2.3 全局管线使用 isGlobalPipeline=true。 |
+| P0 AC | （Feat-01）AC-2.3 isGlobalPipeline 强制创建独立 RSUIDirector；AC-4.4 Destroy 按所有权差异化销毁 director。（Feat-02）AC-5.4 延迟 GoStop 双重检查；AC-8.1、AC-8.2、AC-8.3、AC-8.4、AC-8.5 IsDisabledGoStopAndGoResume 守卫四种容器类型。（Feat-03）AC-2.3 全局管线使用 isGlobalPipeline=true。 |
 
 ## 上下文和现状
 
@@ -90,15 +90,15 @@
 
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|------------------|----------|------|
-| ADR-1 | RSUIDirector 所有权如何管理 | directorFromWindow_ bool 标记：true=Rosen::Window 提供（Destroy 不销毁），false=ArkUI 创建（Destroy 必须销毁）。isGlobalPipeline=true 强制创建独立 director（directorFromWindow_=false），即使 Rosen::Window 提供了 director | 统一由 ArkUI 创建和销毁 | Rosen::Window 已在某些场景管理 director 生命周期（如 SceneBoard），统一创建会导致双重销毁。所有权标记是最小侵入方案 | rosen_window.cpp:116-128, 365-368 |
-| ADR-2 | windowAttachedStatus_ 为何使用 std::optional<bool> 而非 enum | 三态语义：true(attached) / false(detached) / nullopt(初始)。nullopt 被视为"非 detached"——不触发 GoStop，也不触发 GoResume。使用 optional<bool> 避免引入新 enum 类型，且 bool 语义清晰 | 自定义 enum WindowAttachStatus { INITIAL, ATTACHED, DETACHED } | optional<bool> 复用标准库，减少类型定义；nullopt 的"初始态非 detached"语义在注释中明确 | rosen_window.h:242-247 |
-| ADR-3 | GoStop 为何延迟 1000ms | NotifyBackgroundForNodeRelease 使用 PostDelayedTask(1000ms) 调度 GoStop，到期时双重检查 IsHide() && IsWindowDetached()。detach→attach 抖动在 1000ms 内恢复时，NotifyForegroundForNodeGoResume 会取消延迟任务 | 立即 GoStop | 短暂的 detach（如 RS node 重建）不应触发 GoStop→GoResume 抖动；1000ms 延迟提供足够的抖动吸收窗口 | rosen_window.cpp:538-562 |
-| ADR-4 | IsDisabledGoStopAndGoResume 守卫哪些容器类型 | SubContainer / FormRender / SceneBoardWindow / DynamicRender 四种容器类型的 RSUIDirector 生命周期由外部系统管理，ArkUI 不干预。null container 也返回 true（安全默认） | 所有容器统一管理 | SubContainer 的 director 来自父窗口；FormRender 使用 FormRenderWindow 有独立生命周期；SceneBoardWindow 由系统 WindowManager 管理；DynamicRender 有特殊管理路径 | rosen_window.cpp:59-64 |
-| ADR-5 | 焦点与可见性为何分离 | OnActive/OnInactive 是焦点转换（调用 WindowFocus(true/false)），不映射到 OnShow/OnHide。OnForeground/OnBackground 映射到 OnShow/OnHide。焦点≠可见性：失焦窗口仍可见，不触发 GoBackground | 合并为单一 OnVisible 回调 | 焦点和可见性是正交概念：窗口可以可见但失焦（如弹窗后面的窗口），也可以不可见但保持 RSUIDirector 活跃（如画中画） | ace_container.cpp:977-1156 |
-| ADR-6 | 全局管线为何使用 isGlobalPipeline=true | GlobalPipelineContextManager 创建的 RosenWindow 使用 isGlobalPipeline=true，强制创建独立 RSUIDirector（directorFromWindow_=false），不复用 Rosen::Window 的 director。全局管线拥有独立 TaskExecutor 和 ThreadModel | 复用 Rosen::Window 的 director | 全局管线窗口的渲染需要完全独立于实例容器：独立线程、独立 director、独立消息提交。复用 director 会导致消息串扰 | global_pipeline_context_manager.cpp:83；rosen_window.cpp:125-128 |
+| ADR-1 | RSUIDirector 所有权如何管理 | directorFromWindow_ bool 标记：true=Rosen::Window 提供（Destroy 不销毁），false=ArkUI 创建（Destroy 必须销毁）。isGlobalPipeline=true 强制创建独立 director（directorFromWindow_=false），即使 Rosen::Window 提供了 director | 统一由 ArkUI 创建和销毁 | Rosen::Window 已在某些场景管理 director 生命周期（如 SceneBoard），统一创建会导致双重销毁。所有权标记是最小侵入方案 | frameworks/core/components_ng/render/adapter/rosen_window.cpp:116-128, 365-368 |
+| ADR-2 | windowAttachedStatus_ 为何使用 std::optional<bool> 而非 enum | 三态语义：true(attached) / false(detached) / nullopt(初始)。nullopt 被视为"非 detached"——不触发 GoStop，也不触发 GoResume。使用 optional<bool> 避免引入新 enum 类型，且 bool 语义清晰 | 自定义 enum WindowAttachStatus { INITIAL, ATTACHED, DETACHED } | optional<bool> 复用标准库，减少类型定义；nullopt 的"初始态非 detached"语义在注释中明确 | frameworks/core/components_ng/render/adapter/rosen_window.h:242-247 |
+| ADR-3 | GoStop 为何延迟 1000ms | NotifyBackgroundForNodeRelease 使用 PostDelayedTask(1000ms) 调度 GoStop，到期时双重检查 IsHide() && IsWindowDetached()。detach→attach 抖动在 1000ms 内恢复时，NotifyForegroundForNodeGoResume 会取消延迟任务 | 立即 GoStop | 短暂的 detach（如 RS node 重建）不应触发 GoStop→GoResume 抖动；1000ms 延迟提供足够的抖动吸收窗口 | frameworks/core/components_ng/render/adapter/rosen_window.cpp:538-562 |
+| ADR-4 | IsDisabledGoStopAndGoResume 守卫哪些容器类型 | SubContainer / FormRender / SceneBoardWindow / DynamicRender 四种容器类型的 RSUIDirector 生命周期由外部系统管理，ArkUI 不干预。null container 也返回 true（安全默认） | 所有容器统一管理 | SubContainer 的 director 来自父窗口；FormRender 使用 FormRenderWindow 有独立生命周期；SceneBoardWindow 由系统 WindowManager 管理；DynamicRender 有特殊管理路径 | frameworks/core/components_ng/render/adapter/rosen_window.cpp:59-64 |
+| ADR-5 | 焦点与可见性为何分离 | OnActive/OnInactive 是焦点转换（调用 WindowFocus(true/false)），不映射到 OnShow/OnHide。OnForeground/OnBackground 映射到 OnShow/OnHide。焦点≠可见性：失焦窗口仍可见，不触发 GoBackground | 合并为单一 OnVisible 回调 | 焦点和可见性是正交概念：窗口可以可见但失焦（如弹窗后面的窗口），也可以不可见但保持 RSUIDirector 活跃（如画中画） | adapter/ohos/entrance/ace_container.cpp:977-1156 |
+| ADR-6 | 全局管线为何使用 isGlobalPipeline=true | GlobalPipelineContextManager 创建的 RosenWindow 使用 isGlobalPipeline=true，强制创建独立 RSUIDirector（directorFromWindow_=false），不复用 Rosen::Window 的 director。全局管线拥有独立 TaskExecutor 和 ThreadModel | 复用 Rosen::Window 的 director | 全局管线窗口的渲染需要完全独立于实例容器：独立线程、独立 director、独立消息提交。复用 director 会导致消息串扰 | global_pipeline_context_manager.cpp:83；frameworks/core/components_ng/render/adapter/rosen_window.cpp:125-128 |
 | ADR-7 | FormRenderWindow 为何不包装 Rosen::Window | FormRenderWindow 通过 RSInterfaces 自建 VSyncReceiver 和 RSSurfaceNode，通过 RSUIDirector::Create 自建 director。表单卡片渲染在没有 WindowManager 参与的场景下运行（如服务卡片），不需要 Rosen::Window 的窗口管理能力 | 统一使用 RosenWindow | 表单渲染的场景约束（固定尺寸、无窗口装饰、跨进程）使得 Rosen::Window 的窗口管理能力是冗余的。自建 VSync + Surface 更轻量 | form_render_window.cpp:47-90 |
 | ADR-8 | DragWindow 为何不继承 Window | DragWindow 继承 AceType，创建独立的浮动 Rosen::Window 进行一次性位图绘制。它不参与 PipelineContext 渲染管线、不接收标准 VSync 回调、不管理 RSUIDirector 生命周期 | 继承 Window 基类 | 拖拽预览是一次性绘制（DrawPixelMap/DrawFrameNode），不需要持续渲染管线。继承 Window 会引入大量无意义的 override | drag_window.h:37-38 |
-| ADR-9 | FormRenderWindow::OnHide 为何不调用 GoBackground | 表单卡片隐藏时仅设 onShow_=false，不调用 GoBackground。与 RosenWindow::OnHide（调用 GoBackground + SendMessages）不同。IsDisabledGoStopAndGoResume 对 FormRender 返回 true，表单的 RSUIDirector 生命周期完全由 FormRenderWindow 自身管理 | 与 RosenWindow 一致调用 GoBackground | 表单卡片的 RSUIDirector 是通过 connectToRender 跨进程创建的，GoBackground 可能影响跨进程渲染会话。简化生命周期更安全 | form_render_window.cpp:164-169；rosen_window.cpp:59-64 |
+| ADR-9 | FormRenderWindow::OnHide 为何不调用 GoBackground | 表单卡片隐藏时仅设 onShow_=false，不调用 GoBackground。与 RosenWindow::OnHide（调用 GoBackground + SendMessages）不同。IsDisabledGoStopAndGoResume 对 FormRender 返回 true，表单的 RSUIDirector 生命周期完全由 FormRenderWindow 自身管理 | 与 RosenWindow 一致调用 GoBackground | 表单卡片的 RSUIDirector 是通过 connectToRender 跨进程创建的，GoBackground 可能影响跨进程渲染会话。简化生命周期更安全 | form_render_window.cpp:164-169；frameworks/core/components_ng/render/adapter/rosen_window.cpp:59-64 |
 | ADR-10 | 模态页面如何在全局管线与实例管线之间转移 | ProcessModalPageNode 从全局管线 OverlayManager 的 GetModalStackTop 摘取模态节点，存入 modalPageMap_ 备查，然后挂载到实例管线的 RootElement 并触发 RebuildRenderContextTree + MarkDirtyNode | 深拷贝模态节点 | 节点转移（move）比深拷贝更高效，且保持 RSNode ID 不变，避免 RS 端重建。modalPageMap_ 在 AfterDestroyed 时用于将模态页面挂回全局管线 | global_pipeline_context_manager.cpp:137-164 |
 
 ## 设计骨架
@@ -117,9 +117,9 @@
 
 | Task ID | 目标 | 受影响文件 | AC |
 |---------|------|------------|----|
-| TASK-SKELETON-1 | Window 抽象 + RosenWindow 构造/Init/Destroy | window.h, rosen_window.cpp | Feat-01 AC-1.x..6.x |
-| TASK-SKELETON-2 | 生命周期状态机 | rosen_window.cpp | Feat-02 AC-1.x..8.x |
-| TASK-SKELETON-3 | 全局管线 + 多实例扇出 | global_pipeline_context_manager.cpp, rosen_window.cpp | Feat-03 AC-1.x..6.x |
+| TASK-SKELETON-1 | Window 抽象 + RosenWindow 构造/Init/Destroy | window.h, frameworks/core/components_ng/render/adapter/rosen_window.cpp | Feat-01 AC-1.x..6.x |
+| TASK-SKELETON-2 | 生命周期状态机 | frameworks/core/components_ng/render/adapter/rosen_window.cpp | Feat-02 AC-1.x..8.x |
+| TASK-SKELETON-3 | 全局管线 + 多实例扇出 | global_pipeline_context_manager.cpp, frameworks/core/components_ng/render/adapter/rosen_window.cpp | Feat-03 AC-1.x..6.x |
 | TASK-SKELETON-4 | 特殊窗口类型 | form_render_window.cpp, drag_window.h, foldable_window.h | Feat-04 AC-1.x..8.x |
 
 ## 后续 Task 拆分
@@ -296,14 +296,14 @@ stateDiagram-v2
 
 | 转换 | 触发方法 | RSUIDirector 调用 | 源码 |
 |------|---------|------------------|------|
-| `[*] → FOREGROUND` | `OnShow()` | `GoForeground()` | `rosen_window.cpp:303,309` |
-| `FOREGROUND → BACKGROUND` | `OnHide()` | `GoBackground()` + `SendMessages()` | `rosen_window.cpp:317-320` |
-| `BACKGROUND → FOREGROUND` | `OnShow()` | `GoForeground()` | `rosen_window.cpp:309` |
-| `BACKGROUND → STOP` | `NotifyBackgroundForNodeRelease` | `PostDelayedTask(1000ms)` → 双重检查 → `GoStop()` + `SendMessages()` | `rosen_window.cpp:551-574` |
-| `STOP → RESUME` | `NotifyForegroundForNodeGoResume` | 前置检查 `GetCurrentState()==STOP` → `GoResume()` | `rosen_window.cpp:609-610` |
-| `RESUME → FOREGROUND` | `OnShow()` | `GoForeground()` | `rosen_window.cpp:309` |
-| 守卫 | — | `IsDisabledGoStopAndGoResume()` 对 SubContainer / FormRender / SceneBoardWindow / DynamicRender 返回 true | `rosen_window.cpp:59-64` |
-| 多实例额外 | `OnShow()` | `FlushImplicitTransaction()` 刷新 RS 事务暂存层（非 SendMessages） | `rosen_window.cpp:311` |
+| `[*] → FOREGROUND` | `OnShow()` | `GoForeground()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:303,309` |
+| `FOREGROUND → BACKGROUND` | `OnHide()` | `GoBackground()` + `SendMessages()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:317-320` |
+| `BACKGROUND → FOREGROUND` | `OnShow()` | `GoForeground()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:309` |
+| `BACKGROUND → STOP` | `NotifyBackgroundForNodeRelease` | `PostDelayedTask(1000ms)` → 双重检查 → `GoStop()` + `SendMessages()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:551-574` |
+| `STOP → RESUME` | `NotifyForegroundForNodeGoResume` | 前置检查 `GetCurrentState()==STOP` → `GoResume()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:609-610` |
+| `RESUME → FOREGROUND` | `OnShow()` | `GoForeground()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:309` |
+| 守卫 | — | `IsDisabledGoStopAndGoResume()` 对 SubContainer / FormRender / SceneBoardWindow / DynamicRender 返回 true | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:59-64` |
+| 多实例额外 | `OnShow()` | `FlushImplicitTransaction()` 刷新 RS 事务暂存层（非 SendMessages） | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:311` |
 
 ## 详细设计
 
@@ -315,24 +315,24 @@ RSUIDirector 是 Rosen Graphics SDK 的类（`render_service_client/core/ui/rs_u
 
 | 方法 | 调用位置 | 用途 |
 |------|----------|------|
-| `Create(nullptr)` | `rosen_window.cpp:126` | 创建独立 director（ArkUI 拥有），无 IPC 连接 |
-| `rsWindow->GetRSUIDirector()` | `rosen_window.cpp:116-122` | 从 Rosen::Window 复用 director（RS 拥有），`directorFromWindow_=true` |
-| `SetRSSurfaceNode(surfaceNode)` | `rosen_window.cpp:129-133` | 绑定 RS SurfaceNode 到 director |
-| `SetCacheDir(dataFileDirPath)` | `rosen_window.cpp:134` | 设置 RS 缓存目录 |
-| `GetRSUIContext()` → `AttachFromUI()` | `rosen_window.cpp:138-139` | 通过 RSUIContext 挂载到 RS UI 线程 |
-| `HasTaskRunner()` | `rosen_window.cpp:141` | 检查 RS 端是否已有 task runner |
-| `SetUITaskRunner(lambda)` | `rosen_window.cpp:145-150` | 注入 ArkUI TaskExecutor 的 PostDelayedTask 回调 |
-| `SetRequestVsyncCallback(lambda)` | `rosen_window.cpp:173-187` | 注册 VSync 请求回调（含子窗口扇出） |
-| `SetRSRootNode(rootNode)` | `rosen_window.cpp:384-388` | 设置 RS 渲染树根节点 |
-| `GoForeground()` | `rosen_window.cpp:309` | 生命周期：进入前台 |
-| `GoBackground()` | `rosen_window.cpp:318` | 生命周期：进入后台 |
-| `GoStop()` | `rosen_window.cpp:568` | 生命周期：停止渲染（延迟 1000ms） |
-| `GoResume()` | `rosen_window.cpp:610` | 生命周期：从 STOP 恢复 |
-| `GetCurrentState()` | `rosen_window.cpp:609` | 检查是否处于 STOP 状态 |
-| `SendMessages()` / `SendMessages(callback)` | `rosen_window.cpp:319, 401-403, 573` | 每帧 RS 消息提交边界 |
-| `FlushModifier()` | `rosen_window.h:100-104` | 每帧 RS 属性暂存更新（不提交） |
-| `GetRSSurfaceNode()` | `rosen_window.cpp:329` | 获取 SurfaceNode（FlushImplicitTransaction 内部） |
-| `Destroy()` | `rosen_window.cpp:366` | 条件销毁（仅 `directorFromWindow_==false` 时调用） |
+| `Create(nullptr)` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:126` | 创建独立 director（ArkUI 拥有），无 IPC 连接 |
+| `rsWindow->GetRSUIDirector()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:116-122` | 从 Rosen::Window 复用 director（RS 拥有），`directorFromWindow_=true` |
+| `SetRSSurfaceNode(surfaceNode)` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:129-133` | 绑定 RS SurfaceNode 到 director |
+| `SetCacheDir(dataFileDirPath)` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:134` | 设置 RS 缓存目录 |
+| `GetRSUIContext()` → `AttachFromUI()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:138-139` | 通过 RSUIContext 挂载到 RS UI 线程 |
+| `HasTaskRunner()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:141` | 检查 RS 端是否已有 task runner |
+| `SetUITaskRunner(lambda)` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:145-150` | 注入 ArkUI TaskExecutor 的 PostDelayedTask 回调 |
+| `SetRequestVsyncCallback(lambda)` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:173-187` | 注册 VSync 请求回调（含子窗口扇出） |
+| `SetRSRootNode(rootNode)` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:384-388` | 设置 RS 渲染树根节点 |
+| `GoForeground()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:309` | 生命周期：进入前台 |
+| `GoBackground()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:318` | 生命周期：进入后台 |
+| `GoStop()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:568` | 生命周期：停止渲染（延迟 1000ms） |
+| `GoResume()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:610` | 生命周期：从 STOP 恢复 |
+| `GetCurrentState()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:609` | 检查是否处于 STOP 状态 |
+| `SendMessages()` / `SendMessages(callback)` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:319, 401-403, 573` | 每帧 RS 消息提交边界 |
+| `FlushModifier()` | `frameworks/core/components_ng/render/adapter/rosen_window.h:100-104` | 每帧 RS 属性暂存更新（不提交） |
+| `GetRSSurfaceNode()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:329` | 获取 SurfaceNode（FlushImplicitTransaction 内部） |
+| `Destroy()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:366` | 条件销毁（仅 `directorFromWindow_==false` 时调用） |
 
 #### 所有者 2: FormRenderWindow（表单卡片路径）
 
@@ -352,18 +352,18 @@ RSUIDirector 是 Rosen Graphics SDK 的类（`render_service_client/core/ui/rs_u
 
 | 方法 | 调用位置 | 用途 |
 |------|----------|------|
-| `Create(nullptr)` | `rosen_render_context.cpp:647` | 创建临时 director，仅为获取 RSUIContext |
-| `GetRSUIContext()` | `rosen_render_context.cpp:648` | 提取 RSUIContext 用于 RSNode 创建 |
+| `Create(nullptr)` | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:647` | 创建临时 director，仅为获取 RSUIContext |
+| `GetRSUIContext()` | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:648` | 提取 RSUIContext 用于 RSNode 创建 |
 
-> **Fallback 语义**：当 RSNode 在 RosenWindow 构造之前被创建时（如纹理导出、离线程渲染），`RosenRenderContext::InitContext` 创建一个 throwaway `RSUIDirector::Create(nullptr)`，仅提取其 `RSUIContext` 传递给 `RSSurfaceNode::Create`。此 director 无 Surface 绑定、无 VSync 回调、无生命周期管理，是非渲染导向的临时对象。日志标记：`"rsnode create before rosenwindow"`（`rosen_render_context.cpp:646`）。
+> **Fallback 语义**：当 RSNode 在 RosenWindow 构造之前被创建时（如纹理导出、离线程渲染），`RosenRenderContext::InitContext` 创建一个 throwaway `RSUIDirector::Create(nullptr)`，仅提取其 `RSUIContext` 传递给 `RSSurfaceNode::Create`。此 director 无 Surface 绑定、无 VSync 回调、无生命周期管理，是非渲染导向的临时对象。日志标记：`"rsnode create before rosenwindow"`（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:646`）。
 
 #### RSUIDirector 静态方法（非实例调用）
 
 | 方法 | 调用位置 | 用途 |
 |------|----------|------|
-| `SetTypicalResidentProcess(true)` | `ace_container.cpp:1737` | SceneBoard 窗口标记为常驻进程 |
-| `SetTypicalResidentProcess(isFormRender)` | `ace_container.cpp:2764` | 表单渲染进程标记为常驻 |
-| `IsHybridRenderEnabled()` | `ace_container.cpp:5186`, `text_pattern.cpp:225`, `text_pattern_multi_thread.cpp:121`, `text_layout_algorithm.cpp:218` | 检查混合渲染开关，影响高对比度订阅和多线程文本布局 |
+| `SetTypicalResidentProcess(true)` | `adapter/ohos/entrance/ace_container.cpp:1737` | SceneBoard 窗口标记为常驻进程 |
+| `SetTypicalResidentProcess(isFormRender)` | `adapter/ohos/entrance/ace_container.cpp:2764` | 表单渲染进程标记为常驻 |
+| `IsHybridRenderEnabled()` | `adapter/ohos/entrance/ace_container.cpp:5186`, `text_pattern.cpp:225`, `text_pattern_multi_thread.cpp:121`, `text_layout_algorithm.cpp:218` | 检查混合渲染开关，影响高对比度订阅和多线程文本布局 |
 
 ### FlushModifier / SendMessages / FlushImplicitTransaction 语义区分
 
@@ -371,9 +371,9 @@ RSUIDirector 是 Rosen Graphics SDK 的类（`render_service_client/core/ui/rs_u
 
 | 方法 | 语义 | 调用时机 | 管线位置 | 源码 |
 |------|------|----------|----------|------|
-| **FlushModifier** | RS 属性暂存更新（staging）——将 modifier/property 变更推送到 RS，但**不提交** | 每帧 Flush 阶段 | `pipeline_context.cpp:1561-1564` → `window_->FlushModifier()` → `rsUIDirector_->FlushModifier()` | `rosen_window.h:100-104`, `form_render_window.h:80-84` |
-| **SendMessages** | RS 消息提交边界（commit）——刷新 RS 消息队列，触发实际渲染合成 | 每帧 Flush 尾部 | `pipeline_context.cpp:1290/1296` → `FlushMessages` → `window_->FlushTasks()` → `rsUIDirector_->SendMessages()` | `rosen_window.cpp:396-406` |
-| **FlushImplicitTransaction** | RS 事务隐式刷新——刷新 `rsUIContext->GetRSTransaction()` 的暂存事务，**非** director 消息队列提交 | 仅多实例启用时，OnShow 和 attach 状态变更 | `rosen_window.cpp:327-336`，受 `GetMultiInstanceEnabled()` 门控（`:311, 602`） | `rosen_window.cpp:327-336` |
+| **FlushModifier** | RS 属性暂存更新（staging）——将 modifier/property 变更推送到 RS，但**不提交** | 每帧 Flush 阶段 | `frameworks/core/pipeline_ng/pipeline_context.cpp:1561-1564` → `window_->FlushModifier()` → `rsUIDirector_->FlushModifier()` | `frameworks/core/components_ng/render/adapter/rosen_window.h:100-104`, `form_render_window.h:80-84` |
+| **SendMessages** | RS 消息提交边界（commit）——刷新 RS 消息队列，触发实际渲染合成 | 每帧 Flush 尾部 | `frameworks/core/pipeline_ng/pipeline_context.cpp:1290/1296` → `FlushMessages` → `window_->FlushTasks()` → `rsUIDirector_->SendMessages()` | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:396-406` |
+| **FlushImplicitTransaction** | RS 事务隐式刷新——刷新 `rsUIContext->GetRSTransaction()` 的暂存事务，**非** director 消息队列提交 | 仅多实例启用时，OnShow 和 attach 状态变更 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:327-336`，受 `GetMultiInstanceEnabled()` 门控（`:311, 602`） | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:327-336` |
 
 > **重要纠正**：`FlushImplicitTransaction` 内部调用链为 `rsUIDirector->GetRSSurfaceNode()` → `surfaceNode->GetRSUIContext()` → `rsUIContext->GetRSTransaction()` → `rsTransaction->FlushImplicitTransaction()`。它**不**调用 `rsUIDirector_->SendMessages()`。其目的是在帧外（off-frame）刷新 RS 事务暂存层，避免多实例窗口切换时的属性丢失。
 
@@ -385,7 +385,7 @@ RSUIDirector 是 Rosen Graphics SDK 的类（`render_service_client/core/ui/rs_u
 - **组件预渲染**：在窗口尚未 attach 时预创建渲染节点
 - **多实例 RSNode 复用**：跨容器共享 RSNode 时需要独立 RSUIContext
 
-此时 `RosenRenderContext::InitContext`（`rosen_render_context.cpp:644-649`）创建临时 director：
+此时 `RosenRenderContext::InitContext`（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:644-649`）创建临时 director：
 
 ```cpp
 auto pipeline = GetPipelineContext();
@@ -397,7 +397,7 @@ if (rsContext == nullptr) {
 }
 ```
 
-此 fallback director 存储在 `RosenRenderContext::rsUIDirector_`（`rosen_render_context.h:1016`），**不参与**渲染管线：无 Surface 绑定、无 VSync 回调、无 GoForeground/GoBackground 生命周期。当后续 RosenWindow 构造完成后，PipelineContext 切换到真正的渲染导向 director。
+此 fallback director 存储在 `RosenRenderContext::rsUIDirector_`（`frameworks/core/components_ng/render/adapter/rosen_render_context.h:1016`），**不参与**渲染管线：无 Surface 绑定、无 VSync 回调、无 GoForeground/GoBackground 生命周期。当后续 RosenWindow 构造完成后，PipelineContext 切换到真正的渲染导向 director。
 
 ## 风险和开放问题
 

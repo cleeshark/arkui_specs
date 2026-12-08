@@ -46,9 +46,9 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| 1. 公共声明层 | Dynamic `common.d.ts`、Static `common.static.d.ets`、Native headers | 定义 EventTarget/BaseEvent、HitTest、UIInputEvent 和 history getter | 存量分析 |
+| 1. 公共声明层 | Dynamic `interface/sdk-js/api/@internal/component/ets/common.d.ts`、Static `common.static.d.ets`、Native headers | 定义 EventTarget/BaseEvent、HitTest、UIInputEvent 和 history getter | 存量分析 |
 | 2. 前端桥接层 | `declarative_frontend/engine/functions`、jsview、ark_modifier；Static 生成桥接 | 将 C++ EventInfo 转换为 ArkTS 对象，注册组件回调和属性 | 存量分析 |
-| 3. 平台输入层 | adapter/pipeline input entry | 转换平台事件、补充窗口/显示屏/设备信息，进入引擎 | 存量分析 |
+| 3. 平台输入层 | ace_engine 平台输入管线入口 | 转换平台事件、补充窗口/显示屏/设备信息，进入引擎 | 存量分析 |
 | 4. 管线管理层 | `PipelineContext`、`EventManager`、`InputEventMonitorManager` | 组织命中、目标缓存、分发、批处理、重采样、PostEvent、监控 | 存量分析 |
 | 5. 节点树层 | `FrameNode::TouchTest` | 坐标变换、响应区域、HitTestMode、子节点遍历和目标链生成 | 存量分析 |
 | 6. 节点事件层 | `EventHub`、`GestureEventHub`、`InputEventHub`、`FocusHub` | 管理节点监听、目标对象和事件子中心 | 存量分析 |
@@ -135,10 +135,10 @@
 
 | API 签名 | 类型 | Kit | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----|------------|----------|--------|
-| `interface EventTarget { area: Area; id?: string }` | Public | ArkUI | Dynamic `common.d.ts:7506`；Static `common.static.d.ets:3283` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
-| `interface BaseEvent { target; timestamp; source; ... }` | Public | ArkUI | Dynamic `common.d.ts:9261`；Static `common.static.d.ets:4527` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
-| `hitTestBehavior(value: HitTestMode): T` | Public | ArkUI | `common.d.ts:19841`；Static `common.static.d.ets:11603` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
-| `onChildTouchTest(callback): T` | Public | ArkUI | `common.d.ts:19862`；Static `common.static.d.ets:11613` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
+| `interface EventTarget { area: Area; id?: string }` | Public | ArkUI | Dynamic `interface/sdk-js/api/@internal/component/ets/common.d.ts:7506`；Static `common.static.d.ets:3283` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
+| `interface BaseEvent { target; timestamp; source; ... }` | Public | ArkUI | Dynamic `interface/sdk-js/api/@internal/component/ets/common.d.ts:9261`；Static `common.static.d.ets:4527` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
+| `hitTestBehavior(value: HitTestMode): T` | Public | ArkUI | `interface/sdk-js/api/@internal/component/ets/common.d.ts:19841`；Static `common.static.d.ets:11603` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
+| `onChildTouchTest(callback): T` | Public | ArkUI | `interface/sdk-js/api/@internal/component/ets/common.d.ts:19862`；Static `common.static.d.ets:11613` | 无 | `SystemCapability.ArkUI.ArkUI.Full` |
 | `OH_ArkUI_PointerEvent_GetHistorySize(event)` | Public | ArkUI Native | `interfaces/native/ui_input_event.h:850` | 无 | Native ArkUI |
 | `OH_ArkUI_PointerEvent_GetHistoryX/Y(...)` | Public | ArkUI Native | `interfaces/native/ui_input_event.h:898-911` | 无 | Native ArkUI |
 | `OH_ArkUI_PointerEvent_SetInterceptHitTestMode(event, mode)` | Public | ArkUI Native | 实现 `interfaces/native/event/ui_input_event.cpp:3093` | 无 | Native ArkUI |
@@ -259,7 +259,7 @@ std::unordered_map<size_t, RefPtr<GestureScope>> gestureScopes_;
 ```mermaid
 stateDiagram-v2
     [*] --> READY
-    READY --> PENDING: recognizer 请求待定
+    READY --> PENDING: recognizer 请求仲裁
     PENDING --> ACCEPTED: 仲裁通过
     PENDING --> REJECTED: 仲裁拒绝
     READY --> BLOCKED: 已有 PENDING 候选
@@ -267,7 +267,7 @@ stateDiagram-v2
     BLOCKED --> REJECTED: 其他候选 ACCEPT
     ACCEPTED --> END: 输入序列结束
     REJECTED --> END
-    PENDING --> DELAY_CLOSE: 清理 scope 时仍待定
+    PENDING --> DELAY_CLOSE: 清理 scope 时转延迟关闭
     DELAY_CLOSE --> END: 延迟 recognizer 到 END
     END --> [*]
 ```
@@ -382,10 +382,10 @@ sequenceDiagram
 
 ### 手势仲裁与响应控制
 
-- `GestureScope` 以 touchId 分组，disposal 值为 ACCEPT/REJECT/PENDING/NONE（`gesture_referee.h:34-124`）。
-- 已有 pending 候选时，新请求进入 blocked；pending reject 后解阻下一候选（`gesture_referee.cpp:45,561`）。
-- 一个 recognizer accept 后拒绝其他非 bridge recognizer（`gesture_referee.cpp:67`）。
-- pending scope 清理采用 delay close，延迟 recognizer END 后 recall（`gesture_referee.cpp:306,610`）。
+- `GestureScope` 以 touchId 分组，disposal 值为 ACCEPT/REJECT/PENDING/NONE（`frameworks/core/components_ng/gestures/gesture_referee.h:34-124`）。
+- 已有 pending 候选时，新请求进入 blocked；pending reject 后解阻下一候选（`frameworks/core/components_ng/gestures/gesture_referee.cpp:45,561`）。
+- 一个 recognizer accept 后拒绝其他非 bridge recognizer（`frameworks/core/components_ng/gestures/gesture_referee.cpp:67`）。
+- pending scope 清理采用 delay close，延迟 recognizer END 后 recall（`frameworks/core/components_ng/gestures/gesture_referee.cpp:306,610`）。
 - ResponseCtrl 未锁定时由首响应节点决定 ON/OFF；ON 后仅首节点响应，直到 Reset（`response_ctrl.cpp:21`）。
 
 ### 事件诊断与维测

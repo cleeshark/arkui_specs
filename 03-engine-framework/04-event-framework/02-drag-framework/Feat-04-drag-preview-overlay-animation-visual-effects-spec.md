@@ -26,7 +26,9 @@
 
 ### US-1: 构建和显示拖拽预览
 
-作为开发者，我希望使用配置预览或系统回退预览，并在预览不可用时得到可恢复的失败结果。
+**作为** 开发者
+**我想要** 使用配置预览或系统回退预览，并在预览不可用时得到可恢复的失败结果
+**以便** 预览不可用时行为可恢复、可预期
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -36,7 +38,9 @@
 
 ### US-2: 窗口交接、动画和回收
 
-作为框架维护者，我希望预览在 Overlay、子窗口和 MSDP 系统窗口之间正确交接。
+**作为** 框架维护者
+**我想要** 预览在 Overlay、子窗口和 MSDP 系统窗口之间正确交接
+**以便** 各承载间预览状态不丢失、不重复
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -45,12 +49,12 @@
 | AC-2.3 | WHEN 默认动画启动/移动，THEN 使用现有 300ms/30ms spring；WHEN 禁用 ArkUI 动画，THEN 预览相关节点透明。 | 边界 |
 | AC-2.4 | WHEN 默认、定制或 follow-hand-morph 落放结束，THEN 移除 Overlay 资源、隐藏对应窗口并完成 StopDrag。 | 恢复 |
 
-## 验收追踪
+## 验收追溯
 
-| AC | 关联规则 | 关联Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |---|---|---|---|---|
-| AC-1.1~AC-1.3 | R-1~R-3 | Feat-04 | Host preview/overlay 测试 | `gesture_event_hub_drag.cpp:786` |
-| AC-2.1~AC-2.4 | R-4~R-7 | Feat-04 | Manager 动画/清理测试 | `drag_drop_manager.cpp:2845` |
+| AC-1.1、AC-1.2、AC-1.3 | R-1、R-2、R-3 | Feat-04 | Host preview/overlay 测试 | `gesture_event_hub_drag.cpp:786` |
+| AC-2.1、AC-2.2、AC-2.3、AC-2.4 | R-4、R-5、R-6、R-7 | Feat-04 | Manager 动画/清理测试 | `drag_drop_manager.cpp:2845` |
 
 ## 规则定义
 
@@ -68,9 +72,9 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |---|---|---|---|
-| VM-1 | R-1~R-3 | Host 单元测试 | 优先级、快照失败、无效 Overlay |
-| VM-2 | R-4~R-6 | Manager/Interaction mock | 选项、交接、动画 |
-| VM-3 | R-7 | Host/集成测试 | 资源清理和窗口可见性 |
+| VM-1 | AC-1.1、AC-1.3、AC-1.2 | Host 单元测试 | 优先级、快照失败、无效 Overlay |
+| VM-2 | AC-2.1、AC-2.3、AC-2.2 | Manager/Interaction mock | 选项、交接、动画 |
+| VM-3 | AC-2.4、AC-2.2 | Host/集成测试 | 资源清理和窗口可见性 |
 
 ## API 变更分析
 

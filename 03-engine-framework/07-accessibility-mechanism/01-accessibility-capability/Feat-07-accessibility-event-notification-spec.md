@@ -34,7 +34,7 @@
 **我想要** 组件无障碍属性变化时收到事件,
 **以便** 及时更新朗读内容
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-1.1 | WHEN SetAccessibilityText/Description 值真正变化 THEN 触发 TEXT_CHANGE（NotifyComponentChangeEvent 入队） | 正常 |
 | AC-1.2 | WHEN SetAccessibilityGroup/NextFocusInspectorKey/CustomActions 或 SetAccessibilityLevel（值变化）变化 THEN 触发 ELEMENT_INFO_CHANGE | 正常 |
@@ -47,7 +47,7 @@
 **我想要** 内部事件类型经转换表映射到系统事件类型,
 **以便** 保证仅支持的事件类型可上报
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-2.1 | WHEN 上报事件 THEN `ConvertAceEventType` 将内部 AccessibilityEventType 映射到系统 EventType（如 CLICK→TYPE_VIEW_CLICKED_EVENT、ELEMENT_INFO_CHANGE→TYPE_ELEMENT_INFO_CHANGE） | 正常 |
 | AC-2.2 | WHEN 内部事件类型未在转换表（如 BLUR/MOUSE_*/KEYBOARD_*/TOUCH_*）THEN 映射为 TYPE_VIEW_INVALID，不上报 SA | 边界 |
@@ -59,7 +59,7 @@
 **我想要** 多重门控过滤不必要的上报,
 **以便** 避免噪音与性能浪费
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-3.1 | WHEN `IsAccessibilityEnabled()` 为 false THEN 不入队/不上报（总开关） | 边界 |
 | AC-3.2 | WHEN 读屏关闭（无障碍开但 IsAccessibilityScreenReadEnabled=false）THEN 丢弃 ELEMENT_INFO_CHANGE/COMPONENT_CHANGE/TEXT_CHANGE/FOCUS/SCROLLING_EVENT；CLICK/LONG_PRESS/PAGE_CHANGE/ANNOUNCE 仍上报 | 边界 |
@@ -72,7 +72,7 @@
 **我想要** 在动作执行期间抑制冗余变更事件，并正确切换线程,
 **以便** 保证播报与动作结果一致
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-4.1 | WHEN 执行非 SET_TEXT 动作 THEN 该节点 TEXT_CHANGE/COMPONENT_CHANGE 加入 blockerInAction_ 阻塞，渲染后解除 | 正常 |
 | AC-4.2 | WHEN 组件侧调 SendAccessibilityAsyncEvent THEN 经门控/延时/Inner 后汇聚到 `SendAccessibilitySyncEvent`，在 BACKGROUND 线程 `client->SendEvent` IPC 上报 SA | 正常 |
@@ -83,7 +83,7 @@
 **我想要** 主动播报文本与请求无障碍焦点,
 **以便** 引导读屏
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-5.1 | WHEN 组件发 ANNOUNCE_FOR_ACCESSIBILITY（专用重载）THEN 携带 textAnnouncedForAccessibility 经 SendEventToAccessibilityWithNode 上报 | 正常 |
 | AC-5.2 | WHEN 发 ANNOUNCE_FOR_ACCESSIBILITY_NOT_INTERRUPT THEN 不打断当前播报 | 边界 |
@@ -95,7 +95,7 @@
 **我想要** 经 NDK 主动上报事件,
 **以便** 为自绘内容提供播报
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-6.1 | WHEN 应用自绘组件调 `OH_ArkUI_SendAccessibilityAsyncEvent(provider, eventInfo, callback)` THEN provider→SendAccessibilityAsyncEvent，经 ThirdAccessibilityManager→JsThirdProviderInteractionOperation 转 OHOS EventInfo 在 BACKGROUND 线程 SendEvent | 正常 |
 | AC-6.2 | WHEN ArkUI_AccessibilityEventInfo 设置 THEN 经 SetEventType/SetTextAnnouncedForAccessibility/SetRequestFocusId/SetElementInfo 填充 | 正常 |
@@ -103,24 +103,24 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
 | AC-1.1 | R-1, R-2 | TASK-7 | 单测 | accessibility_property.cpp:1492, 1534 |
 | AC-1.2 | R-1, R-2 | TASK-7 | 单测 | accessibility_property.cpp:1466, 1599, 1892 |
 | AC-1.3 | R-3 | TASK-7 | 单测 | pipeline_base.cpp:1066 |
 | AC-1.4 | R-2 | TASK-7 | 单测 | accessibility_property.cpp:1494 |
-| AC-2.1 | R-4 | TASK-7 | 单测 | js_accessibility_manager.cpp:427 |
-| AC-2.2 | R-4 | TASK-7 | 单测 | js_accessibility_manager.cpp:2994 |
+| AC-2.1 | R-4 | TASK-7 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:427 |
+| AC-2.2 | R-4 | TASK-7 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:2994 |
 | AC-2.3 | R-4 | TASK-7 | 单测 | accessibility_utils.h:111, native_interface_accessibility.h:152 |
 | AC-3.1 | R-5 | TASK-7 | 单测 | accessibility_property.cpp:389, pipeline_base.cpp:1068 |
-| AC-3.2 | R-5 | TASK-7 | 单测 | js_accessibility_manager.cpp:4048 |
-| AC-3.3 | R-5 | TASK-7 | 单测 | js_accessibility_manager.cpp:4123 |
-| AC-3.4 | R-5 | TASK-7 | 单测 | js_accessibility_manager.cpp:4020 |
-| AC-4.1 | R-6 | TASK-7 | 单测 | js_accessibility_manager.cpp:7967 |
-| AC-4.2 | R-7 | TASK-7 | 单测 | js_accessibility_manager.cpp:3910 |
+| AC-3.2 | R-5 | TASK-7 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:4048 |
+| AC-3.3 | R-5 | TASK-7 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:4123 |
+| AC-3.4 | R-5 | TASK-7 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:4020 |
+| AC-4.1 | R-6 | TASK-7 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:7967 |
+| AC-4.2 | R-7 | TASK-7 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:3910 |
 | AC-5.1 | R-8 | TASK-7 | 单测 | frame_node.cpp:5402 |
 | AC-5.2 | R-8 | TASK-7 | 单测 | accessibility_utils.h:117 |
-| AC-5.3 | R-9 | TASK-7 | 单测 | accessibility_property.cpp:1804, js_accessibility_manager.cpp:10783 |
+| AC-5.3 | R-9 | TASK-7 | 单测 | accessibility_property.cpp:1804, adapter/ohos/osal/js_accessibility_manager.cpp:10783 |
 | AC-6.1 | R-10 | TASK-7 | 单测 | native_interface_accessibility.cpp:77, js_third_provider_interaction_operation.cpp:1045 |
 | AC-6.2 | R-10 | TASK-7 | 单测 | native_interface_accessibility.cpp:696, 707, 722, 733 |
 | AC-6.3 | R-10 | TASK-7 | 单测 | js_third_provider_interaction_operation.cpp:1068 |
@@ -144,12 +144,12 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.x（属性触发） | 单测：accessibility_property setter | TEXT/ELEMENT_INFO 触发、未变化不发 |
-| VM-2 | AC-1.3, AC-2.x（聚合/转换） | 单测：pipeline_base + ConvertAceEventType | 按帧去重、转换表丢弃 |
-| VM-3 | AC-3.x（门控） | 单测 | 总开关、读屏关闭窄门控、CLICK 延时 |
-| VM-4 | AC-4.x（阻塞/线程） | 单测 | blockerInAction_、BACKGROUND IPC |
-| VM-5 | AC-5.x（ANNOUNCE/回退） | 单测 | 主动播报、detach 焦点回退 |
-| VM-6 | AC-6.x（NDK 事件） | 单测：应用自绘组件事件上报 | EventInfo 填充、完成回调 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4 | 单测：accessibility_property setter | TEXT/ELEMENT_INFO 触发、未变化不发（属性触发） |
+| VM-2 | AC-1.3, AC-2.1、AC-2.2、AC-2.3、AC-1.1、AC-1.2、AC-1.4 | 单测：pipeline_base + ConvertAceEventType | 按帧去重、转换表丢弃（聚合/转换） |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4 | 单测 | 总开关、读屏关闭窄门控、CLICK 延时 |
+| VM-4 | AC-4.1、AC-4.2 | 单测 | blockerInAction_、BACKGROUND IPC（阻塞/线程） |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3 | 单测 | 主动播报、detach 焦点回退（ANNOUNCE/回退） |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3、AC-2.1、AC-2.2、AC-2.3 | 单测：应用自绘组件事件上报 | EventInfo 填充、完成回调（NDK 事件） |
 
 ## API 变更分析
 
@@ -194,7 +194,7 @@
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
 | 性能 | 事件按帧聚合去重，避免重复 IPC | 单测 | pipeline_base.cpp:1066 |
-| 可靠性 | 多重门控（总开关/读屏/level/SA 态）防止无效上报 | 单测 | js_accessibility_manager.cpp:4048 |
+| 可靠性 | 多重门控（总开关/读屏/level/SA 态）防止无效上报 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:4048 |
 | 自动化维测 | 事件可经 hidumper/mock 注入验证 | 单测 | test/unittest/core/accessibility/ |
 
 ## 多设备适配声明

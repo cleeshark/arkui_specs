@@ -35,7 +35,9 @@
 
 ### US-1: 获得一致的基础事件对象
 
-作为 ArkUI 组件和桥接层开发者，我希望不同输入类型共享可追踪的时间、设备、来源和目标信息，以便跨前端和 Native 通道保持一致的事件语义。
+**作为** ArkUI 组件和桥接层开发者
+**我想要** 不同输入类型共享可追踪的时间、设备、来源和目标信息
+**以便** 跨前端和 Native 通道保持一致的事件语义
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -46,7 +48,9 @@
 
 ### US-2: 通过节点事件中心管理监听和状态
 
-作为组件实现者，我希望节点按需创建事件子中心，并以明确的生命周期和 enabled 语义管理回调，以便避免无事件节点的额外对象并保持兼容行为。
+**作为** 组件实现者
+**我想要** 节点按需创建事件子中心，并以明确的生命周期和 enabled 语义管理回调
+**以便** 避免无事件节点的额外对象并保持兼容行为
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -56,9 +60,9 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1, AC-1.4 | R-1, R-2 | TASK-F1-1 | SDK 声明检查与桥接单测 | `event_hub.cpp:145`、`js_common_utils.cpp:48`、`common.d.ts:7506` |
+| AC-1.1, AC-1.4 | R-1, R-2 | TASK-F1-1 | SDK 声明检查与桥接单测 | `event_hub.cpp:145`、`js_common_utils.cpp:48`、`interface/sdk-js/api/@internal/component/ets/common.d.ts:7506` |
 | AC-1.2 | R-3 | TASK-F1-1 | Static 编译检查 | `common.static.d.ets:3283,4527` |
 | AC-1.3 | R-4 | TASK-F1-2 | C API 单测 | `node_model.cpp:674-727`、`ui_input_event.cpp:77` |
 | AC-2.1 | R-5 | TASK-F1-3 | EventHub 单测 | `event_hub.h:136` |
@@ -109,7 +113,7 @@
 | 返回值 | N/A，事件回调参数类型 |
 | 开放范围 | Public |
 | 错误码 | N/A |
-| 关联 AC | AC-1.1, AC-1.2, AC-1.4 |
+| 关联AC | AC-1.1, AC-1.2, AC-1.4 |
 
 **ArkUI_UIInputEvent getter（现有 C API）**
 
@@ -119,7 +123,7 @@
 | 返回值 | 对应事件字段；不支持场景返回接口定义的无效值并记录状态 |
 | 开放范围 | Public |
 | 错误码 | 依具体 getter，为无效值或 ArkUI_ErrorCode |
-| 关联 AC | AC-1.3 |
+| 关联AC | AC-1.3 |
 
 **参数约束**
 
@@ -163,7 +167,7 @@
 | 设备类型 | 行为差异 | 规格/约束 | 验证方式 | 证据 |
 |----------|----------|-----------|----------|------|
 | 手机 | 无结构差异 | 坐标按对应窗口和显示屏计算 | 触摸测试 | EventTarget/BaseEvent |
-| 平板 | 支持鼠标、触摸和多窗口目标信息 | targetDisplayId 可选 | 鼠标与跨屏测试 | `common.d.ts:9481` |
+| 平板 | 支持鼠标、触摸和多窗口目标信息 | targetDisplayId 可选 | 鼠标与跨屏测试 | `interface/sdk-js/api/@internal/component/ets/common.d.ts:9481` |
 | 折叠屏 | 折叠状态变化不改变事件对象结构 | 使用触发时几何快照 | 展开/折叠回归 | `event_hub.cpp:145` |
 
 ## 全局特性影响
@@ -212,4 +216,4 @@ context-queries:
     query: "EventHub EventTarget BaseEvent lifecycle enabled Dynamic Static Native UIInputEvent"
 ```
 
-**关键文档：** `design.md`、SDK `common.d.ts`、`common.static.d.ets`、`interfaces/native/ui_input_event.h`。
+**关键文档：** `design.md`、SDK `interface/sdk-js/api/@internal/component/ets/common.d.ts`、`common.static.d.ets`、`interfaces/native/ui_input_event.h`。

@@ -42,7 +42,7 @@
 | ace_engine | `interfaces/ets/ani/inspector/ets/@ohos.arkui.inspector.ets` | ArkTS 定义：`getInspectorTree`、`createComponentObserver`、`InspectorTreeSerializeTool` | ANI ArkTS 层 |
 | ace_engine | `frameworks/core/components_v2/inspector/*` | Legacy V2 Inspector（历史路径，新代码用 NG） | 仅兼容 |
 | sdk-js | `interface/sdk-js/api/@ohos.arkui.inspector.d.ts` | 动态 SDK 声明 | SDK 类型定义 |
-| sdk-js | `interface/sdk-js/api/arkui/inspector.static.d.ets` | 静态 SDK 声明 | SDK 类型定义 |
+| sdk-js | `interface/sdk-js/api/arkui/component/inspector.static.d.ets` | 静态 SDK 声明 | SDK 类型定义 |
 
 ### 调用链层级分析
 
@@ -107,6 +107,37 @@
 | TASK-SKELETON-1 | Feat-01 组件树序列化核心 | inspector.h/.cpp, inspector_filter.*, pipeline_context | AC-1.x（待 Feat 补齐） |
 | TASK-SKELETON-2 | Feat-02 公共 API 与过滤 | @ohos.arkui.inspector.*, ani inspector.cpp, simplified_inspector | AC-2.x（待 Feat 补齐） |
 | TASK-SKELETON-3 | Feat-03 异步采集与 UiSession | simplified_inspector, inspector_tree_collector, ui_session_manager | AC-3.x（待 Feat 补齐） |
+
+## 后续 Task 拆分
+
+| Task ID | 目标 | 受影响文件 | 依赖 |
+|---------|------|------------|------|
+| TASK-1 | 同步树转储与属性过滤（Feat-01） | `frameworks/core/components_ng/base/inspector.h/.cpp`、`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h`、`frameworks/core/components_ng/base/inspector_filter.cpp` | 无（基线） |
+| TASK-2 | 公共 API（NAPI/ANI）与异步采集（Feat-02） | `interfaces/ets/ani/inspector/src/inspector.cpp`、`interfaces/napi/kits/inspector/js_inspector.h/.cpp`、`frameworks/core/components_ng/base/simplified_inspector.h/.cpp` | TASK-1 |
+
+## API 签名、Kit 与权限
+
+| API | 签名要点 | 版本 | Kit | 权限 |
+|-----|----------|------|-----|------|
+| getInspectorTree | `getInspectorTree(onlyNeedVisible?: boolean): string`（异步采集经 UiSession 回报） | API 10 | ArkUI | 无 |
+| getInspectorByKey | `getInspectorByKey(key: string): Object` | API 10 | ArkUI | 无 |
+| sendEventByKey | `sendEventByKey(key: string, action: number, params: string): boolean` | API 10 | ArkUI | 无 |
+| getFilteredInspectorTree / getFilteredInspectorTreeById | 按 `InspectorFilter` 裁剪的富树查询（ANI 富 API） | 随静态前端落地 | ArkUI | 无 |
+| createComponentObserver | 组件观察者入口（NAPI 模块 `arkui.inspector`，详见 04-11-03） | API 9 | ArkUI | 无 |
+
+声明位置：`interface/sdk-js/api/@ohos.arkui.inspector.d.ts`（动态 SDK）与 ANI ArkTS 层 `interfaces/ets/ani/inspector/ets/@ohos.arkui.inspector.ets`；过滤器为 AceKit inner-API `interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h`（系统内部，不对三方应用暴露）。
+
+## 构建系统影响
+
+无新增 BUILD target：`inspector_ani`（ANI 模块）与 `arkui.inspector`（NAPI 模块）均为存量 target；`InspectorFilter` 实现随 ace_kit 内部库构建，engine 侧 `inspector_filter.cpp` 并入 components_ng 既有源码列表。
+
+## 可选设计扩展
+
+| 扩展项 | 触发条件 | 设计预期 |
+|--------|----------|----------|
+| NAPI 富 API 对齐 | 跨范式一致性诉求成立 | 评估在 NAPI 模块导出 getInspectorTree 等同名能力，复用 `NG::Inspector` 静态方法集 |
+| 3D 快照 / RS profiler 钩子扩展 | DevEco 需要更深渲染信息 | 经 `LayoutInspector` 既有钩子位扩展，不改变同步/异步双模边界 |
+| 游离节点登记自动化 | 离屏节点登记遗漏风险升级 | 审计 `InspectorOffscreenNodesMgr` 注册点并补自动登记 |
 
 ## 详细设计
 

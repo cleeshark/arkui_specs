@@ -30,7 +30,9 @@
 
 ### US-1: 目标命中与生命周期事件
 
-作为拖拽目标组件开发者，我希望框架依据命中目标和目标切换派发正确的生命周期事件。
+**作为** 拖拽目标组件开发者
+**我想要** 框架依据命中目标和目标切换派发正确的生命周期事件
+**以便** 目标切换时生命周期行为确定可依
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -41,7 +43,9 @@
 
 ### US-2: 拒绝、取消与跨容器清理
 
-作为框架维护者，我希望无目标、数据拒绝、OUT/CANCEL 和跨容器切换不产生错误 Drop 回调或遗留状态。
+**作为** 框架维护者
+**我想要** 无目标、数据拒绝、OUT/CANCEL 和跨容器切换不产生错误 Drop 回调或遗留状态
+**以便** 异常路径下拖拽状态保持一致、无遗留
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -52,7 +56,9 @@
 
 ### US-3: 系统、手势与接口桥接
 
-作为集成开发者，我希望区分系统事件主派发、手势代理模拟派发和 ArkTS/C 回调桥接。
+**作为** 集成开发者
+**我想要** 区分系统事件主派发、手势代理模拟派发和 ArkTS/C 回调桥接
+**以便** 三类入口的行为边界可被准确验证
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -60,13 +66,13 @@
 | AC-3.2 | WHEN 手势起拖已成功，THEN `DragDropProxy` 模拟起拖后的 Manager Start/Move/End 入口，不替代系统事件主派发。 | 正常 |
 | AC-3.3 | WHEN ArkTS 或 C 节点事件注册生命周期回调，THEN 桥接层向 EventHub 注册并按对应事件子类回调。 | 正常 |
 
-## 验收追踪
+## 验收追溯
 
-| AC | 关联规则 | 关联Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |---|---|---|---|---|
-| AC-1.1~AC-1.4 | R-1~R-3 | Feat-02 | Manager Host 测试 | `drag_drop_manager_test_ng_arch.cpp:1657` |
-| AC-2.1~AC-2.4 | R-4~R-6 | Feat-02 | 无目标、取消、鼠标阈值测试 | `drag_drop_manager_test_ng_arch.cpp:653` |
-| AC-3.1~AC-3.3 | R-7~R-8 | Feat-02 | 调用链和节点事件测试 | `pipeline_context.cpp:6248`；`node_drag_modifier.cpp:91` |
+| AC-1.1、AC-1.2、AC-1.3、AC-1.4 | R-1、R-2、R-3 | Feat-02 | Manager Host 测试 | `drag_drop_manager_test_ng_arch.cpp:1657` |
+| AC-2.1、AC-2.2、AC-2.3、AC-2.4 | R-4、R-5、R-6 | Feat-02 | 无目标、取消、鼠标阈值测试 | `drag_drop_manager_test_ng_arch.cpp:653` |
+| AC-3.1、AC-3.2、AC-3.3 | R-7、R-8 | Feat-02 | 调用链和节点事件测试 | `frameworks/core/pipeline_ng/pipeline_context.cpp:6248`；`node_drag_modifier.cpp:91` |
 
 ## 规则定义
 
@@ -85,9 +91,9 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |---|---|---|---|
-| VM-1 | R-1~R-3 | DragDropManager Host 测试 | 命中、顺序、严格上报 |
-| VM-2 | R-4~R-6 | Host 单元测试 | 拒绝、取消、跨容器、鼠标限流 |
-| VM-3 | R-7~R-8 | bridge/集成测试 | Pipeline 主派发与 ArkTS/C 回调 |
+| VM-1 | AC-1.1、AC-1.4、AC-1.3、AC-1.2 | DragDropManager Host 测试 | 命中、顺序、严格上报 |
+| VM-2 | AC-2.1、AC-2.4、AC-2.2、AC-2.3 | Host 单元测试 | 拒绝、取消、跨容器、鼠标限流 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3 | bridge/集成测试 | Pipeline 主派发与 ArkTS/C 回调 |
 
 ## API 变更分析
 
