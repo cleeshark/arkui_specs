@@ -1,6 +1,8 @@
 # 架构设计
 > 确认目标仓和模块的架构约束、关键设计决策、Spec 拆分方向。
 
+> 本行用于 CI 门禁行为验证（test/ci-behavior-verify）：验证共享工作区 checkout/detach 与交付链路在干净状态下的一次通过率。
+
 ## 设计元数据
 
 | Field | Content |
