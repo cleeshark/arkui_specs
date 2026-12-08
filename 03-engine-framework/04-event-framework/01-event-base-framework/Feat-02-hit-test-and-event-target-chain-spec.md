@@ -34,7 +34,9 @@
 
 ### US-1: 按节点树和响应区域确定目标
 
-作为事件框架开发者，我希望命中测试考虑节点变换、响应区域、输入工具和 HitTestMode，以便构建确定且可复现的事件目标链。
+**作为** 事件框架开发者
+**我想要** 命中测试考虑节点变换、响应区域、输入工具和 HitTestMode
+**以便** 构建确定且可复现的事件目标链
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -45,7 +47,9 @@
 
 ### US-2: 缓存和隔离目标链
 
-作为输入分发开发者，我希望同一指针交互复用 DOWN 阶段的目标链，并让 PostEvent 使用独立处理域，以便 MOVE/UP 稳定到达初始目标且不会误清理其他事件。
+**作为** 输入分发开发者
+**我想要** 同一指针交互复用 DOWN 阶段的目标链，并让 PostEvent 使用独立处理域
+**以便** MOVE/UP 稳定到达初始目标且不会误清理其他事件
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -56,11 +60,11 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
 | AC-1.1, AC-1.2 | R-1, R-2 | TASK-F2-1 | FrameNode 命中单测 | `frame_node.cpp:3888,4256` |
-| AC-1.3 | R-3 | TASK-F2-1 | HitTestMode 参数化测试 | `event_constants.h:38`、SDK enums |
-| AC-1.4 | R-4 | TASK-F2-2 | onChildTouchTest 桥接测试 | `common.d.ts:19862` |
+| AC-1.3 | R-3 | TASK-F2-1 | HitTestMode 参数化测试 | `frameworks/core/components_ng/event/event_constants.h:38`、SDK enums |
+| AC-1.4 | R-4 | TASK-F2-2 | onChildTouchTest 桥接测试 | `interface/sdk-js/api/@internal/component/ets/common.d.ts:19862` |
 | AC-2.1, AC-2.2 | R-5, R-6 | TASK-F2-3 | EventManager 交互序列测试 | `event_manager.cpp:183-192,1208-1235` |
 | AC-2.3 | R-7 | TASK-F2-3 | UP/CANCEL 清理测试 | `event_manager.cpp:1263-1281` |
 | AC-2.4 | R-8 | TASK-F2-4 | PostEvent 多处理域测试 | `event_manager.cpp:218-231,530-568,612-631,1586-1644` |
@@ -110,7 +114,7 @@
 | 返回值 | 当前组件属性链 |
 | 开放范围 | Public |
 | 错误码 | N/A |
-| 关联 AC | AC-1.3 |
+| 关联AC | AC-1.3 |
 
 **onChildTouchTest（现有 ArkTS API）**
 
@@ -120,7 +124,7 @@
 | 返回值 | 当前组件属性链 |
 | 开放范围 | Public |
 | 错误码 | N/A |
-| 关联 AC | AC-1.4 |
+| 关联AC | AC-1.4 |
 
 **参数约束**
 
@@ -211,4 +215,4 @@ context-queries:
     query: "FrameNode TouchTest HitTestMode responseRegion GestureEventHub target chain PostEvent referee"
 ```
 
-**关键文档：** `design.md`、`event_manager.cpp`、`frame_node.cpp`、SDK `common.d.ts`。
+**关键文档：** `design.md`、`event_manager.cpp`、`frame_node.cpp`、SDK `interface/sdk-js/api/@internal/component/ets/common.d.ts`。

@@ -51,7 +51,7 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SA Operator | `JsInteractionOperation`（js_accessibility_manager.cpp:6205+） | 接收系统查询请求，PostTask 到 UI 线程 | 不修改 |
+| SA Operator | `JsInteractionOperation`（adapter/ohos/osal/js_accessibility_manager.cpp:6205+） | 接收系统查询请求，PostTask 到 UI 线程 | 不修改 |
 | Manager 分发 | `JsAccessibilityManager::SearchElementInfoByAccessibilityIdNG`（:7040） | NG/旧 DOM 分支、定位节点、生成 commonProperty | 不修改 |
 | 节点定位 | `AccessibilityFrameNodeUtils::GetFramenodeByAccessibilityId`（node_utils/...:333） | BFS 层序遍历含 Overlay 与 VirtualNode | 不修改 |
 | 属性提取（框架级） | `UpdateAccessibilityElementInfo`（4 参，:2086） | Parent/Children/Tag/Rect/Window/Page 等框架字段 | 不修改 |
@@ -91,7 +91,7 @@
 |---------|------|----------|------------------|----------|------|
 | ADR-1 | 组件信息如何提供给系统 SA | 引擎在 OSAL 层把 FrameNode 组装为系统级 `OHOS::Accessibility::AccessibilityElementInfo`（非 NDK 类型） | 统一使用 NDK 类型贯穿 | 系统类型字段更全（InspectorKey/LiveRegion 等），且 SA 直接消费系统类型；NDK 类型服务于应用自绘组件 | 两条数据流、两套 ElementInfo 类型并存 |
 | ADR-2 | 应用自绘组件如何提供 | NDK Provider 回调表（7 回调），应用自绘组件填充 `ArkUI_AccessibilityElementInfo` | 仅支持 FrameNode 路径 | XComponent/Custom 需自绘无障碍树，无法用 FrameNode 表达 | 引入 NDK Provider 边界与 WithInstance(@since15) 双回调表 |
-| ADR-3 | componentType 取值优先级 | customProperty.role > accessibilityRole API > node tag | 仅用 tag | 需支持应用/自定义节点覆盖角色 | 三级回退链（js_accessibility_manager.cpp:1565-1577） |
+| ADR-3 | componentType 取值优先级 | customProperty.role > accessibilityRole API > node tag | 仅用 tag | 需支持应用/自定义节点覆盖角色 | 三级回退链（adapter/ohos/osal/js_accessibility_manager.cpp:1565-1577） |
 | ADR-4 | 遍历阶段是否按 accessibilityLevel 过滤 | 否——`CheckFrameNodeByAccessibilityLevel` 为 stub（:943-946），level 影响仅在 HoverTest 与 GetGroupText | 在遍历即过滤 | 当前实现如此（实现即规格）；level 的可见性语义推迟到悬停/聚合判定 | 本 Feat 的「节点查询过滤」实际由 IsActive/IsInternal/IsVisible 驱动，非 level |
 | ADR-5 | 查询坐标基准 | 屏幕绝对坐标（含窗口偏移、祖先 transform 累加、scale、rotate 后的轴对齐外包矩形） | 窗口相对坐标 | 读屏需屏幕坐标定位；旋转取 AABB 是既有实现 | 旋转移序时取 min/max（GetFinalRealRect） |
 | ADR-6 | 动作集来源 | 自动推导（focusable/clickable/longClickable）+ 组件 `SetSpecificSupportAction` + 用户自定义；按 Enabled 门控 | 仅自动推导 | 需支持组件特异性动作（如 Slider 滚动）与 C API 注入 | disabled 节点动作集为空但可聚焦 |
@@ -157,9 +157,7 @@
 
 ### BUILD.gn 变更
 
-```text
-无（已有实现补录，不涉及构建目标变更）
-```
+无新增（已有实现补录）。现有实现构建基线：`frameworks/core/accessibility/`（accessibility_manager_ng、native_interface_accessibility_impl 等）计入 `frameworks/core/BUILD.gn` 既有组件库源列表；`adapter/ohos/osal/js_accessibility_manager.cpp`、`adapter/ohos/osal/accessibility/element_info/` 计入 `adapter/ohos/entrance/BUILD.gn` 既有 adapter 目标；`interfaces/native/native_interface_accessibility.cpp` 计入 `interfaces/native/BUILD.gn` 既有 NDK 目标。无产物/装载/部署变化。
 
 ### bundle.json 变更
 
@@ -206,7 +204,7 @@ graph TB
 | 2 | Manager | `SearchElementInfoByAccessibilityIdNG` | rootNode, nodeId | :7040，虚拟节点优先 |
 | 3 | Manager | `GetFramenodeByAccessibilityId` | BFS 遍历 | :7069/node_utils:333 |
 | 4 | Manager | `UpdateElementInfo`（框架级+属性级） | node, commonProperty | :2086/:1561 |
-| 5 | OSAL | `UpdateUserAccessibilityElementInfo` | 接管/user 覆盖 | element_info_osal.cpp:135 |
+| 5 | OSAL | `UpdateUserAccessibilityElementInfo` | 接管/user 覆盖 | adapter/ohos/osal/accessibility/element_info/accessibility_element_info_osal.cpp:135 |
 | 6 | Manager | `SetSearchElementInfoByAccessibilityIdResult` | 回 callback（BACKGROUND） | :10143 |
 
 ### 时序设计
@@ -230,7 +228,7 @@ sequenceDiagram
 
 ### 数据模型设计
 
-系统级 `OHOS::Accessibility::AccessibilityElementInfo`（OSAL 方向，字段更全）与 NDK `ArkUI_AccessibilityElementInfo`（impl.h:30，应用自绘组件方向）字段对照见 Feat-01 规格「接口规格」。关键字段来源：
+系统级 `OHOS::Accessibility::AccessibilityElementInfo`（OSAL 方向，字段更全）与 NDK `ArkUI_AccessibilityElementInfo`（frameworks/core/accessibility/native_interface_accessibility_impl.h:30，应用自绘组件方向）字段对照见 Feat-01 规格「接口规格」。关键字段来源：
 
 | 字段类别 | 来源 | 优先级 |
 |----------|------|--------|
@@ -246,7 +244,7 @@ sequenceDiagram
 |------|----------|----------|------------|----------|----------|
 | SA 查询 | SA 线程 | UI 线程（PostTask） | 是（SA→引擎） | UI 单线程串行 | 同一 elementId 查询串行 |
 | 结果回传 | UI 线程 | BACKGROUND 线程 | 是 | callback 一次性 | — |
-| NDK `ArkUI_AccessibilityElementInfoList` | 应用自绘组件回调线程 | 同 | 是 | `std::mutex`（impl.h:573）+ `std::list` 节点稳定 | 回调内可连续 add+填充前一指针 |
+| NDK `ArkUI_AccessibilityElementInfoList` | 应用自绘组件回调线程 | 同 | 是 | `std::mutex`（frameworks/core/accessibility/native_interface_accessibility_impl.h:573）+ `std::list` 节点稳定 | 回调内可连续 add+填充前一指针 |
 | children 排序 | UI 线程 | — | 否 | — | 读屏开启时按 accessibilityZIndex 升序（:1824） |
 
 ### 资源所有权矩阵
@@ -261,7 +259,7 @@ sequenceDiagram
 ### 元素信息查询响应
 
 **节点查询过滤规则**（实际生效条件，源自 `GetFrameNodeChildren`/`HoverTestRecursive`）：
-- 必须 `IsActive()`（js_accessibility_manager.cpp:999）。
+- 必须 `IsActive()`（adapter/ohos/osal/js_accessibility_manager.cpp:999）。
 - 必须非 `IsInternal()`（:1006）——引擎内部辅助节点永不返回。
 - `tag != "stage"`；`tag == "page"` 时需在 commonProperty.pageNodes 内（:1001）。
 - `IsVisible()` 为 true（不可见节点不设置 Rect，:2022）。
@@ -276,12 +274,12 @@ sequenceDiagram
 
 **mode 预取语义**（`UpdateCacheInfoNG` :2469-2490）：仅 `PREFETCH_RECURSIVE_CHILDREN(_REDUCED)` 非零才递归子树，否则仅返回节点自身；REDUCED 位为 reduce 模式（应用自绘组件 provider 将 REDUCED 降级为普通 RECURSIVE，js_third_provider_interaction_operation.cpp:335）。
 
-**接管（Takeover）机制**（element_info_osal.cpp）：
+**接管（Takeover）机制**（adapter/ohos/osal/accessibility/element_info/accessibility_element_info_osal.cpp）：
 - `CheckStateTakeOver`（:80）：StateController(CHECK/CHECK_WITH_EXTRA) 接管时，checked/selected/checkable/componentType/description 改取 controllerNode，并 `RemoveControllerTextFromGroup`（:59）避免重复朗读。
 - `CheckActionTakeOver`（:110）：ActionController::CONTROLLER_CLICK 接管时，clickable 与 CLICK 动作改取 controller 的 gestureEventHub。
 - checked/selected/checkable 三层优先级：`HasUserCheckedType` > `IsChecked()`；`customProperty` 优先级最高（:50-56）。
 
-**VirtualNode ID 编码**：`VirtualNodeContainerIdManager::EncodeVirtualNodeAccessibilityId(containerId, nodeId)`（js_accessibility_manager.cpp:2351），虚拟节点 ID 体系独立于 FrameNode；pageId==0 时回退 `GetLastPageId`，且 pageId 与 treeId 有编码关系 `UpdateElementInfoPageIdWithTreeId`（:1410）。
+**VirtualNode ID 编码**：`VirtualNodeContainerIdManager::EncodeVirtualNodeAccessibilityId(containerId, nodeId)`（adapter/ohos/osal/js_accessibility_manager.cpp:2351），虚拟节点 ID 体系独立于 FrameNode；pageId==0 时回退 `GetLastPageId`，且 pageId 与 treeId 有编码关系 `UpdateElementInfoPageIdWithTreeId`（:1410）。
 
 **默认可聚焦组件**为 tag 白名单驱动（`TAGS_FOCUSABLE`/`TAGS_SUBTREE_COMPONENT` 等，accessibility_property.cpp:798-1006），非自动推导——新增组件需手动加入集合。
 
@@ -293,7 +291,7 @@ sequenceDiagram
 
 ### 动作执行（Feat-02）
 
-**分发顺序**：`ExecuteActionNG` 先 `ConvertActionTypeToBoolen`（FOCUS/CLEAR_FOCUS/CLICK/LONG_CLICK/ACCESSIBILITY_FOCUS/CLEAR_ACCESSIBILITY_FOCUS），失败再 `ActAccessibilityAction`（带参/属性动作兜底）。CLICK 在 `ActClick` 内部既执行 `gesture->ActClick()` 又执行属性 `ActActionClick`，结果 `result |=`（js_accessibility_manager.cpp:2604）；LONG_CLICK 仅手势，失败才兜底（不对称）。
+**分发顺序**：`ExecuteActionNG` 先 `ConvertActionTypeToBoolen`（FOCUS/CLEAR_FOCUS/CLICK/LONG_CLICK/ACCESSIBILITY_FOCUS/CLEAR_ACCESSIBILITY_FOCUS），失败再 `ActAccessibilityAction`（带参/属性动作兜底）。CLICK 在 `ActClick` 内部既执行 `gesture->ActClick()` 又执行属性 `ActActionClick`，结果 `result |=`（adapter/ohos/osal/js_accessibility_manager.cpp:2604）；LONG_CLICK 仅手势，失败才兜底（不对称）。
 
 **双重门控（例外组不同）**：disabled 拒绝除 ACCESSIBILITY_FOCUS/CLEAR_ACCESSIBILITY_FOCUS 外全部（:8108）；IgnoreAllAction（预览 UIExtension）拒绝除 FOCUS/CLEAR_FOCUS 外全部（:8079）。
 
@@ -369,7 +367,7 @@ sequenceDiagram
 |----|------|------|----------|-------|
 | 两套 ElementInfo 类型并存（系统级 vs NDK），字段集与 setter 命名均不同 | 架构 | 中 | 本设计显式区分两条链路；规格字段表分别列出 | 无障碍 SIG |
 | `elementId`(int32) 与 `parentId`(int64) 位宽不对称；`SetElementId(int64)` 形参与字段(int32) 截断；C API `SetParentId` 形参为 int32 | API | 中 | 标注为 ABI 风险，规格明确取值范围；不修改（实现即规格） | 无障碍 SIG |
-| `opacity` 默认 0.0f（impl.h:460），NDK 应用自绘组件不设置即为 0；OSAL 方向默认 1 | API | 低 | 规格明确 NDK 方向 opacity 默认语义 | 无障碍 SIG |
+| `opacity` 默认 0.0f（frameworks/core/accessibility/native_interface_accessibility_impl.h:460），NDK 应用自绘组件不设置即为 0；OSAL 方向默认 1 | API | 低 | 规格明确 NDK 方向 opacity 默认语义 | 无障碍 SIG |
 | 错误码命名空间混用：`ARKUI_ACCESSIBILITY_NATIVE_RESULT_*`、`ARKUI_ERROR_CODE_*`、Provider 内部 `NOT_REGISTERED=-10001`/`COPY_FAILED=-10002` | API | 中 | 规格按接口列出错误码集合 | 无障碍 SIG |
 | 枚举名 `ArkUI_AcessbilityErrorCode` 缺 `s`（拼写） | API | 低 | 规格引用保持原拼写（既有公开 API） | 无障碍 SIG |
 | 两套 Provider 回调校验策略不一致（@since13 不短路全检 / @since15 短路） | API | 低 | 规格明确「注册即要求 7 回调全非空」 | 无障碍 SIG |
@@ -389,6 +387,8 @@ sequenceDiagram
 | 内部事件枚举值≠NDK 枚举值（如 REQUEST_FOCUS 0x800000 vs NDK 0x2000000） | API | 中 | 跨边界映射显式声明 | 无障碍 SIG |
 | 支持事件类型=转换表覆盖集合，未列出内部类型（BLUR/MOUSE/KEYBOARD/TOUCH 等）丢弃 | 行为 | 中 | 规格以转换表为支持清单 | 无障碍 SIG |
 | 应用层 announceForAccessibility/请求焦点 JS API 在 ace 仓内无实现，属仓外 SDK | API | 低 | 语义以 interface_sdk-js common.d.ts 为准 | 无障碍 SIG |
+
+> 风险关闭条件：RISK-370 至 RISK-391 每项风险在其处理方式所述验证方式产生可执行证据（gtest 目标与用例通过、或代码评审结论归档）后标记关闭；关闭记录随评审归档。
 
 ## 设计审批
 

@@ -68,10 +68,10 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1~1.5 | R-1~R-3 | 已有实现 | 代码评审 + 单测 | `inspector.cpp`(ANI)、`js_view_register.cpp`、`inspector_test_ng.cpp` |
-| AC-2.1~2.4 | R-4~R-6 | 已有实现 | 单测 + 代码评审 | `pipeline_context.cpp`、`simplified_inspector_test_ng.cpp` |
+| AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | R-1、R-2、R-3 | 已有实现 | 代码评审 + 单测 | `inspector.cpp`(ANI)、`js_view_register.cpp`、`inspector_test_ng.cpp` |
+| AC-2.1、AC-2.2、AC-2.3、AC-2.4 | R-4、R-5、R-6 | 已有实现 | 单测 + 代码评审 | `pipeline_context.cpp`、`simplified_inspector_test_ng.cpp` |
 
 ---
 
@@ -92,9 +92,9 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~1.4, R-1~R-2 | 单测 + 代码评审 | ANI 富 API 绑定与返回 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4, R-1、R-2 | 单测 + 代码评审 | ANI 富 API 绑定与返回 |
 | VM-2 | AC-1.5, R-3 | 代码评审 | NAPI 导出面仅 createComponentObserver |
-| VM-3 | AC-2.1~2.4, R-4~R-6 | 单测（simplified_inspector_test_ng.cpp）+ 代码评审 | 异步构建/回报/聚合 |
+| VM-3 | AC-2.1、AC-2.2、AC-2.3、AC-2.4, R-4、R-5、R-6 | 单测（simplified_inspector_test_ng.cpp）+ 代码评审 | 异步构建/回报/聚合 |
 
 ---
 

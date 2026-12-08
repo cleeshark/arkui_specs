@@ -9,7 +9,7 @@
 | Design ID | DESIGN-Func-03-04-02 |
 | 关联需求 | 已有能力补录（无独立 requirement.md） |
 | 关联 Epic | 03-engine-framework / 04-event-framework / 02-drag-framework |
-| 目标 Feature | Feat-01 拖拽发起与预拖拽状态机，Feat-02 拖拽源目标路由与生命周期派发，Feat-06 拖拽多显示设备与容器集成 |
+| 目标 Feature | Feat-01 拖拽发起与预拖拽状态机，Feat-02 拖拽源目标路由与生命周期派发，Feat-06 拖拽多显示设备与容器集成 ，Feat-03 Drag data transport and drop negotiation，Feat-04 Drag preview overlay animation and visual effects，Feat-05 Drag hover detection |
 | 复杂度 | 关键 |
 | 目标版本 | 存量实现；外部 API 版本差异覆盖 10/12/18/20/23 |
 | Owner | ArkUI SIG |
@@ -74,7 +74,7 @@
 |---|---|---|---|---|---|
 | ADR-1 | 什么事件表示真实拖拽已开始？ | 仅在 `InteractionInterface::StartDrag` 成功后进入 `MOVING`。 | Pan 开始即进入 MOVING；预览完成即进入 MOVING。 | 系统会话创建失败时不能把手势识别误报为拖拽成功。 | Feat-01 AC-1.3 |
 | ADR-2 | 触摸和鼠标如何共用发起流程？ | 共用状态机，按输入源选择识别器及进入点。 | 两套独立状态机；统一强制长按。 | 保留鼠标 Pan 发起与触摸预览长按的现有差异。 | AC-1.1、AC-1.4 |
-| ADR-3 | 异步起拖如何放行？ | WAITING 安装 deadline，READY/timeout 仅对已保存回调执行放行并清理。 | READY 无条件复位；无 deadline。 | 防止无回调 READY 覆盖等待状态并防止 timer 泄漏。 | AC-2.3~AC-2.5 |
+| ADR-3 | 异步起拖如何放行？ | WAITING 安装 deadline，READY/timeout 仅对已保存回调执行放行并清理。 | READY 无条件复位；无 deadline。 | 防止无回调 READY 覆盖等待状态并防止 timer 泄漏。 | AC-2.3、AC-2.4、AC-2.5 |
 | ADR-4 | 取消如何表达？ | 以状态机和 actuator 的现有取消分支复位资源；无效预拖拽不走正常状态推进。 | 静默忽略；全部强制 onDragEnd。 | 取消发生在正式 MSDP 会话前后，回调语义不同。 | AC-2.2、AC-2.5 |
 | ADR-5 | 主动拖拽与手势预拖拽的关系？ | C `DragAction` 保持独立适配入口；菜单 restart 合入既有起拖链。 | 一律模拟 `onPreDrag`；一律分离。 | 两类实际调用图不同，保持源码边界。 | AC-3.3 |
 | ADR-6 | 如何处理预拖拽枚举不对称？ | 在兼容风险中保留动态 ArkTS preparing 状态与 C 枚举缺失的差异。 | 隐藏差异；推断 C 枚举可表达该值。 | SDK/C ABI 事实不同，不能静默合并。 | AC-2.1 |
@@ -83,7 +83,7 @@
 | ADR-F2-3 | 无目标/拒绝数据时是否派发 Drop？ | 不派发 Drop，重置拖拽状态。 | 派发空 Drop；仅隐藏预览。 | Drop 必须同时满足命中与数据允许条件。 | Feat-02 AC-2.1 |
 | ADR-F6-1 | 多显示位置如何传递？ | 保留 `DragPointerEvent` 的窗口、显示器、全局显示坐标和 `displayId`，由 MMI 输入提供。 | 仅保留组件局部坐标；由 ArkUI 推算其他显示器拓扑。 | 事件字段由系统输入确定，ArkUI 不拥有显示器拓扑。 | Feat-06 AC-1.1、AC-1.2 |
 | ADR-F6-2 | 子窗口动画和预览归属哪个容器？ | 通过父容器取得菜单子窗口 overlay；子窗口不接收事件时从主 Pipeline 取得 VSync。 | 直接使用子容器 overlay/VSync。 | 子窗口与主窗口的渲染归属不同，现有实现已显式回溯父容器。 | Feat-06 AC-2.3 |
-| ADR-F6-3 | ArkUI 何时将预览交给系统窗口？ | 离窗、UIExtension 或文件夹子窗口边界触发时，清理 ArkUI 预览并经 `InteractionInterface` 使 MSDP 窗口可见。 | ArkUI 继续持有预览；定义 MSDP 内部流程。 | 保持 ArkUI/MSDP 职责边界。 | Feat-06 AC-3.1~AC-3.3 |
+| ADR-F6-3 | ArkUI 何时将预览交给系统窗口？ | 离窗、UIExtension 或文件夹子窗口边界触发时，清理 ArkUI 预览并经 `InteractionInterface` 使 MSDP 窗口可见。 | ArkUI 继续持有预览；定义 MSDP 内部流程。 | 保持 ArkUI/MSDP 职责边界。 | Feat-06 AC-3.1、AC-3.2、AC-3.3 |
 
 ## 设计骨架
 
@@ -119,7 +119,7 @@
 
 | API签名 | 类型 | Kit | d.ts 位置 | 权限要求 | SysCap |
 |---|---|---|---|---|---|
-| `onPreDrag(callback: Callback<PreDragStatus>): T` | Public | ArkUI | `@internal/component/ets/common.d.ts:22718` | 无额外权限 | `SystemCapability.ArkUI.ArkUI.Full` |
+| `onPreDrag(callback: Callback<PreDragStatus>): T` | Public | ArkUI | `interface/sdk-js/api/@internal/component/ets/common.d.ts:25180` | 无额外权限 | `SystemCapability.ArkUI.ArkUI.Full` |
 | `notifyDragStartRequest(status): void` | Public | ArkUI UIContext | `@ohos.arkui.UIContext.d.ts:3588` | 无额外权限 | `SystemCapability.ArkUI.ArkUI.Full` |
 | `OH_ArkUI_NodeEvent_GetPreDragStatus` | Public C API | ArkUI Native | `drag_and_drop.h:211` | 无额外权限 | ArkUI Native |
 
@@ -262,6 +262,17 @@ stateDiagram-v2
 ### MSDP 会话与结束回调
 
 ArkUI 将 `DragData` 和 `GetDragCallback` 交给 `InteractionInterface::StartDrag`；MSDP 结束通知进入 callback 后投递 UI 任务，派发 `onDragEnd`、调用框架收尾并通知 state machine。`actionEndTask` 是手势 recognizer 的任务，不定义真实系统拖拽结束。证据：`frameworks/core/components_ng/event/gesture_event_hub_drag.cpp:1289,1642-1697`。
+
+### Feat-03 六阶段运行时设计（数据传输与落入协商）
+
+| 阶段 | 设计要点 | 关键锚点 |
+|------|----------|----------|
+| 输入 | 落放目标发起数据获取：本地路径直接读取 DragData；禁用预取/远端路径经 UDMF 管道按需取数 | `frameworks/core/components_ng/manager/drag_drop/drag_drop_manager.cpp`（数据获取入口） |
+| 状态 | 数据获取期间目标保持 pending Drop 语义；结果未回填前不派发 Drop | 同上 + Feat-03 规则定义 R 表 |
+| 核心处理 | 按本地/禁用预取/远端三种路径组装数据；结果与 animation/operation 参数协商回填 | `frameworks/core/components_ng/manager/drag_drop/drag_drop_manager.cpp`、UDMF 通道 |
+| 输出 | 向调用方返回 result/operation/animation/Done 四元结果；接收侧按结果收尾 | 同上 |
+| 异常恢复 | C Drop 请求 pending 超 2 秒按失败默认收尾（Feat-03 R-7）；获取失败不派发 Drop 并 reset | Feat-03 R-7、drag_drop_manager reset 路径 |
+| 测试衔接 | `drag_drop_manager_test_ng` 覆盖数据路径与结果协商；pending 超时走失败收尾分支断言 | `test/unittest/core/manager/drag_drop_manager_test_ng.h`（配套 cpp 同目录） |
 
 ### 源目标命中与事件派发
 

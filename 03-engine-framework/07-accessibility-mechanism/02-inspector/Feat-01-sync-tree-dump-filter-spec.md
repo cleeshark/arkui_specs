@@ -13,7 +13,7 @@
 | 状态 | Baselined |
 | 复杂度 | 一般 |
 
-本特性补录 `NG::Inspector` 的同步组件树 JSON 转储与逐属性过滤能力。核心是 `GetInspector(isLayoutInspector, filter, needThrow)` 主入口逐节点 `DumpInfo(json, filter)`，配合 `InspectorFilter`（AceKit inner-API：`FixedAttrBit` 位掩码 + 扩展属性 + 深度/ID 过滤）按需裁剪属性，供 DevEco Inspector、自动化消费。与 03-08-04 DFX Dump 共用 InspectorFilter 但入口不同。本文档只描述当前实现。
+本特性补录 `NG::Inspector` 的同步组件树 JSON 转储与逐属性过滤能力。核心是 `GetInspector(isLayoutInspector, filter, needThrow)` 主入口经 `GetInspectorChildren` 逐节点 `ToJsonValue(jsonObject, filter)`（`frameworks/core/components_ng/base/inspector.cpp:412-435`），配合 `InspectorFilter`（AceKit inner-API：`FixedAttrBit` 位掩码 + 扩展属性 + 深度/ID 过滤）按需裁剪属性，供 DevEco Inspector、自动化消费。与 03-08-04 DFX Dump 共用 InspectorFilter 但入口不同。本文档只描述当前实现。
 
 ## 本次变更范围（Delta）
 
@@ -45,7 +45,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-1.1 | WHEN 调用 `GetInspector(isLayoutInspector, filter, needThrow)` THEN 逐节点 `DumpInfo(json, filter)` 序列化整树 | 正常 |
+| AC-1.1 | WHEN 调用 `GetInspector(isLayoutInspector, filter, needThrow)` THEN 经 `GetInspectorChildren` 逐节点 `parent->ToJsonValue(jsonObject, filter)` 序列化整树。来源：`frameworks/core/components_ng/base/inspector.cpp:412-435` | 正常 |
 | AC-1.2 | WHEN `isLayoutInspector=true` THEN 输出含布局信息（供 DevEco 布局视图）；false 为通用树 | 正常 |
 | AC-1.3 | WHEN filter 启用 `FixedAttrBit` 位掩码 THEN 仅序列化对应固定属性位 | 正常 |
 | AC-1.4 | WHEN filter 设 `SetFilterDepth`/`SetFilterID` THEN 按深度/ID 裁剪 | 正常 |
@@ -79,11 +79,11 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1~1.5 | R-1~R-4 | 已有实现 | 单测 + 代码评审 | `inspector.cpp`、`inspector_filter.cpp`、`inspector_test_ng.cpp` |
-| AC-2.1~2.4 | R-5~R-7 | 已有实现 | 单测 | `inspector_test_ng.cpp` GetInspectorNodeByKey/SendEventByKey |
-| AC-3.1~3.2 | R-8 | 已有实现 | 代码评审 | `inspector.cpp`/`inspector.h` InspectorOffscreenNodesMgr |
+| AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | R-1、R-2、R-3、R-4 | 已有实现 | 单测 + 代码评审 | `inspector.cpp`、`inspector_filter.cpp`、`inspector_test_ng.cpp` |
+| AC-2.1、AC-2.2、AC-2.3、AC-2.4 | R-5、R-6、R-7 | 已有实现 | 单测 | `inspector_test_ng.cpp` GetInspectorNodeByKey/SendEventByKey |
+| AC-3.1、AC-3.2 | R-8 | 已有实现 | 代码评审 | `inspector.cpp`/`inspector.h` InspectorOffscreenNodesMgr |
 
 ---
 
@@ -91,7 +91,7 @@
 
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
-| R-1 | 行为 | GetInspector(isLayoutInspector, filter, needThrow) | 逐节点 DumpInfo(json, filter) | — | AC-1.1 |
+| R-1 | 行为 | GetInspector(isLayoutInspector, filter, needThrow) | 经 GetInspectorChildren 逐节点调用 `parent->ToJsonValue(jsonObject, filter)` 序列化 | — | AC-1.1 |
 | R-2 | 行为 | isLayoutInspector=true/false | true 含布局信息 | — | AC-1.2 |
 | R-3 | 行为 | filter FixedAttrBit 位掩码 | 仅序列化命中位属性 | 位掩码定义在 AceKit 头 | AC-1.3 |
 | R-4 | 行为 | SetFilterDepth/SetFilterID/IsFastFilter | 按深度/ID 裁剪；快速路径 | — | AC-1.4, AC-1.5 |
@@ -106,9 +106,9 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~1.5, R-1~R-4 | 单测（inspector_test_ng.cpp）+ 代码评审 | 树转储、isLayoutInspector、FixedAttrBit/Depth/ID 过滤 |
-| VM-2 | AC-2.1~2.4, R-5~R-7 | 单测 | 单节点查询、事件注入、needThrow |
-| VM-3 | AC-3.1~3.2, R-8 | 代码评审 | 离屏/游离节点 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5, R-1、R-2、R-3、R-4 | 单测（inspector_test_ng.cpp）+ 代码评审 | 树转储、isLayoutInspector、FixedAttrBit/Depth/ID 过滤 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4, R-5、R-6、R-7 | 单测 | 单节点查询、事件注入、needThrow |
+| VM-3 | AC-3.1、AC-3.2, R-8 | 代码评审 | 离屏/游离节点 |
 
 ---
 
@@ -174,7 +174,7 @@
 ```yaml
 context-queries:
   - repo: "openharmony/ace_engine"
-    query: "NG::Inspector GetInspector isLayoutInspector InspectorFilter DumpInfo 树转储"
+    query: "NG::Inspector GetInspector isLayoutInspector InspectorFilter ToJsonValue 树转储"
   - repo: "openharmony/ace_engine"
     query: "InspectorFilter FixedAttrBit SetFilterDepth SetFilterID AceKit inspector_filter"
 ```

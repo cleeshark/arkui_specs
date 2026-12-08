@@ -32,7 +32,9 @@
 
 ### US-1: 手势拖拽的预准备与起拖
 
-作为应用开发者，我希望可观察组件从拖拽准备到成功起拖的状态，以便在合适的阶段准备数据和预览资源。
+**作为** 应用开发者
+**我想要** 可观察组件从拖拽准备到成功起拖的状态
+**以便** 在合适的阶段准备数据和预览资源
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -43,7 +45,9 @@
 
 ### US-2: 预拖拽状态、异步放行与取消
 
-作为应用开发者，我希望能通过预拖拽状态和 `WAITING/READY` 控制数据未就绪时的起拖时机，并能得到明确的取消结果。
+**作为** 应用开发者
+**我想要** 通过预拖拽状态和 `WAITING/READY` 控制数据未就绪时的起拖时机，并能得到明确的取消结果
+**以便** 在数据未就绪时得到明确的起拖或取消结果
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -55,7 +59,9 @@
 
 ### US-3: MSDP 接管后的边界
 
-作为框架维护者，我希望区分 ArkUI 的起拖/落入职责与 MSDP 的真实拖拽会话职责，避免把手势结束误认为真实拖拽结束。
+**作为** 框架维护者
+**我想要** 区分 ArkUI 的起拖/落入职责与 MSDP 的真实拖拽会话职责，避免把手势结束误认为真实拖拽结束
+**以便** 拖拽会话结束语义不被误判，收尾职责清晰
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -63,13 +69,13 @@
 | AC-3.2 | WHEN MSDP 通过 `GetDragCallback` 通知结束，THEN ArkUI 在 UI 任务中派发 `onDragEnd`、执行框架收尾并通知发起状态机结束。 | 正常 |
 | AC-3.3 | WHEN 菜单预览请求 restart drag，THEN ArkUI 清理识别器并复用常规起拖链；C `DragAction` 主动起拖则经独立适配入口进入 drag framework。 | 边界 |
 
-## 验收追踪
+## 验收追溯
 
-| AC | 关联规则 | 关联Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |---|---|---|---|---|
-| AC-1.1~AC-1.4 | R-1、R-2、R-3 | TASK-SKELETON-1 | Host 单元测试与状态机测试 | `drag_drop_initiating_state_*_test_ng.cpp` |
-| AC-2.1~AC-2.5 | R-4、R-5、R-6 | TASK-SKELETON-1 | `DragEvent`、`DragDropManager` 单元测试 | `drag_event_test_ng.cpp:1069`；`new_drag_drop_manager_test_ng.cpp:1908` |
-| AC-3.1~AC-3.3 | R-7、R-8 | TASK-SKELETON-1 | 调用链审查、集成回调测试 | `gesture_event_hub_drag.cpp:1289,1642` |
+| AC-1.1、AC-1.2、AC-1.3、AC-1.4 | R-1、R-2、R-3 | TASK-SKELETON-1 | Host 单元测试与状态机测试 | `drag_drop_initiating_state_*_test_ng.cpp` |
+| AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 | R-4、R-5、R-6 | TASK-SKELETON-1 | `DragEvent`、`DragDropManager` 单元测试 | `drag_event_test_ng.cpp:1069`；`new_drag_drop_manager_test_ng.cpp:1908` |
+| AC-3.1、AC-3.2、AC-3.3 | R-7、R-8 | TASK-SKELETON-1 | 调用链审查、集成回调测试 | `gesture_event_hub_drag.cpp:1289,1642` |
 
 ## 规则定义
 
@@ -82,16 +88,16 @@
 | R-5 | 异常 | 重复/无效状态，或节点不可拖拽、文本拖拽、已在拖拽 | 不执行正常预拖拽推进；无效/重复状态回退为取消通知 | `ACTION_CANCELED_BEFORE_DRAG` 仅在实现允许的回调路径可见 | AC-2.2、AC-2.5 |
 | R-6 | 恢复 | `WAITING` 后收到 `READY` 或 deadline 到期 | 已登记回调时执行回调、移除 deadline 并复位；取消路径移除 deadline | 无回调时 `READY` 不覆盖 `WAITING` | AC-2.3、AC-2.4、AC-2.5 |
 | R-7 | 行为 | ArkUI 需要开始系统拖拽 | `StartDrag` 接收 `DragData` 与 `GetDragCallback`；MSDP 负责真实会话 | ArkUI 不以 `actionEndTask` 作为真实拖拽结束依据 | AC-3.1、AC-3.2 |
-| R-8 | 边界 | 菜单预览 restart 或 C `DragAction` 主动起拖 | restart 复用手势起拖链；C Action 经 native adapter/wrapper 独立接入 | 两种入口不得被描述为同一 `onPreDrag` 回调链 | AC-3.3 |
+| R-8 | 边界 | 菜单预览 restart 或 C `DragAction` 主动起拖 | restart 复用手势起拖链；C Action 经 native 适配封装层独立接入 | 两种入口不得被描述为同一 `onPreDrag` 回调链 | AC-3.3 |
 
 ## 验证映射
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |---|---|---|---|
-| VM-1 | R-1~R-3 | `drag_drop_initiating_state_machine_test_ng` | IDLE/READY/PRESS/LIFTING/MOVING 转换及输入差异 |
-| VM-2 | R-4~R-5 | `drag_event_test_ng.cpp` | 有效状态序列、重复状态取消、不可拖拽与文本拖拽分支 |
-| VM-3 | R-6 | `new_drag_drop_manager_test_ng.cpp` | WAITING、READY、deadline 和无回调边界 |
-| VM-4 | R-7~R-8 | Host 集成/Mock InteractionInterface | MSDP 回调触发 `onDragEnd`，及 restart/主动入口边界 |
+| VM-1 | AC-1.1、AC-1.4、AC-1.3、AC-1.2 | `drag_drop_initiating_state_machine_test_ng` | IDLE/READY/PRESS/LIFTING/MOVING 转换及输入差异 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.5 | `drag_event_test_ng.cpp` | 有效状态序列、重复状态取消、不可拖拽与文本拖拽分支 |
+| VM-3 | AC-2.3、AC-2.4、AC-2.5 | `new_drag_drop_manager_test_ng.cpp` | WAITING、READY、deadline 和无回调边界 |
+| VM-4 | AC-3.1、AC-3.2、AC-3.3 | Host 集成/Mock InteractionInterface | MSDP 回调触发 `onDragEnd`，及 restart/主动入口边界 |
 
 ## API 变更分析
 
@@ -206,8 +212,8 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |---|---|---|---|
-| 性能 | 触摸预拖拽使用现有 350ms、50ms、500ms、800ms 调度参数 | 状态机/行为测试 | `drag_event.cpp:373-383,795-825,924-973` |
-| 可靠性 | 起拖失败、取消和 deadline 后不遗留预览或 timer | Host 单元测试 | `drag_event.cpp:647-780` |
+| 性能 | 触摸预拖拽使用现有 350ms、50ms、500ms、800ms 调度参数 | 状态机/行为测试 | `frameworks/core/components_ng/event/drag_event.cpp:373-383,795-825,924-973` |
+| 可靠性 | 起拖失败、取消和 deadline 后不遗留预览或 timer | Host 单元测试 | `frameworks/core/components_ng/event/drag_event.cpp:647-780` |
 | 可测试性 | 每个状态转换与 WAITING/READY 均可在 Host 测试中观察 | Host gtest | `drag_event_test_ng.cpp:1069` |
 | 安全 | 真实拖拽会话由 InteractionInterface/MSDP 边界管理 | 集成测试与接口 Mock | `gesture_event_hub_drag.cpp:1289` |
 
@@ -215,10 +221,10 @@
 
 | 设备类型 | 行为差异 | 规格/约束 | 验证方式 | 证据 |
 |---|---|---|---|---|
-| 手机 | 触摸走长按/预览状态机 | 覆盖触摸输入与手势取消 | Host 状态机测试 | `drag_drop_event.cpp:218-263` |
+| 手机 | 触摸走长按/预览状态机 | 覆盖触摸输入与手势取消 | Host 状态机测试 | `frameworks/core/components_ng/event/drag_drop_event.cpp:218-263` |
 | 平板 | 与手机同属触摸路径 | 无独立实现差异 | Host 状态机测试 | 同上 |
 | 折叠屏 | 本 Feat 无折叠态专用分支 | 无差异 | 代码审查 | 起拖链无折叠态判断 |
-| 鼠标设备 | 主要经 Pan 起拖，`onPreDrag` 不触发 | 覆盖鼠标路径 | Host/组件测试 | `common.d.ts:22701-22718` |
+| 鼠标设备 | 主要经 Pan 起拖，`onPreDrag` 不触发 | 覆盖鼠标路径 | Host/组件测试 | `interface/sdk-js/api/@internal/component/ets/common.d.ts:22701-22718` |
 
 ## 全局特性影响
 
