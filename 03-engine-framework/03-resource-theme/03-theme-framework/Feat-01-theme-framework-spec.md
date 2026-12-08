@@ -43,9 +43,9 @@
 
 ### US-1: 主题注册与查询
 
-**角色**: 组件化 Kit 开发者
-**期望**: 我想要通过 Kit 注册自定义主题并查询已注册的主题
-**价值**: 以便组件化 Kit 能延迟注册主题而无需修改 ace_engine 核心代码
+**作为** 组件化 Kit 开发者
+**我想要** 通过 Kit 注册自定义主题并查询已注册的主题
+**以便** 组件化 Kit 能延迟注册主题而无需修改 ace_engine 核心代码
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -57,9 +57,9 @@
 
 ### US-2: 主题缓存管理
 
-**角色**: 框架开发者
-**期望**: 我想要缓存已构建的主题实例以避免重复构建
-**价值**: 以便提高主题查询性能，减少资源解析开销
+**作为** 框架开发者
+**我想要** 缓存已构建的主题实例以避免重复构建
+**以便** 提高主题查询性能，减少资源解析开销
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -70,9 +70,9 @@
 
 ### US-3: Token 主题存储
 
-**角色**: 应用开发者
-**期望**: 我想要通过 Token 主题作用域 ID 获取对应的 Token 主题实例
-**价值**: 以便 WithTheme 场景下组件使用局部主题颜色
+**作为** 应用开发者
+**我想要** 通过 Token 主题作用域 ID 获取对应的 Token 主题实例
+**以便** WithTheme 场景下组件使用局部主题颜色
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -85,9 +85,9 @@
 
 ### US-4: 颜色模式分桶缓存
 
-**角色**: 框架开发者
-**期望**: 我想要按颜色模式分别缓存 Theme Wrapper
-**价值**: 以便深浅色模式下各自有独立的 Wrapper 实例，切换时无需重建
+**作为** 框架开发者
+**我想要** 按颜色模式分别缓存 Theme Wrapper
+**以便** 深浅色模式下各自有独立的 Wrapper 实例，切换时无需重建
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -97,9 +97,9 @@
 
 ### US-5: 颜色模式临时切换
 
-**角色**: 应用开发者
-**期望**: 我想要在 WithTheme 设置局部颜色模式时，主题构建使用正确的颜色模式
-**价值**: 以便 WithTheme(dark) 在系统浅色模式下也能正确构建深色主题
+**作为** 应用开发者
+**我想要** 在 WithTheme 设置局部颜色模式时，主题构建使用正确的颜色模式
+**以便** WithTheme(dark) 在系统浅色模式下也能正确构建深色主题
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -109,22 +109,22 @@
 
 ### US-6: 主题变更通知
 
-**角色**: 终端用户
-**期望**: 我想要在系统主题切换后，应用 UI 自动更新为新主题颜色
-**价值**: 以便无需重启应用即可看到主题变更效果
+**作为** 终端用户
+**我想要** 在系统主题切换后，应用 UI 自动更新为新主题颜色
+**以便** 无需重启应用即可看到主题变更效果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN AceContainer::UpdateConfiguration 被调用 THEN 依次执行 `themeManager->UpdateConfig` → `ResourceManager::UpdateResourceConfig` → `themeManager->LoadResourceThemes`（`ace_container.cpp:3784-3788`） | 正常 |
-| AC-6.2 | WHEN `LoadResourceThemes()` 执行 THEN `themes_`/`themeWrappersLight_`/`themeWrappersDark_` 被清空，`TokenThemeStorage::CacheClear()` 被调用（`theme_manager_impl.cpp:493-499`, `ace_container.cpp:3675`） | 正常 |
-| AC-6.3 | WHEN 颜色模式仅变更（OnlyColorModeChange）THEN 走快速路径：`ReloadThemeCache()` → `OnFrontUpdated()` → `UpdateColorMode()` → `NotifyColorModeChange()`，跳过完整 FlushReload（`ace_container.cpp:3789-3793`） | 正常 |
-| AC-6.4 | WHEN `NotifyColorModeChange(colorMode)` 执行 THEN 使用 400ms FRICTION 动画曲线包裹 `rootNode->NotifyColorModeChange(colorMode)` 遍历（`pipeline_context.cpp:7621-7650`） | 正常 |
+| AC-6.1 | WHEN AceContainer::UpdateConfiguration 被调用 THEN 依次执行 `themeManager->UpdateConfig` → `ResourceManager::UpdateResourceConfig` → `themeManager->LoadResourceThemes`（`adapter/ohos/entrance/ace_container.cpp:3784-3788`） | 正常 |
+| AC-6.2 | WHEN `LoadResourceThemes()` 执行 THEN `themes_`/`themeWrappersLight_`/`themeWrappersDark_` 被清空，`TokenThemeStorage::CacheClear()` 被调用（`theme_manager_impl.cpp:493-499`, `adapter/ohos/entrance/ace_container.cpp:3675`） | 正常 |
+| AC-6.3 | WHEN 颜色模式仅变更（OnlyColorModeChange）THEN 走快速路径：`ReloadThemeCache()` → `OnFrontUpdated()` → `UpdateColorMode()` → `NotifyColorModeChange()`，跳过完整 FlushReload（`adapter/ohos/entrance/ace_container.cpp:3789-3793`） | 正常 |
+| AC-6.4 | WHEN `NotifyColorModeChange(colorMode)` 执行 THEN 使用 400ms FRICTION 动画曲线包裹 `rootNode->NotifyColorModeChange(colorMode)` 遍历（`frameworks/core/pipeline_ng/pipeline_context.cpp:7621-7650`） | 正常 |
 
 ### US-7: 多线程主题构建
 
-**角色**: 框架开发者
-**期望**: 我想要在多线程场景下安全地构建主题
-**价值**: 以便组件化 Kit 在后台线程构建主题时不会出现数据竞争
+**作为** 框架开发者
+**我想要** 在多线程场景下安全地构建主题
+**以便** 组件化 Kit 在后台线程构建主题时不会出现数据竞争
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -136,13 +136,13 @@
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.5 | R-1, R-2, R-3 | TASK-THEME-01 | UT | `test/unittest/core/theme/` |
-| AC-2.1 ~ AC-2.4 | R-4, R-5 | TASK-THEME-01 | UT | theme_manager_impl 单测 |
-| AC-3.1 ~ AC-3.6 | R-6, R-7, R-8 | TASK-THEME-01 | UT | token_theme_storage 单测 |
-| AC-4.1 ~ AC-4.3 | R-9 | TASK-THEME-01 | UT | GetThemeWrappers 分桶测试 |
-| AC-5.1 ~ AC-5.3 | R-10, R-11 | TASK-THEME-01 | UT | 颜色模式临时切换测试 |
-| AC-6.1 ~ AC-6.4 | R-12, R-13, R-14 | TASK-THEME-01 | UT + 集成测试 | UpdateConfiguration 端到端测试 |
-| AC-7.1 ~ AC-7.3 | R-15 | TASK-THEME-01 | UT | 多线程构建测试 |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 | R-1, R-2, R-3 | TASK-THEME-01 | UT | `frameworks/core/components/theme`（源码审查；theme 专用 UT 目录当前不存在） |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4 | R-4, R-5 | TASK-THEME-01 | UT | theme_manager_impl 单测 |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6 | R-6, R-7, R-8 | TASK-THEME-01 | UT | token_theme_storage 单测 |
+| AC-4.1, AC-4.2, AC-4.3 | R-9 | TASK-THEME-01 | UT | GetThemeWrappers 分桶测试 |
+| AC-5.1, AC-5.2, AC-5.3 | R-10, R-11 | TASK-THEME-01 | UT | 颜色模式临时切换测试 |
+| AC-6.1, AC-6.2, AC-6.3, AC-6.4 | R-12, R-13, R-14 | TASK-THEME-01 | UT + 集成测试 | UpdateConfiguration 端到端测试 |
+| AC-7.1, AC-7.2, AC-7.3 | R-15 | TASK-THEME-01 | UT | 多线程构建测试 |
 
 ## 规则定义
 
@@ -158,13 +158,13 @@
 | R-6 | 行为 | TokenThemeStorage::GetTheme(scopeId=0) | 返回 GetDefaultTheme() | scopeId=0 为系统默认 | AC-3.1 |
 | R-7 | 行为 | TokenThemeStorage::GetTheme(scopeId) 已注册 | themeScopeMap_ 查 themeId → themeCache_ 查实例 | 未注册返回空引用 | AC-3.2, AC-3.3 |
 | R-8 | 边界 | scopeId == INVALID_THEME_SCOPE_ID(-3) | themeScopeMap_ 未命中，返回空引用 | — | AC-3.6 |
-| R-9 | 行为 | GetThemeWrappers(mode) | DARK → themeWrappersDark_，LIGHT → themeWrappersLight_ | UNDEFINED 归到 LIGHT 分桶 | AC-4.1 ~ AC-4.3 |
+| R-9 | 行为 | GetThemeWrappers(mode) | DARK → themeWrappersDark_，LIGHT → themeWrappersLight_ | UNDEFINED 归到 LIGHT 分桶 | AC-4.1, AC-4.2, AC-4.3 |
 | R-10 | 行为 | GetThemeKit 中 localMode != systemMode | 临时切换 ResourceManager 到 systemMode，Build 后恢复 localMode | 仅普通主题（非 Wrapper） | AC-5.1 |
 | R-11 | 行为 | GetThemeOrigin(type, scopeId) 中 themeMode != currentMode | 临时切换 ResourceManager 到 themeMode，Build 后恢复 currentMode | 仅 Wrapper 主题 | AC-5.2 |
 | R-12 | 行为 | AceContainer::UpdateConfiguration | themeManager->UpdateConfig → LoadResourceThemes → NotifyColorModeChange | — | AC-6.1 |
 | R-13 | 行为 | OnlyColorModeChange() 为 true | 走快速路径：ReloadThemeCache + UpdateColorMode，跳过完整 FlushReload | — | AC-6.3 |
 | R-14 | 行为 | NotifyColorModeChange(colorMode) | 400ms FRICTION 动画包裹 rootNode->NotifyColorModeChange | onShow_ 为 false 时同步执行 | AC-6.4 |
-| R-15 | 行为 | MultiThreadBuildManager::IsThreadSafeNodeScope() | GetTheme 走 GetThemeMultiThread，否则 recursive_mutex 保护 | — | AC-7.1 ~ AC-7.3 |
+| R-15 | 行为 | MultiThreadBuildManager::IsThreadSafeNodeScope() | GetTheme 走 GetThemeMultiThread，否则 recursive_mutex 保护 | — | AC-7.1, AC-7.2, AC-7.3 |
 
 ---
 
@@ -172,13 +172,13 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.5 | UT | 双轨注册表查询和回退逻辑 |
-| VM-2 | AC-2.1 ~ AC-2.4 | UT | themes_/themeWrappers 缓存生命周期 |
-| VM-3 | AC-3.1 ~ AC-3.6 | UT | TokenThemeStorage scope 查询和缓存 |
-| VM-4 | AC-4.1 ~ AC-4.3 | UT | 颜色模式分桶缓存选择 |
-| VM-5 | AC-5.1 ~ AC-5.3 | UT | 颜色模式临时切换与恢复 |
-| VM-6 | AC-6.1 ~ AC-6.4 | UT + 集成测试 | 主题变更通知端到端 |
-| VM-7 | AC-7.1 ~ AC-7.3 | UT | 多线程主题构建安全 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 | UT | 双轨注册表查询和回退逻辑 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 | UT | themes_/themeWrappers 缓存生命周期 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6 | UT | TokenThemeStorage scope 查询和缓存 |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3 | UT | 颜色模式分桶缓存选择 |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3 | UT | 颜色模式临时切换与恢复 |
+| VM-6 | AC-6.1, AC-6.2, AC-6.3, AC-6.4 | UT + 集成测试 | 主题变更通知端到端 |
+| VM-7 | AC-7.1, AC-7.2, AC-7.3 | UT | 多线程主题构建安全 |
 
 ## API 变更分析
 
@@ -262,7 +262,7 @@
 | 返回值 | `const RefPtr<TokenTheme>&` — Token 主题实例，未找到时为空引用 |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-3.1 ~ AC-3.6 |
+| 关联 AC | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6 |
 
 **参数约束**
 
@@ -317,7 +317,7 @@
 |------|--------|------|----------|
 | 无障碍 | 否 | Theme 框架不直接提供无障碍能力 | — |
 | 大字体 | 否 | 字体缩放由 AceContainer::SetFontScaleAndWeightScale 处理 | — |
-| 深色模式 | 是 | 双颜色集合 colors_/darkColors_ + 分桶缓存 themeWrappersLight_/Dark_ | AC-4.1 ~ AC-4.3, AC-5.1 ~ AC-5.2 |
+| 深色模式 | 是 | 双颜色集合 colors_/darkColors_ + 分桶缓存 themeWrappersLight_/Dark_ | AC-4.1, AC-4.2, AC-4.3, AC-5.1, AC-5.2 |
 | 多窗口/分屏 | 否 | Theme 框架为全局单例，不区分窗口 | — |
 | 多用户 | 否 | 主题为系统级配置 | — |
 | 版本升级 | 是 | API 7 基础框架 → API 12 TokenTheme → API 26+ ThemeFactory | 兼容性声明 |

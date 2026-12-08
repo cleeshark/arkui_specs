@@ -20,10 +20,10 @@
 
 | 项 | 补充说明（如需） |
 |----|------------------|
-| 位域分发 | ConfigurationChange 使用 bool 位域标记 10 种配置变更类型，BuildResConfig 逐字段分发设置对应标志（`ace_container.cpp:3629-3667`） |
-| 快速路径 | OnlyColorModeChange 为 true 时跳过完整 FlushReload，走 ReloadThemeCache + UpdateColorMode 快速路径（`ace_container.cpp:3789-3793`） |
-| 后台 vsync 强制 | 后台应用切换深浅色时，白名单应用强制 vsync 请求（`ace_container.cpp:3719-3728`） |
-| MergeConfig 累积 | ConfigurationChange::MergeConfig 使用 |= 操作符累积多个配置变更标志（`resource_configuration.h:44-55`） |
+| 位域分发 | ConfigurationChange 使用 bool 位域标记 10 种配置变更类型，BuildResConfig 逐字段分发设置对应标志（`adapter/ohos/entrance/ace_container.cpp:3629-3667`） |
+| 快速路径 | OnlyColorModeChange 为 true 时跳过完整 FlushReload，走 ReloadThemeCache + UpdateColorMode 快速路径（`adapter/ohos/entrance/ace_container.cpp:3789-3793`） |
+| 后台 vsync 强制 | 后台应用切换深浅色时，白名单应用强制 vsync 请求（`adapter/ohos/entrance/ace_container.cpp:3719-3728`） |
+| MergeConfig 累积 | ConfigurationChange::MergeConfig 使用 |= 操作符累积多个配置变更标志（`interfaces/inner_api/ace_kit/include/ui/resource/resource_configuration.h:44-55`） |
 
 ## 上下文和现状
 
@@ -45,13 +45,13 @@
 | Ability | AppAbility::onConfigurationUpdate | 接收系统配置变更事件 | 无修改（规格补录） |
 | UIContent | `adapter/ohos/entrance/ui_content_impl.cpp` | UIContentImpl::UpdateConfiguration 解析 Configuration 转 ParsedConfig | 无修改（规格补录） |
 | Container | `adapter/ohos/entrance/ace_container.cpp` | AceContainer::UpdateConfiguration 主入口，BuildResConfig 逐字段分发 | 无修改（规格补录） |
-| Container | `ace_container.cpp:ProcessColorModeUpdate` | 颜色模式更新：SetColorMode/SetColorScheme/TokenThemeStorage::CacheClear | 无修改（规格补录） |
-| Container | `ace_container.cpp:ProcessThemeUpdate` | 主题更新：解析 themeTag JSON，设置 fontUpdate/iconUpdate/skinUpdate | 无修改（规格补录） |
-| Container | `ace_container.cpp:SetFontScaleAndWeightScale` | 字体缩放和字重缩放设置 | 无修改（规格补录） |
-| Container | `ace_container.cpp:UpdateColorMode` | 颜色模式更新：ClearImageCache/SetAppBgColor/NotifyColorModeChange | 无修改（规格补录） |
-| Container | `ace_container.cpp:FlushReloadTask` | 重建任务：SetAppBgColor/NotifyConfigurationChange/FlushReload/FlushReloadTransition | 无修改（规格补录） |
+| Container | `adapter/ohos/entrance/ace_container.cpp:ProcessColorModeUpdate` | 颜色模式更新：SetColorMode/SetColorScheme/TokenThemeStorage::CacheClear | 无修改（规格补录） |
+| Container | `adapter/ohos/entrance/ace_container.cpp:ProcessThemeUpdate` | 主题更新：解析 themeTag JSON，设置 fontUpdate/iconUpdate/skinUpdate | 无修改（规格补录） |
+| Container | `adapter/ohos/entrance/ace_container.cpp:SetFontScaleAndWeightScale` | 字体缩放和字重缩放设置 | 无修改（规格补录） |
+| Container | `adapter/ohos/entrance/ace_container.cpp:UpdateColorMode` | 颜色模式更新：ClearImageCache/SetAppBgColor/NotifyColorModeChange | 无修改（规格补录） |
+| Container | `adapter/ohos/entrance/ace_container.cpp:FlushReloadTask` | 重建任务：SetAppBgColor/NotifyConfigurationChange/FlushReload/FlushReloadTransition | 无修改（规格补录） |
 | Pipeline | `frameworks/core/pipeline_ng/pipeline_context.cpp` | FlushReload: 400ms FRICTION 动画 + rootNode->UpdateConfigurationUpdate + stageManager->ReloadStage | 无修改（规格补录） |
-| Pipeline | `pipeline_context.cpp:NotifyColorModeChange` | 颜色模式变更：400ms FRICTION 动画 + rootNode->NotifyColorModeChange 树遍历 | 无修改（规格补录） |
+| Pipeline | `frameworks/core/pipeline_ng/pipeline_context.cpp:NotifyColorModeChange` | 颜色模式变更：400ms FRICTION 动画 + rootNode->NotifyColorModeChange 树遍历 | 无修改（规格补录） |
 | FrameNode | `frameworks/core/components_ng/base/frame_node.cpp` | NotifyColorModeChange: Pattern::OnColorModeChange + configurationUpdateCallback_ + colorModeUpdateCallback_ | 无修改（规格补录） |
 | UINode | `frameworks/core/components_ng/base/ui_node.cpp` | NotifyColorModeChange 递归遍历子节点 + HandleColorModeChange | 无修改（规格补录） |
 | Pattern | `frameworks/core/components_ng/pattern/pattern.cpp` | OnColorModeChange: resourceMgr_->ReloadResources() | 无修改（规格补录） |
@@ -80,14 +80,14 @@
 
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
-| ADR-1 | 配置变更如何标记影响范围 | ConfigurationChange 使用 10 个 bool 位域，BuildResConfig 逐字段判断设置 | 枚举 + set 容器 | 位域紧凑高效，MergeConfig 用 |= 累积，OnlyColorModeChange 快速判断 | AC-1.1 ~ AC-1.3 |
+| ADR-1 | 配置变更如何标记影响范围 | ConfigurationChange 使用 10 个 bool 位域，BuildResConfig 逐字段判断设置 | 枚举 + set 容器 | 位域紧凑高效，MergeConfig 用 |= 累积，OnlyColorModeChange 快速判断 | AC-1.1, AC-1.2, AC-1.3 |
 | ADR-2 | 仅颜色模式变更是否走完整重建 | 不走，OnlyColorModeChange 走快速路径：ReloadThemeCache + OnFrontUpdated + UpdateColorMode | 统一走 FlushReload | 颜色模式变更只需更新颜色相关资源，全量重建开销过大 | AC-2.1, AC-2.2 |
 | ADR-3 | FlushReload 是否使用动画 | 是，400ms FRICTION 曲线包裹 changeTask | 同步执行无动画 | 颜色/主题切换有视觉过渡，FRICTION 曲线符合自然感知 | AC-3.1, AC-3.2 |
-| ADR-4 | 颜色模式变更如何通知到所有节点 | rootNode->NotifyColorModeChange(colorMode) 递归遍历整棵树，每个 FrameNode 调用 Pattern::OnColorModeChange | 仅通知可见节点 | 确保所有节点（含懒加载/缓存）颜色一致，但通过 Rerenderable 优化跳过不可见分支 | AC-4.1 ~ AC-4.3 |
+| ADR-4 | 颜色模式变更如何通知到所有节点 | rootNode->NotifyColorModeChange(colorMode) 递归遍历整棵树，每个 FrameNode 调用 Pattern::OnColorModeChange | 仅通知可见节点 | 确保所有节点（含懒加载/缓存）颜色一致，但通过 Rerenderable 优化跳过不可见分支 | AC-4.1, AC-4.2, AC-4.3 |
 | ADR-5 | 后台应用颜色模式切换如何处理 | 白名单应用强制 vsync 请求，非白名单延迟到前台再处理 | 始终处理 | 后台处理避免用户切回时看到闪烁，但消耗后台资源；仅白名单应用 | AC-5.1, AC-5.2 |
 | ADR-6 | 图片缓存是否在颜色模式变更时清理 | 是，pipelineContext_->ClearImageCache() + ImageDecoder::ClearPixelMapCache() | 不清理 | 深浅色模式下图片资源可能不同，缓存需同步清理避免显示旧资源 | AC-6.1, AC-6.2 |
 | ADR-7 | 子容器配置变更如何传递 | NotifyConfigToSubContainers 遍历 configurationChangedCallbacks_ map | 每 Pipeline 独立监听 | 统一入口管理，子容器注册回调即可接收 | AC-7.1, AC-7.2 |
-| ADR-8 | themeTag 如何解析 | JsonUtil::ParseJsonString 解析 fonts/icons/skin 字段，设置对应 ConfigurationChange 标志 | 平铺配置 | themeTag 是 JSON 复合格式，支持多维度主题变更标记 | AC-8.1 ~ AC-8.3 |
+| ADR-8 | themeTag 如何解析 | JsonUtil::ParseJsonString 解析 fonts/icons/skin 字段，设置对应 ConfigurationChange 标志 | 平铺配置 | themeTag 是 JSON 复合格式，支持多维度主题变更标记 | AC-8.1, AC-8.2, AC-8.3 |
 
 ## 设计骨架
 
@@ -266,7 +266,7 @@ sequenceDiagram
 **Kit 层类型 (C++)**:
 
 ```cpp
-// ConfigurationChange (resource_configuration.h:20-56)
+// ConfigurationChange (interfaces/inner_api/ace_kit/include/ui/resource/resource_configuration.h:20-56)
 struct ConfigurationChange {
     bool colorModeUpdate = false;
     bool languageUpdate = false;
@@ -284,7 +284,7 @@ struct ConfigurationChange {
     void MergeConfig(const ConfigurationChange& config); // |= 累积
 };
 
-// ParsedConfig (ace_container.h:86-108)
+// ParsedConfig (adapter/ohos/entrance/ace_container.h:86-108)
 struct ParsedConfig {
     std::string colorMode;
     std::string deviceAccess;
@@ -352,7 +352,7 @@ stateDiagram-v2
 
 ### BuildResConfig 逐字段分发
 
-BuildResConfig（`ace_container.cpp:3629-3667`）按 ParsedConfig 各字段非空判断，逐一设置 ConfigurationChange 标志和 ResourceConfiguration 值：
+BuildResConfig（`adapter/ohos/entrance/ace_container.cpp:3629-3667`）按 ParsedConfig 各字段非空判断，逐一设置 ConfigurationChange 标志和 ResourceConfiguration 值：
 
 1. **colorMode** → `ProcessColorModeUpdate`（设置 colorModeUpdate + CacheClear）
 2. **deviceAccess** → `SystemProperties::SetDeviceAccess` + `resConfig.SetDeviceAccess`
@@ -366,7 +366,7 @@ BuildResConfig（`ace_container.cpp:3629-3667`）按 ParsedConfig 各字段非�
 
 ### 颜色模式快速路径
 
-当 `SystemProperties::ConfigChangePerform()` 为 true 且 `configurationChange.OnlyColorModeChange()` 为 true 时（`ace_container.cpp:3789-3793`），跳过完整 FlushReload：
+当 `SystemProperties::ConfigChangePerform()` 为 true 且 `configurationChange.OnlyColorModeChange()` 为 true 时（`adapter/ohos/entrance/ace_container.cpp:3789-3793`），跳过完整 FlushReload：
 
 ```
 // 快速路径
@@ -376,7 +376,7 @@ UpdateColorMode(colorMode) // ClearImageCache + SetAppBgColor + NotifyColorModeC
 return                     // 跳过完整 FlushReload
 ```
 
-否则走完整路径（`ace_container.cpp:3795-3809`）：
+否则走完整路径（`adapter/ohos/entrance/ace_container.cpp:3795-3809`）：
 ```
 OnFrontUpdated()
 PluginManager::UpdateConfigurationInPlugin(resConfig)
@@ -390,7 +390,7 @@ NotifyArkoalaConfigurationChange(configurationChange)
 
 ### FlushReload 动画包裹
 
-FlushReload（`pipeline_context.cpp:5891-5939`）根据 onShow_ 决定执行方式：
+FlushReload（`frameworks/core/pipeline_ng/pipeline_context.cpp:5891-5939`）根据 onShow_ 决定执行方式：
 
 - **后台（!onShow_）**: 同步执行 changeTask，无动画
 - **前台（onShow_）**: 400ms FRICTION 动画包裹 changeTask + OnFlushReloadFinish 回调
@@ -403,7 +403,7 @@ changeTask 内容：
 
 ### NotifyColorModeChange 树遍历
 
-NotifyColorModeChange（`pipeline_context.cpp:7621-7657`）使用 400ms FRICTION 动画包裹：
+NotifyColorModeChange（`frameworks/core/pipeline_ng/pipeline_context.cpp:7621-7657`）使用 400ms FRICTION 动画包裹：
 
 ```
 AnimationOption option(duration=400, curve=FRICTION)

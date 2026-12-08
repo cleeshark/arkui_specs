@@ -8,7 +8,7 @@
 | Design ID | DESIGN-Func-03-03-03 |
 | 关联需求 | 已有能力补录（无独立 requirement.md） |
 | 关联 Epic | 无 |
-| 目标 Feature | Feat-01: Theme 框架全量规格（注册/缓存/Token/颜色模式/通知） |
+| 目标 Feature | Feat-01: Theme 框架全量规格（注册/缓存/Token/颜色模式/通知）；Feat-02: ArkUI Theme 公有 API 规格 |
 | 复杂度 | 复杂 |
 | 目标版本 | API 7 ~ API 26+ |
 | Owner | ArkUI SIG |
@@ -37,7 +37,7 @@
 | ace_engine | `interfaces/inner_api/ace_kit/include/ui/view/theme/theme_factory.h` — ThemeFactory 静态工厂，CreateTheme/CreateCustomTheme/GetTheme/GetTheme(scopeId) |
 | ace_engine | `interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h` — TokenTheme，colors_/darkColors_/colorMode_，运行时颜色 Token 容器 |
 | ace_engine | `frameworks/core/components_ng/token_theme/token_theme_storage.h/.cpp` — TokenThemeStorage 单例，themeScopeMap_/themeCache_/defaultLightTheme_/defaultDarkTheme_，系统主题 ID -1/-2 |
-| ace_engine | `frameworks/core/components_ng/token_theme/token_theme_wrapper.h` — TokenThemeWrapper 基类，ApplyTokenTheme 应用 Token 主题到 Wrapper |
+| ace_engine | `interfaces/inner_api/ace_kit/include/ui/view/theme/theme.h` — Theme 基类 ApplyTokenTheme 虚函数（`:35`），Wrapper 由 Kit 子类覆写并经 theme_manager_impl.cpp 应用 |
 
 ### 调用链层级分析
 
@@ -75,8 +75,8 @@
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | 主题注册如何支持组件化 Kit | 双轨制：THEME_BUILDERS 静态表 + THEME_BUILDERS_KIT 动态注册，GetThemeKit 优先查询 Kit 注册表 | 仅静态表 | 动态注册允许组件化 Kit 延迟注册，避免修改 ace_engine 核心代码 | AC-1.1, AC-1.2 |
-| ADR-2 | Token 主题如何缓存 | TokenThemeStorage 单例，themeCache_ 按 themeId 缓存 + themeScopeMap_ scope→themeId 映射 | 每 PipelineContext 独立缓存 | Token 主题全局共享，跨 Pipeline 复用；系统主题 ID -1/-2 特殊处理 | AC-3.1 ~ AC-3.4 |
-| ADR-3 | Wrapper 缓存如何按颜色模式分桶 | themeWrappersLight_ 和 themeWrappersDark_ 两个 map，GetThemeWrappers(mode) 按模式选择 | 单 map + 运行时切换颜色 | 避免颜色模式切换时反复重建 Wrapper，分桶缓存各自独立 | AC-4.1 ~ AC-4.3 |
+| ADR-2 | Token 主题如何缓存 | TokenThemeStorage 单例，themeCache_ 按 themeId 缓存 + themeScopeMap_ scope→themeId 映射 | 每 PipelineContext 独立缓存 | Token 主题全局共享，跨 Pipeline 复用；系统主题 ID -1/-2 特殊处理 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 |
+| ADR-3 | Wrapper 缓存如何按颜色模式分桶 | themeWrappersLight_ 和 themeWrappersDark_ 两个 map，GetThemeWrappers(mode) 按模式选择 | 单 map + 运行时切换颜色 | 避免颜色模式切换时反复重建 Wrapper，分桶缓存各自独立 | AC-4.1, AC-4.2, AC-4.3 |
 | ADR-4 | Build 主题时颜色模式不一致如何处理 | 临时切换 ResourceManager::UpdateColorMode 到 localColorMode，Build 完成后恢复到 systemMode | 始终使用系统颜色模式 | 保证 WithTheme 场景下资源解析使用局部颜色模式，同时不影响其他组件 | AC-5.1, AC-5.2 |
 | ADR-5 | LoadResourceThemes 如何处理缓存 | 清空 themes_/themeWrappersLight_/Dark_ 三个缓存，重新 LoadTheme(currentThemeId_) | 增量更新 | 主题切换需要全量重建，增量更新复杂度高且容易遗漏；清空+重建最安全 | AC-6.1, AC-6.2 |
 | ADR-6 | 系统主题默认值如何管理 | TokenThemeStorage 持有 defaultLightTheme_/defaultDarkTheme_，系统主题 ID -1(light)/-2(dark)，INVALID_THEME_SCOPE_ID=-3 | 每次从 ThemeConstants 实时读取 | 默认主题创建后缓存，避免重复 IO；GetDefaultTheme 惰性创建 | AC-3.1, AC-3.5 |
@@ -228,13 +228,13 @@ sequenceDiagram
 **Kit 层类型 (C++)**:
 
 ```cpp
-// Theme 基类 (theme.h:25)
+// Theme 基类 (frameworks/core/components/theme/theme.h:25)
 class Theme : public virtual AceType {
     DECLARE_ACE_TYPE(Theme, AceType);
 };
 using ThemeType = AceType::IdType; // RTTI 类型标识
 
-// TokenTheme (token_theme.h:27-111)
+// TokenTheme (interfaces/inner_api/ace_kit/include/ui/view/theme/token_theme.h:27-111)
 class TokenTheme : public virtual AceType {
     int32_t id_;                           // 主题 ID
     RefPtr<TokenColors> colors_;           // 亮色集合

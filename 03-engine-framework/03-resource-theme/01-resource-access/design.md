@@ -8,7 +8,7 @@
 | Design ID | DESIGN-Func-03-03-01 |
 | 关联需求 | 已有能力补录（无独立 requirement.md） |
 | 关联 Epic | 无 |
-| 目标 Feature | Feat-01: 资源访问全量规格（ResourceManager / ResourceAdapter / ResourceObject / V1V2 适配器） |
+| 目标 Feature | Feat-01: 资源访问全量规格（ResourceManager / ResourceAdapter / ResourceObject / V1V2 适配器）；Feat-02: 资源公有访问（$r/$rawfile）；Feat-03: 资源 override 分层与隔离作用域 |
 | 复杂度 | 标准 |
 | 目标版本 | API 6 ~ API 26+ |
 | Owner | ArkUI SIG |
@@ -78,10 +78,10 @@
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|-----------------|----------|------|
 | ADR-1 | ResourceManager 单例 vs 每实例独立管理器 | 单例 + per-instanceId 缓存键隔离 | 每实例独立 ResourceAdapter 管理器 | 单例减少跨实例通信开销；缓存键包含 instanceId 保证隔离 | AC-1.1, AC-2.1 |
-| ADR-2 | ResourceAdapter 作为抽象基类 vs 接口 | 抽象基类（AceType 继承体系）+ 纯虚函数 | 纯接口（无状态） | 复用 AceType 引用计数；默认虚函数实现降低子类负担 | AC-3.1 ~ AC-3.4 |
-| ADR-3 | V1 与 V2 适配器共存策略 | 保留 V1（ResourceAdapterImpl）和 V2（ResourceAdapterImplV2），通过 Create() / CreateV2() 工厂方法区分 | 废弃 V1，统一升级到 V2 | V1 仍被存量代码使用，废弃会引入回归风险；V2 增量添加暗色检测和 override 能力 | AC-4.1 ~ AC-4.4 |
+| ADR-2 | ResourceAdapter 作为抽象基类 vs 接口 | 抽象基类（AceType 继承体系）+ 纯虚函数 | 纯接口（无状态） | 复用 AceType 引用计数；默认虚函数实现降低子类负担 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 |
+| ADR-3 | V1 与 V2 适配器共存策略 | 保留 V1（ResourceAdapterImpl）和 V2（ResourceAdapterImplV2），通过 Create() / CreateV2() 工厂方法区分 | 废弃 V1，统一升级到 V2 | V1 仍被存量代码使用，废弃会引入回归风险；V2 增量添加暗色检测和 override 能力 | AC-4.1, AC-4.2, AC-4.3, AC-4.4 |
 | ADR-4 | LRU 缓存容量与淘汰策略 | CountLimitLRU 模板，默认容量 3，按计数淘汰 | 时间过期淘汰 | ResourceAdapter 实例数有限（通常 = 活跃 HAP 数），计数淘汰足够且实现简单；容量可通过 SetResourceCacheSize 动态调整 | AC-2.2, AC-2.3 |
-| ADR-5 | ResourceObject 作为 InnerAPI 跨层传递载体 | ResourceObject 携带 id/type/instanceId/params/bundleName/moduleName/colorMode/hasDarkRes 全量上下文 | 仅传递 bundleName+moduleName | 携带完整上下文避免多次查询；colorMode/hasDarkRes 支持暗色资源即时判断 | AC-5.1 ~ AC-5.4 |
+| ADR-5 | ResourceObject 作为 InnerAPI 跨层传递载体 | ResourceObject 携带 id/type/instanceId/params/bundleName/moduleName/colorMode/hasDarkRes 全量上下文 | 仅传递 bundleName+moduleName | 携带完整上下文避免多次查询；colorMode/hasDarkRes 支持暗色资源即时判断 | AC-5.1, AC-5.2, AC-5.3, AC-5.4 |
 
 ## 设计骨架
 
@@ -121,7 +121,7 @@
 | `ResourceAdapter.create(): ResourceAdapter` | InnerApi | ArkUI | `resource_adapter.h:56` | 无 | N/A |
 | `ResourceAdapter.createV2(): ResourceAdapter` | InnerApi | ArkUI | `resource_adapter.h:57` | 无 | N/A |
 | `ResourceAdapter.createNewResourceAdapter(bundleName, moduleName, actualInstanceId): ResourceAdapter` | InnerApi | ArkUI | `resource_adapter.h:281-282` | 无 | N/A |
-| `ResourceObject(id, type, params, bundleName, moduleName, instanceId)` | InnerApi | ArkUI | `resource_object.h:40-43` | 无 | N/A |
+| `ResourceObject(id, type, params, bundleName, moduleName, instanceId)` | InnerApi | ArkUI | `interfaces/inner_api/ace_kit/include/ui/resource/resource_object.h:40-43` | 无 | N/A |
 
 ### 变更/废弃 API
 
@@ -259,7 +259,7 @@ type Length = string | number | Resource;
 **框架层结构 (C++)**:
 
 ```cpp
-// ResourceObject 关键字段 (resource_object.h:35-146)
+// ResourceObject 关键字段 (interfaces/inner_api/ace_kit/include/ui/resource/resource_object.h:35-146)
 class ResourceObject : public AceType {
     int32_t id_;            // 资源 ID（-1 表示无资源 ID）
     int32_t type_;          // 资源类型
@@ -414,7 +414,7 @@ ResourceAdapter (`resource_adapter.h:49`) 继承 `virtual AceType`，提供：
 
 ### V1 适配器实现（ResourceAdapterImpl）
 
-ResourceAdapterImpl (`resource_adapter_impl.h:29`) 封装 `Global::Resource::ResourceManager`：
+ResourceAdapterImpl (`adapter/ohos/osal/resource_adapter_impl.h:29`) 封装 `Global::Resource::ResourceManager`：
 
 - `resourceManager_`：主 HAP 包资源管理器
 - `sysResourceManager_`：系统资源管理器
@@ -425,11 +425,11 @@ ResourceAdapterImpl (`resource_adapter_impl.h:29`) 封装 `Global::Resource::Res
 
 ### V2 适配器实现（ResourceAdapterImplV2）
 
-ResourceAdapterImplV2 (`resource_adapter_impl_v2.h:30`) 在 V1 基础上增加：
+ResourceAdapterImplV2 (`adapter/ohos/osal/resource_adapter_impl_v2.h:30`) 在 V1 基础上增加：
 
-- `appHasDarkRes_`：应用是否有暗色资源标志，由上游元能力直接写入底层 ResourceManager，适配器仅记录此值（`SetAppHasDarkRes` 不影响深色资源可获取性；置 true 条件：应用 resource 目录含 dark 资源或元能力调用 `setColorMode`）(`resource_adapter_impl_v2.h:113`)
-- `isOverrideResourceAdapter_`：是否为 override 适配器 (`resource_adapter_impl_v2.h:114`)
-- `patternNameMap_`：pattern 名称到资源 ID 的映射 (`resource_adapter_impl_v2.h:99`)
+- `appHasDarkRes_`：应用是否有暗色资源标志，由上游元能力直接写入底层 ResourceManager，适配器仅记录此值（`SetAppHasDarkRes` 不影响深色资源可获取性；置 true 条件：应用 resource 目录含 dark 资源或元能力调用 `setColorMode`）(`adapter/ohos/osal/resource_adapter_impl_v2.h:113`)
+- `isOverrideResourceAdapter_`：是否为 override 适配器 (`adapter/ohos/osal/resource_adapter_impl_v2.h:114`)
+- `patternNameMap_`：pattern 名称到资源 ID 的映射 (`adapter/ohos/osal/resource_adapter_impl_v2.h:99`)
 - `ExistDarkResById/ExistDarkResByName`：暗色资源检测
 - `GetOverrideResourceAdapter`：创建 override 适配器（配置变更时）
 - `UpdateColorMode/GetResourceColorMode`：运行时色彩模式切换
