@@ -78,18 +78,18 @@ MemoryMonitor 是 ArkUI 引擎在调试构建（`ACE_DEBUG`）下提供的进程
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
-| AC-01 | MemoryMonitor 仅在 `ACE_DEBUG` 构建中可用；Release 构建完全排除其全部符号与运行时开销（同文件的 `PurgeMallocCache()` 不受此守卫约束，见 R-1 边界注记）（R-1） | 边界 |
-| AC-02 | 启用状态在进程启动时一次性读取并缓存，进程生命周期内不可变更；须重启进程使参数生效（R-2） | 边界 |
-| AC-03 | MemoryMonitor 仅在 `ACE_DEBUG` 构建中可用；Release 构建完全排除其全部符号与运行时开销（R-1） | 边界 |
-| AC-04 | 启用状态在进程启动时一次性读取并缓存，进程生命周期内不可变更；须重启进程使参数生效（R-2） | 边界 |
-| AC-05 | `Add` 对重复 `ptr` 保持幂等：不覆盖既有 `MemInfo`，不递增 `count_`（R-3） | 正常 |
-| AC-06 | `Remove` 对未登记 `ptr` 保持幂等：不修改任何计数，不抛异常（R-4） | 正常 |
-| AC-07 | `Update` 对未登记 `ptr` 静默返回，不创建新条目（R-5） | 正常 |
-| AC-08 | `Update` 对未登记 `ptr` 静默返回，不创建新条目（R-5） | 正常 |
-| AC-09 | `Update` 对未登记 `ptr` 静默返回，不创建新条目（R-5） | 正常 |
-| AC-10 | `Dump` 不输出任何统计数据，仅输出启用提示，防止误导（R-7） | 异常 |
-| AC-11 | `Dump` 永不输出 `info.total == 0` 的类型行，避免噪声（R-6） | 正常 |
-| AC-12 | 容器操作（Add/Remove/Update）持锁执行且不进行跨模块回调；`Dump()` 在监控启用时持锁执行并经 DumpLog::Print 输出（持锁 I/O），禁用时无锁早退；异常路径下锁由 `lock_guard` RAII 释放（R-8） | 恢复 |
+| AC-01 | WHEN Debug（ACE_DEBUG）构建 THEN MemoryMonitor 类可编译可用 | 正常 |
+| AC-02 | WHEN 进程启动 THEN 一次性读取启用参数并缓存，进程内不可变更 | 边界 |
+| AC-03 | WHEN Release 构建 THEN 排除 MemoryMonitor 全部符号与运行时开销（PurgeMallocCache 除外，见 R-1 注记） | 边界 |
+| AC-04 | WHEN 运行中修改启用参数 THEN 不生效，须重启进程 | 边界 |
+| AC-05 | WHEN Add 对已登记 ptr 再次调用 THEN 幂等：不覆盖 MemInfo、不递增 count_ | 边界 |
+| AC-06 | WHEN Remove 对未登记 ptr 调用 THEN 幂等：不改计数、不抛异常 | 边界 |
+| AC-07 | WHEN Update 对未登记 ptr 调用 THEN 静默返回，不创建新条目 | 边界 |
+| AC-08 | WHEN Update 对已登记 ptr 补充类型与大小 THEN 条目信息更新为最新值 | 正常 |
+| AC-09 | WHEN Update 后执行 Dump THEN 该条目按新类型聚合统计 | 正常 |
+| AC-10 | WHEN 监控禁用（IsEnable()==false）执行 Dump THEN 仅输出启用提示，不输出统计数据 | 边界 |
+| AC-11 | WHEN Dump 汇总 THEN 不输出 info.total==0 的类型行 | 正常 |
+| AC-12 | WHEN Dump 启用路径执行 THEN 持锁经 DumpLog::Print 输出；禁用路径无锁早退 | 正常 |
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |

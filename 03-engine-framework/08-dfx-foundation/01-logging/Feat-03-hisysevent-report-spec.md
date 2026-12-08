@@ -94,26 +94,28 @@
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
-| AC-01 | Domain 固定为 "ACE"，除 ReportDragInfo(domain=DRAG_UE)、StartFormModifyTimeoutReportTimer超时回调…（R-1） | 正常 |
-| AC-02 | 每个异常类别常量与对应枚举配对使用，通过 static_cast<int32_t> 转为 errorType 字段（R-3） | 正常 |
-| AC-03 | 每个异常类别常量与对应枚举配对使用，通过 static_cast<int32_t> 转为 errorType 字段（R-3） | 正常 |
-| AC-04 | 上报事件包含 ERROR_TYPE(int32) 和 PACKAGE_NAME(string) 两个字段，eventType 为 FAULT（R-4） | 正常 |
-| AC-05 | 除基本字段外附加 NODE_TYPE(int32)、NODE_ID(int32)、ERROR_MESSAGE(string)（R-5） | 正常 |
-| AC-06 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog …（R-6） | 正常 |
-| AC-07 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog …（R-6） | 正常 |
-| AC-08 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog …（R-6） | 正常 |
-| AC-09 | 遵循 WARNING→UI_BLOCK_3S、FREEZE→UI_BLOCK_6S、RECOVER→UI_BLOCK_RECOVERED 三阶段；ANRShowDialog …（R-6） | 正常 |
-| AC-10 | ReportPageNodeOverflow/ReportPageDepthOverflow/ReportFunctionTimeout 同时上报实际值和阈值（R-8） | 正常 |
-| AC-11 | ReportPageNodeOverflow/ReportPageDepthOverflow/ReportFunctionTimeout 同时上报实际值和阈值（R-8） | 正常 |
-| AC-12 | ReportPageNodeOverflow/ReportPageDepthOverflow/ReportFunctionTimeout 同时上报实际值和阈值（R-8） | 正常 |
-| AC-15 | Domain 固定为 "ACE"，除 ReportDragInfo(domain=DRAG_UE)、StartFormModifyTimeoutReportTimer超时回调…（R-1） | 正常 |
-| AC-16 | 携带 TARGET_API_VERSION（AceApplicationInfo::GetInstance().GetApiTargetVersion()）和 VERSION…（R-12） | 正常 |
-| AC-17 | 超时值为 WAIT_MODIFY_TIMEOUT(10秒)，XCollie flag 为 XCOLLIE_FLAG_NOOP；超时回调写入 domain=FORM_MANAG…（R-10） | 正常 |
-| AC-18 | 超时值为 WAIT_MODIFY_TIMEOUT(10秒)，XCollie flag 为 XCOLLIE_FLAG_NOOP；超时回调写入 domain=FORM_MANAG…（R-10） | 正常 |
-| AC-19 | 在 formEventTimerMutex_ 保护下进行；StartFormModifyTimeoutReportTimer 设置新定时器前先停止同 formId 的旧定时器（R-9） | 正常 |
-| AC-20 | 在 formEventTimerMutex_ 保护下进行；StartFormModifyTimeoutReportTimer 设置新定时器前先停止同 formId 的旧定时器（R-9） | 正常 |
-| AC-21 | JsEventReport 调用先经 JsonUtil::ParseJsonString 校验 JSON，失败记录 LOGE 并直接返回（R-7） | 边界 |
-| AC-22 | JsErrReport 写入事件名 JS_ERROR（domain ACE，eventType FAULT），含 PACKAGE_NAME/REASON/SUMMARY（R-11） | 异常 |
+| AC-01 | WHEN EventReport 上报事件 THEN Domain 固定为 "ACE"（默认域） | 正常 |
+| AC-02 | WHEN Send*Exception 方法被调用 THEN 异常类别常量与对应枚举按 11 组配对使用，经 static_cast<int32_t> 写入 errorType 字段 | 正常 |
+| AC-03 | WHEN 配对枚举经 SendEventInner 上报 THEN 事件包含 ERROR_TYPE(int32) 与 PACKAGE_NAME(string)，eventType 为 FAULT | 正常 |
+| AC-04 | WHEN SendEventInner 被调用 THEN 上报统一为 ERROR_TYPE(int32) + PACKAGE_NAME(string) 两字段、eventType=FAULT 格式 | 正常 |
+| AC-05 | WHEN SendComponentExceptionNG 被调用 THEN 在基本字段外附加 NODE_TYPE(int32)、NODE_ID(int32)、ERROR_MESSAGE(string) | 正常 |
+| AC-06 | WHEN ANR 流程进入 WARNING 阶段 THEN 上报事件 UI_BLOCK_3S | 正常 |
+| AC-07 | WHEN ANR 流程进入 FREEZE 阶段 THEN 上报事件 UI_BLOCK_6S | 正常 |
+| AC-08 | WHEN ANR 流程进入 RECOVER 阶段 THEN 上报事件 UI_BLOCK_RECOVERED | 正常 |
+| AC-09 | WHEN ANRShowDialog 触发 THEN 独立上报事件 UI_BLOCK_DIALOG | 正常 |
+| AC-10 | WHEN ReportPageNodeOverflow 触发 THEN 同时上报节点实际值与阈值 | 正常 |
+| AC-11 | WHEN ReportPageDepthOverflow 触发 THEN 同时上报实际深度与阈值 | 正常 |
+| AC-12 | WHEN ReportFunctionTimeout 触发 THEN 同时上报函数实际耗时与阈值 | 正常 |
+| AC-13 | WHEN packageName 长度超过 MAX_PACKAGE_NAME_LENGTH(128) THEN 经 StrTrim 截断至 128 字符后写入 | 边界 |
+| AC-14 | WHEN packageName 长度不超过 128 THEN 原样写入，不发生截断 | 正常 |
+| AC-15 | WHEN ReportDragInfo / StartFormModifyTimeoutReportTimer 超时回调 / ReportWebBlanklessSnapshot* 上报 THEN 使用各自专用 domain（DRAG_UE / FORM_MANAGER 等），不使用默认 "ACE" | 正常 |
+| AC-16 | WHEN ReportScrollableErrorEvent 被调用 THEN 携带 TARGET_API_VERSION（GetApiTargetVersion）与 VERSION_CODE/VERSION_NAME | 正常 |
+| AC-17 | WHEN StartFormModifyTimeoutReportTimer 设置定时器 THEN 超时值为 WAIT_MODIFY_TIMEOUT(10秒)，XCollie flag 为 XCOLLIE_FLAG_NOOP | 正常 |
+| AC-18 | WHEN 表单 modify 定时器超时回调执行 THEN 写入 domain=FORM_MANAGER、事件名 FORM_ERROR、ERROR_TYPE=WAIT_MODIFY_FAILED | 正常 |
+| AC-19 | WHEN formEventTimerMap_ 被读写 THEN 全程持有 formEventTimerMutex_ | 正常 |
+| AC-20 | WHEN 设置新表单定时器 THEN 先停止同一 formId 的旧定时器再注册新任务 | 正常 |
+| AC-21 | WHEN JsEventReport 收到非法 jsonStr THEN JsonUtil::ParseJsonString 校验失败记录 LOGE 并直接返回，不上报事件 | 边界 |
+| AC-22 | WHEN JsErrReport 被调用 THEN 写入 JS_ERROR（domain=ACE，eventType=FAULT），固定包含 PACKAGE_NAME/REASON/SUMMARY 三字段 | 正常 |
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
@@ -130,8 +132,8 @@
 | AC-10 | R-8 | TASK-03 | 代码审查 | 代码审查 |
 | AC-11 | R-8 | TASK-03 | 代码审查 | 代码审查 |
 | AC-12 | R-8 | TASK-03 | 代码审查 | 代码审查 |
-| AC-13 | R-6 | TASK-03 | 代码审查 | 代码审查 |
-| AC-14 | R-6 | TASK-03 | 代码审查 | 代码审查 |
+| AC-13 | R-2 | TASK-03 | 代码审查 | 代码审查 |
+| AC-14 | R-2 | TASK-03 | 代码审查 | 代码审查 |
 | AC-15 | R-1 | TASK-03 | 代码审查 | 代码审查 |
 | AC-16 | R-12 | TASK-03 | 代码审查 | 代码审查 |
 | AC-17 | R-10 | TASK-03 | 代码审查 | 代码审查 |
@@ -150,7 +152,7 @@
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
 | R-1 | 行为 | EventReport 调用 HiSysEventWrite 上报事件 | Domain 固定为 "ACE"，除 ReportDragInfo(domain=DRAG_UE)、StartFormModifyTimeoutReportTimer超时回调(domain=FORM_MANAGER)、ReportWebBlanklessSnapshotTouchEvent(domain=ARKWEB_UE)、ReportDoubleClickTitle/ReportClickTitleMaximizeMenu(domain=SCENE_BOARD_UE) 外 | 4 个例外场景使用独立 domain | AC-01 / AC-15 |
-| R-2 | 边界 | packageName 写入 HiSysEvent 字段 | Container::CurrentBundleName() 获取的 packageName 若长度超过 MAX_PACKAGE_NAME_LENGTH(128)，通过 StrTrim 截断至 128 字符 | MAX_PACKAGE_NAME_LENGTH = 128 | AC-01 |
+| R-2 | 边界 | packageName 写入 HiSysEvent 字段 | Container::CurrentBundleName() 获取的 packageName 若长度超过 MAX_PACKAGE_NAME_LENGTH(128)，通过 StrTrim 截断至 128 字符 | MAX_PACKAGE_NAME_LENGTH = 128 | AC-13、AC-14 |
 | R-3 | 行为 | Send*Exception 方法选择异常类型枚举 | 每个异常类别常量与对应枚举配对使用，通过 static_cast<int32_t> 转为 errorType 字段 | 11 组配对关系（EXCEPTION_FRAMEWORK_APP_START↔AppStartExcepType 等） | AC-02 / AC-03 |
 | R-4 | 行为 | SendEventInner 调用 HiSysEventWrite | 上报事件包含 ERROR_TYPE(int32) 和 PACKAGE_NAME(string) 两个字段，eventType 为 FAULT | 所有通过 SendEventInner 上报的异常遵循此格式 | AC-01 / AC-03 / AC-04 |
 | R-5 | 行为 | SendComponentExceptionNG 调用 | 除基本字段外附加 NODE_TYPE(int32)、NODE_ID(int32)、ERROR_MESSAGE(string) | 仅 NG 组件异常使用此扩展格式 | AC-05 |
@@ -168,17 +170,17 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | R-01 / AC-1.1（AC-01、AC-15） | 代码审查 | adapter/ohos/osal/event_report.cpp 全文 HiSysEventWrite domain 参数为 ACE |
-| VM-2 | R-02 / AC-2.1 | 代码审查 | adapter/ohos/osal/event_report.cpp:150-155 StrTrim 调用点及各 Report 方法 |
-| VM-3 | R-03 / AC-1.2、AC-1.3（AC-02、AC-03） | 代码审查 | adapter/ohos/osal/event_report.cpp:255-396 eventType 与枚举对应 |
-| VM-4 | R-04 / AC-1.4（AC-01、AC-03、AC-04） | 代码审查 | adapter/ohos/osal/event_report.cpp:473-480 SendEventInner 实现 |
-| VM-5 | R-05 / AC-2.2（AC-05） | 代码审查 | adapter/ohos/osal/event_report.cpp:286-295 SendComponentExceptionNG 参数 |
-| VM-6 | R-06 / AC-3.1、AC-3.2（AC-06、AC-07、AC-08、AC-09） | 代码审查 | adapter/ohos/osal/event_report.cpp:425-444 ANRRawReport switch 逻辑 |
-| VM-7 | R-07 / AC-4.1、AC-4.2（AC-21） | 代码审查 | adapter/ohos/osal/event_report.cpp:410-416 JsEventReport JSON 校验 |
-| VM-8 | R-08 / AC-5.1、AC-5.2、AC-5.3（AC-10、AC-11、AC-12） | 代码审查 | adapter/ohos/osal/event_report.cpp:521-546 阈值上报方法参数 |
-| VM-9 | R-09..R-10 / AC-3.3（AC-17、AC-18、AC-19、AC-20） | 代码审查 | adapter/ohos/osal/event_report.cpp:638-668 mutex + XCollie 定时器 |
-| VM-10 | R-11 / AC-4.3（AC-22） | 代码审查 | adapter/ohos/osal/event_report.cpp:418-423 JsErrReport 实现 |
-| VM-11 | R-12 / AC-5.4（AC-16） | 代码审查 | adapter/ohos/osal/event_report.cpp:590-604 ReportScrollableErrorEvent 版本参数 |
+| VM-1 | R-01 / AC-01、AC-15 | 代码审查 | adapter/ohos/osal/event_report.cpp 全文 HiSysEventWrite domain 参数为 ACE |
+| VM-2 | R-02 / AC-13、AC-14 | 代码审查 | adapter/ohos/osal/event_report.cpp:150-155 StrTrim 调用点及各 Report 方法 |
+| VM-3 | R-03 / AC-02、AC-03 | 代码审查 | adapter/ohos/osal/event_report.cpp:255-396 eventType 与枚举对应 |
+| VM-4 | R-04 / AC-01、AC-03、AC-04 | 代码审查 | adapter/ohos/osal/event_report.cpp:473-480 SendEventInner 实现 |
+| VM-5 | R-05 / AC-05 | 代码审查 | adapter/ohos/osal/event_report.cpp:286-295 SendComponentExceptionNG 参数 |
+| VM-6 | R-06 / AC-06、AC-07、AC-08、AC-09 | 代码审查 | adapter/ohos/osal/event_report.cpp:425-444 ANRRawReport switch 逻辑 |
+| VM-7 | R-07 / AC-21 | 代码审查 | adapter/ohos/osal/event_report.cpp:410-416 JsEventReport JSON 校验 |
+| VM-8 | R-08 / AC-10、AC-11、AC-12 | 代码审查 | adapter/ohos/osal/event_report.cpp:521-546 阈值上报方法参数 |
+| VM-9 | R-09 / R-10 / AC-17、AC-18、AC-19、AC-20 | 代码审查 | adapter/ohos/osal/event_report.cpp:638-668 mutex + XCollie 定时器 |
+| VM-10 | R-11 / AC-22 | 代码审查 | adapter/ohos/osal/event_report.cpp:418-423 JsErrReport 实现 |
+| VM-11 | R-12 / AC-16 | 代码审查 | adapter/ohos/osal/event_report.cpp:590-604 ReportScrollableErrorEvent 版本参数 |
 
 ---
 

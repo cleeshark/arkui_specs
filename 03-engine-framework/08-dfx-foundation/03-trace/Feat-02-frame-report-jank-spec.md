@@ -105,27 +105,27 @@
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
-| AC-01 | dlopen 加载 .so，dlsym 获取 21 个函数指针；加载失败或符号为 null 时对应钩子为空操作，enable_ 保持 false（R-1） | 边界 |
-| AC-02 | dlopen 加载 .so，dlsym 获取 21 个函数指针；加载失败或符号为 null 时对应钩子为空操作，enable_ 保持 false（R-1） | 边界 |
-| AC-03 | 调用前检查 FrameReport::GetInstance().GetEnable() 返回 true，否则跳过（R-2） | 正常 |
-| AC-04 | 调用前检查 FrameReport::GetInstance().GetEnable() 返回 true，否则跳过（R-2） | 正常 |
-| AC-05 | 调用前检查 FrameReport::GetInstance().GetEnable() 返回 true，否则跳过（R-2） | 正常 |
-| AC-06 | 根据 TaskType 参数将 TaskInfo 追加到 layoutInfos_（LAYOUT）或 renderInfos_（RENDER）（R-3） | 正常 |
-| AC-07 | 根据 TaskType 参数将 TaskInfo 追加到 layoutInfos_（LAYOUT）或 renderInfos_（RENDER）（R-3） | 正常 |
-| AC-08 | 根据 TaskType 参数将 TaskInfo 追加到 layoutInfos_（LAYOUT）或 renderInfos_（RENDER）（R-3） | 正常 |
-| AC-09 | duration = max(0, now - max(timeStampNanos, prevEndTimeStamp_))，jank = double(duration)…（R-4） | 正常 |
-| AC-10 | duration = max(0, now - max(timeStampNanos, prevEndTimeStamp_))，jank = double(duration)…（R-4） | 正常 |
-| AC-11 | duration = max(0, now - max(timeStampNanos, prevEndTimeStamp_))，jank = double(duration)…（R-4） | 正常 |
-| AC-12 | 8 个频率桶由阈值 6.0/15.0/20.0/36.0/48.0/60.0/120.0 划分，frameJankRecord_ 为 vector\<uint16_t\>，J…（R-6） | 正常 |
-| AC-13 | 三种跳过条件：(a) recordStatus_==JANK_IDLE && animatorEndTime_==0；(b) jank<=1.0f；(c) 首帧 prevFr…（R-5） | 边界 |
-| AC-14 | 输出 ACE_SCOPED_TRACE("JANK_STATS_APP skippedTime=%lld(ms)") 和 ACE_COUNT_TRACE(jankFrameC…（R-7） | 边界 |
-| AC-15 | RSInterfaces::ReportJankStats() 无条件调用；needReport_==true 时调用 EventReport::JankFrameRepor…（R-8） | 正常 |
-| AC-16 | RSInterfaces::ReportJankStats() 无条件调用；needReport_==true 时调用 EventReport::JankFrameRepor…（R-8） | 正常 |
-| AC-17 | 全部委托给 PerfMonitorAdapter::GetInstance()；Start 和 StartCommercial 在委托前调用 GetAceAppInfo() …（R-9） | 正常 |
-| AC-18 | 全部委托给 PerfMonitorAdapter::GetInstance()；Start 和 StartCommercial 在委托前调用 GetAceAppInfo() …（R-9） | 正常 |
-| AC-19 | 全部委托给 PerfMonitorAdapter::GetInstance()；Start 和 StartCommercial 在委托前调用 GetAceAppInfo() …（R-9） | 正常 |
-| AC-20 | 全部委托给 PerfMonitorAdapter::GetInstance()；Start 和 StartCommercial 在委托前调用 GetAceAppInfo() …（R-9） | 正常 |
-| AC-21 | 全部委托给 PerfMonitorAdapter::GetInstance()；Start 和 StartCommercial 在委托前调用 GetAceAppInfo() …（R-9） | 正常 |
+| AC-01 | WHEN FrameReport::LoadLibrary 执行成功 THEN dlopen 加载 frame_scheduler .so 并 dlsym 获取 21 个函数指针 | 正常 |
+| AC-02 | WHEN .so 或符号加载失败 THEN GetEnable() 返回 false，管线钩子全部降级跳过 | 边界 |
+| AC-03 | WHEN GetEnable() 为 true THEN 布局/渲染阶段 Begin*/End* 钩子正常执行 | 正常 |
+| AC-04 | WHEN GetEnable() 为 false THEN 阶段钩子调用被跳过 | 边界 |
+| AC-05 | WHEN 每个阶段执行 THEN Begin 与 End 钩子成对出现，不产生未配对上报 | 正常 |
+| AC-06 | WHEN AddTaskInfo 收到 TaskType=LAYOUT THEN TaskInfo 追加到 layoutInfos_ | 正常 |
+| AC-07 | WHEN AddTaskInfo 收到 TaskType=RENDER THEN TaskInfo 追加到 renderInfos_ | 正常 |
+| AC-08 | WHEN 一种 TaskType 追加 THEN 不修改另一列表（layoutInfos_/renderInfos_ 互斥） | 正常 |
+| AC-09 | WHEN 帧结束计算 duration THEN 取 max(0, now - max(timeStampNanos, prevEndTimeStamp_)) | 正常 |
+| AC-10 | WHEN SetFrameJankFlag 使 recordStatus_ 递增至 1 THEN 清零 animatorEndTime_ 后参与 duration 计算 | 正常 |
+| AC-11 | WHEN duration 确定 THEN jank = double(duration) / refreshPeriod_ | 正常 |
+| AC-12 | WHEN jank 值分桶 THEN 按 6.0/15.0/20.0/36.0/48.0/60.0/120.0 七阈值划分 8 个频率桶 | 正常 |
+| AC-13 | WHEN 满足任一跳过条件（IDLE 且 animatorEndTime_==0 / jank<=1.0f / 首帧 prevEndTimeStamp_ 缺失） THEN 不记录 Jank 状态 | 边界 |
+| AC-14 | WHEN jank >= 6.0f THEN 输出 ACE_SCOPED_TRACE(JANK_STATS_APP) 与 ACE_COUNT_TRACE(JANK FRAME) | 正常 |
+| AC-15 | WHEN FlushRecord 执行 THEN 无条件调用 RSInterfaces::ReportJankStats() | 正常 |
+| AC-16 | WHEN needReport_==true THEN 额外调用 EventReport::JankFrameReport() 上报 | 正常 |
+| AC-17 | WHEN PerfInterfaces::Start/StartCommercial 被调用 THEN 委托 PerfMonitorAdapter 单例，且委托前经 GetAceAppInfo/SetAppInfo 注入应用信息 | 正常 |
+| AC-18 | WHEN PerfInterfaces::End/EndCommercial 被调用 THEN 委托 PerfMonitorAdapter 单例对应方法 | 正常 |
+| AC-19 | WHEN 其余 PerfInterfaces 静态方法被调用 THEN 统一委托 PerfMonitorAdapter::GetInstance() | 正常 |
+| AC-20 | WHEN 应用信息注入 THEN pid/bundleName/versionCode/versionName 取自 GetAceAppInfo，不重复注入 | 正常 |
+| AC-21 | WHEN 商用变体（Commercial）与标准变体分别调用 THEN 各自路径独立生效，互不覆盖 | 正常 |
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |

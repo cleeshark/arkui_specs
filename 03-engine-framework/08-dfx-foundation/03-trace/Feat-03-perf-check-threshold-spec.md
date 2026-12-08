@@ -105,24 +105,24 @@
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
-| AC-01 | （R-1） | 正常 |
-| AC-02 | （R-1） | 正常 |
-| AC-03 | （R-1） | 正常 |
-| AC-04 | （R-2） | 正常 |
-| AC-05 | （R-2） | 正常 |
-| AC-06 | （R-4） | 正常 |
-| AC-07 | （R-4） | 正常 |
-| AC-08 | （R-6） | 正常 |
-| AC-09 | （R-4） | 正常 |
-| AC-10 | （R-7） | 正常 |
-| AC-11 | （R-2） | 正常 |
-| AC-12 | （R-9） | 正常 |
-| AC-13 | （R-9） | 正常 |
-| AC-14 | （R-9） | 正常 |
-| AC-15 | （R-9） | 正常 |
-| AC-16 | （R-8） | 正常 |
-| AC-17 | （R-9） | 正常 |
-| AC-18 | （R-3） | 正常 |
+| AC-01 | WHEN OHOS 平台调用 IsPerformanceCheckEnabled() THEN 返回 HiChecker::Contains(RULE_CHECK_ARKUI_PERFORMANCE) OR isPerformanceCheckEnabled_ | 正常 |
+| AC-02 | WHEN 非 OHOS 平台调用 THEN 仅返回 isPerformanceCheckEnabled_ | 正常 |
+| AC-03 | WHEN 两条件均为 false THEN 性能检查功能整体关闭 | 边界 |
+| AC-04 | WHEN 启用且未配置系统参数 THEN 8 个阈值取默认值（pageNodes=1000、pageDepth=30、nodeChildren=100 等） | 正常 |
+| AC-05 | WHEN InitPerformanceParameters 执行 THEN 初始化仅一次，不重复覆盖既有阈值 | 正常 |
+| AC-06 | WHEN 纳秒耗时转换 THEN 除以 CONVERT_NANOSECONDS(1000000) 转为毫秒 | 正常 |
+| AC-07 | WHEN 微秒耗时转换 THEN 除以 1000 转为毫秒 | 正常 |
+| AC-08 | WHEN 节点标签为 page/ContainerModal/JsView THEN 不纳入 Vsync 超时性能报告 | 边界 |
+| AC-09 | WHEN AceScopedPerformanceCheck/AceScopedTracker 析构 THEN 触发毫秒转换并记录 | 正常 |
+| AC-10 | WHEN ForEach 条目记录 THEN 同一 codeRow 的 foreachItems 自增，items 值为 foreachItems+1（含自身） | 正常 |
+| AC-11 | WHEN 阈值初始化完成 THEN 阈值进程内缓存，评估期不再读取默认值 | 正常 |
+| AC-12 | WHEN GetAcePerformanceMonitorEnabled() 为 false 且 Start 类操作执行 THEN 时间戳记为零 | 边界 |
+| AC-13 | WHEN 禁用状态下 End 类操作执行 THEN 时间戳记为零 | 边界 |
+| AC-14 | WHEN 禁用状态下产生耗时事件 THEN 不累加任何耗时 | 边界 |
+| AC-15 | WHEN 禁用状态下查询 THEN 无有效性能数据输出 | 边界 |
+| AC-16 | WHEN SetRecordingStatus 处理 STATIC_API 标签 THEN RUNNING 时 push bkMonitorStatus_、IDLE 时 pop，嵌套耗时按栈归属 | 正常 |
+| AC-17 | WHEN 重新启用 Monitor THEN 恢复有效数据采集 | 恢复 |
+| AC-18 | WHEN 系统参数 arkui.performancecheck.{故障码}.{参数名} 已配置 THEN GetIntParameter 覆盖对应默认阈值 | 正常 |
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
