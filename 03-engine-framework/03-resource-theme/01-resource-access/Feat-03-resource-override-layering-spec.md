@@ -63,7 +63,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN `AceContainer::InitResourceAndThemeManager` 且 `isDynamicUIContent` 为真 THEN 调用 `CreateOverrideResourceAdapter` 创建 override 适配器（`adapter/ohos/entrance/ace_container.cpp:308,338-342`） | 正常 |
+| AC-2.1 | WHEN 容器初始化且动态内容场景 THEN `InitResourceAndThemeManager`（文件级自由函数，定义 `adapter/ohos/entrance/ace_container.cpp:340`，调用点 `:3217`）路径下创建 override 适配器 | 正常 |
 | AC-2.2 | WHEN `CreateOverrideResourceAdapter` 执行 THEN 从主 ResourceManager 读取 ResConfig，设置 colorMode，`GetOverrideResourceManager` 返回派生管理器并包装为 `ResourceAdapterImplV2`（`adapter/ohos/osal/resource_adapter_impl_v2.cpp:182-201`） | 正常 |
 | AC-2.3 | WHEN override 适配器 `isOverrideResourceAdapter_=true` THEN `UpdateConfig` 额外调用 `UpdateOverrideResConfig` 同步 override 配置（`adapter/ohos/osal/resource_adapter_impl_v2.cpp:264,270-272`） | 正常 |
 
@@ -75,8 +75,8 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN `AceContainer::BuildResConfig` 合并 ParsedConfig THEN 生成 ResourceConfiguration（colorMode/direction/density/language/mcc/mnc/colorModeIsSetByApp/deviceAccess/fontFamily）并设置 ConfigurationChange 标志（`adapter/ohos/entrance/ace_container.cpp:3613`） | 正常 |
-| AC-3.2 | WHEN `AceContainer::UpdateConfiguration` 触发 THEN 调用 `ResourceManager::GetInstance().UpdateResourceConfig` 传播到同 instanceId 全部适配器（`adapter/ohos/entrance/ace_container.cpp:3744,3769`） | 正常 |
+| AC-3.1 | WHEN `AceContainer::BuildResConfig` 合并 ParsedConfig THEN 生成 ResourceConfiguration（colorMode/direction/density/language/mcc/mnc/colorModeIsSetByApp/deviceAccess/fontFamily）并设置 ConfigurationChange 标志（`adapter/ohos/entrance/ace_container.cpp:3831`） | 正常 |
+| AC-3.2 | WHEN `AceContainer::UpdateConfiguration` 触发 THEN 调用 `ResourceManager::GetInstance().UpdateResourceConfig` 传播到同 instanceId 全部适配器（非 abilityLevel 分支，`adapter/ohos/entrance/ace_container.cpp:3969-3994`） | 正常 |
 | AC-3.3 | WHEN `ConfigurationChange` 含 `colorModeUpdate` THEN `ResourceAdapterImplV2::UpdateColorMode` 取容器 ResourceConfiguration 设置 colorMode 并 UpdateConfig（`adapter/ohos/osal/resource_adapter_impl_v2.cpp:1214`） | 正常 |
 | AC-3.4 | WHEN `NeedUpdateResConfig` 判定 Locale/DeviceType/Direction/ScreenDensity/ColorMode/InputDevice 任一变更 THEN 返回 true 触发刷新（`adapter/ohos/osal/resource_adapter_impl_v2.cpp:252`） | 正常 |
 
@@ -103,8 +103,8 @@
 | AC-2.1 | R-2 | TASK-RES-03 | UT | `adapter/ohos/entrance/ace_container.cpp:308,338` |
 | AC-2.2 | R-2 | TASK-RES-03 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.cpp:182-201` |
 | AC-2.3 | R-2 | TASK-RES-03 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.cpp:264,270` |
-| AC-3.1 | R-3 | TASK-RES-03 | UT | `adapter/ohos/entrance/ace_container.cpp:3613` |
-| AC-3.2 | R-3 | TASK-RES-03 | UT | `adapter/ohos/entrance/ace_container.cpp:3744,3769` |
+| AC-3.1 | R-3 | TASK-RES-03 | UT | `adapter/ohos/entrance/ace_container.cpp:3831` |
+| AC-3.2 | R-3 | TASK-RES-03 | UT | `adapter/ohos/entrance/ace_container.cpp:3969-3994` |
 | AC-3.3 | R-3 | TASK-RES-03 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.cpp:1214` |
 | AC-3.4 | R-3 | TASK-RES-03 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.cpp:252` |
 | AC-4.1 | R-4 | TASK-RES-03 | UT | `theme_utils.cpp:32,49` |

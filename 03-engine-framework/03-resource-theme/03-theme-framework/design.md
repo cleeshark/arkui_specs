@@ -216,8 +216,6 @@ sequenceDiagram
     AC->>TM: LoadResourceThemes()
     TM->>TM: themes_.clear() + themeWrappersLight_.clear() + themeWrappersDark_.clear()
     TM->>TC: LoadTheme(currentThemeId_)
-    TM->>TTS: CacheClear()
-    TTS->>TTS: themeCache_.clear()
     AC->>PC: NotifyColorModeChange(colorMode)
     PC->>PC: rootNode->NotifyColorModeChange(colorMode)
     PC->>PC: FlushUITasks()
@@ -293,6 +291,8 @@ stateDiagram-v2
 |----------|----------|----------|----------|
 | UT | ThemeManagerImpl 双轨注册分发 | Mock ThemeConstants 和 ResourceAdapter | 验证 GetTheme 返回正确类型 |
 | UT | TokenThemeStorage 缓存生命周期 | Mock PipelineContext::GetLocalColorMode | 验证 CacheClear/CacheSet/CacheGet 行为 |
+
+可执行验证资产说明：现有仓库无 theme 域专用 UT 目录（test/unittest/core/ 下无 theme 子目录）；上述验证现阶段以代码审查 + 手工场景（深浅色切换、Token 作用域注册/查询）执行。gtest 计划建议：target 随 frameworks/core/components/theme 测试资产建设补充，建议过滤器 ThemeManagerImplTest.* / TokenThemeStorageTest.*；通过标准：双轨注册优先级断言、scope 查询回退断言。ADR-7（多线程分流 + 递归锁）验证：并发 GetTheme 压测下无死锁且缓存一致（递归锁语义见 theme_manager_impl.cpp:380-382），基准与阈值随性能专项补充。
 | UT | 颜色模式临时切换 | Mock ResourceManager::UpdateColorMode | 验证 needRestore 路径 |
 | UT | 多线程 GetTheme | Mock MultiThreadBuildManager::IsThreadSafeNodeScope | 验证 GetThemeMultiThread 分支 |
 
@@ -366,7 +366,7 @@ if iter == end:
 return CacheGet(iter->second)  // 从 themeCache_ 获取
 ```
 
-CacheClear（`token_theme_storage.cpp:121-125`）在 LoadResourceThemes 时被调用，清空 themeCache_。CacheResetColor（`token_theme_storage.cpp:153-175`）在颜色模式切换的快速路径中被调用，重新解析所有缓存主题的颜色。
+CacheClear（`frameworks/core/components_ng/token_theme/token_theme_storage.cpp:147-152`）为独立缓存清理接口，当前主链（LoadResourceThemes）无直接调用边——主题重建经 LoadResourceThemesInner 的 themes_.clear() 完成。CacheResetColor（`:153-175`）在颜色模式切换的快速路径中被调用，重新解析所有缓存主题的颜色。
 
 ## 风险和开放问题
 

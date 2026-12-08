@@ -330,6 +330,7 @@ stateDiagram-v2
 | UT | NotifyColorModeChange 树遍历 | Mock FrameNode 树结构 | 验证递归调用到叶子节点 |
 | 集成测试 | 端到端配置变更 | Mock AppAbility 配置 | 验证 UI 更新一致性 |
 
+可执行验证资产说明：现有仓库无 resource 切换域专用 UT 目录；上述分层现阶段以代码审查（引用行见调用链层级分析）+ 手工场景（深浅色切换/语言切换/后台 vsync 白名单）执行。gtest 计划建议：target 随 frameworks/core/components_ng/pipeline_ng 测试资产建设补充，建议过滤器 PipelineColorModeTest.*；通过标准：快速路径 400ms FRICTION 包裹断言、FlushReload 同步分支断言、图片缓存清理后内存峰值下降。风险条目（见风险和开放问题表）在对应验证执行通过后关闭。
 ### 资源所有权矩阵
 
 | 资源 | 创建方 | 持有方 | 销毁触发 | 实际释放 | 异常回收 |

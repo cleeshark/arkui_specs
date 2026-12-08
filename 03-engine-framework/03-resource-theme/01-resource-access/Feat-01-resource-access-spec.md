@@ -69,8 +69,8 @@
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-2.1 | WHEN 首次为某 bundleName.moduleName.instanceId 创建适配器 THEN 通过 `AddResourceAdapter` 存入 `cache_` 和 `cacheList_`（`resource_manager.cpp:88-101`） | 正常 |
-| AC-2.2 | WHEN 缓存数量超过 `capacity_`（默认 3） THEN LRU 从 `cacheList_` 尾部淘汰最久未使用的适配器（`resource_manager.cpp:262`） | 边界 |
-| AC-2.3 | WHEN 调用 `SetResourceCacheSize(size_t cacheSize)` THEN `capacity_` 更新为新值，超出时立即淘汰（`resource_manager.cpp:261-262`） | 正常 |
+| AC-2.2 | WHEN 缓存数量超过 `capacity_`（默认 3） THEN LRU 从 `cacheList_` 尾部淘汰最久未使用的适配器（`resource_manager.cpp:282-284`） | 边界 |
+| AC-2.3 | WHEN 调用 `SetResourceCacheSize(size_t cacheSize)` THEN `capacity_` 更新为新值，超出时立即淘汰（`resource_manager.cpp:279-286`） | 正常 |
 | AC-2.4 | WHEN `bundleName` 和 `moduleName` 均为空 THEN `MakeCacheKey` 返回 `to_string(instanceId)` 作为缓存键（`resource_manager.cpp:82-83`） | 边界 |
 
 ### US-3: V1 适配器资源访问
@@ -84,9 +84,9 @@
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-3.1 | WHEN 调用 `ResourceAdapter::GetColor(uint32_t resId)` THEN 返回 `Color` 对应资源 ID 的颜色值（`resource_adapter.h:88` 纯虚，`adapter/ohos/osal/resource_adapter_impl.h:41` V1 覆写） | 正常 |
-| AC-3.2 | WHEN 调用 `ResourceAdapter::GetDimension(uint32_t resId)` THEN 返回 `Dimension` 对应资源 ID 的尺寸值（`resource_adapter.h:95` 纯虚） | 正常 |
-| AC-3.3 | WHEN 调用 `ResourceAdapter::GetString(uint32_t resId)` THEN 返回 `string` 对应资源 ID 的字符串值（`resource_adapter.h:102` 纯虚） | 正常 |
-| AC-3.4 | WHEN 调用 `ResourceAdapter::GetRawfile(string fileName)` THEN 返回 rawfile 的文件路径（`resource_adapter.h:160` 虚函数） | 正常 |
+| AC-3.2 | WHEN 调用 `ResourceAdapter::GetDimension(uint32_t resId)` THEN 返回 `Dimension` 对应资源 ID 的尺寸值（`frameworks/core/components/theme/resource_adapter.h:100` 纯虚） | 正常 |
+| AC-3.3 | WHEN 调用 `ResourceAdapter::GetString(uint32_t resId)` THEN 返回 `string` 对应资源 ID 的字符串值（`frameworks/core/components/theme/resource_adapter.h:107` 纯虚） | 正常 |
+| AC-3.4 | WHEN 调用 `ResourceAdapter::GetRawfile(string fileName)` THEN 返回 rawfile 的文件路径（`frameworks/core/components/theme/resource_adapter.h:165` 虚函数） | 正常 |
 | AC-3.5 | WHEN 资源 ID 不存在 THEN GetColor 返回 Color::BLACK，GetDimension 返回 0.0，GetString 返回空字符串 | 异常 |
 
 ### US-4: V2 适配器暗色资源检测
@@ -124,13 +124,13 @@
 | AC-1.3 | R-2 | TASK-RES-01 | UT | `resource_manager.cpp:79-86` |
 | AC-1.4 | R-8 | TASK-RES-01 | UT | `resource_manager.cpp:56` |
 | AC-2.1 | R-3 | TASK-RES-01 | UT | `resource_manager.cpp:88-101` |
-| AC-2.2 | R-4 | TASK-RES-01 | UT | `resource_manager.cpp:262` |
-| AC-2.3 | R-5 | TASK-RES-01 | UT | `resource_manager.cpp:261` |
+| AC-2.2 | R-4 | TASK-RES-01 | UT | `resource_manager.cpp:282-284` |
+| AC-2.3 | R-5 | TASK-RES-01 | UT | `resource_manager.cpp:279-286` |
 | AC-2.4 | R-6 | TASK-RES-01 | UT | `resource_manager.cpp:82-83` |
 | AC-3.1 | R-7 | TASK-RES-01 | UT | `resource_adapter.h:88`, `adapter/ohos/osal/resource_adapter_impl.h:41` |
-| AC-3.2 | R-7 | TASK-RES-01 | UT | `resource_adapter.h:95` |
-| AC-3.3 | R-7 | TASK-RES-01 | UT | `resource_adapter.h:102` |
-| AC-3.4 | R-7 | TASK-RES-01 | UT | `resource_adapter.h:160` |
+| AC-3.2 | R-7 | TASK-RES-01 | UT | `frameworks/core/components/theme/resource_adapter.h:100` |
+| AC-3.3 | R-7 | TASK-RES-01 | UT | `frameworks/core/components/theme/resource_adapter.h:107` |
+| AC-3.4 | R-7 | TASK-RES-01 | UT | `frameworks/core/components/theme/resource_adapter.h:165` |
 | AC-3.5 | R-9 | TASK-RES-01 | UT | `resource_adapter.h` 默认返回值 |
 | AC-4.1 | R-10 | TASK-RES-01 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.h:91,113` |
 | AC-4.2 | R-10 | TASK-RES-01 | UT | `adapter/ohos/osal/resource_adapter_impl_v2.h:94` |

@@ -47,7 +47,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-1.1 | WHEN 应用代码调用 `$r('app.string.title')` THEN 返回 Resource 对象字面量 `{id:'app.string.title', type:undefined, params:[]}`（`jsEnumStyle.js:1082-1084`） | 正常 |
+| AC-1.1 | WHEN 应用代码调用 `$r('app.string.title')` THEN 返回 Resource 对象字面量 `{id:'app.string.title', type:undefined, params:[]}`（`frameworks/bridge/declarative_frontend/engine/jsEnumStyle.js:1138-1141`） | 正常 |
 | AC-1.2 | WHEN 组件属性接收该 Resource 对象 THEN `JSViewAbstract::CompleteResourceObject` 按 `RESOURCE_TOKEN_PATTERN=(app\|sys\|[\[.\]+?])\.(\S+?)\.(\S+)` 回填 bundleName/moduleName/数值 id 与 ResourceType（`js_view_abstract.cpp:6481,6439,119`） | 正常 |
 | AC-1.3 | WHEN `ConvertResourceType` 解析类型 token THEN color/float/string/plural/pattern/boolean/integer/strarray/intarray/media 映射为对应 ResourceType 枚举（`js_view_abstract.cpp:6459`） | 正常 |
 | AC-1.4 | WHEN `GetResourceObjectInternal` 构造 native 载体 THEN 调用 `MakeRefPtr<ResourceObject>(id, type, params, bundleName, moduleName, instanceId)`（`js_view_abstract.cpp:1865,1902`） | 正常 |
@@ -73,7 +73,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN 应用代码调用 `$rawfile('res.png')` THEN 返回 `{id:0, type:30000, params:['res.png']}`（30000=RAWFILE）（`jsEnumStyle.js:1086-1088`，`arkts_utils.h:60`） | 正常 |
+| AC-3.1 | WHEN 应用代码调用 `$rawfile('res.png')` THEN 返回 `{id:0, type:30000, params:['res.png']}`（30000=RAWFILE）（`frameworks/bridge/declarative_frontend/engine/jsEnumStyle.js:1142-1144`，`arkts_utils.h:60`） | 正常 |
 | AC-3.2 | WHEN 组件侧解析 RAWFILE 类型 THEN `ParseJSMediaWithRawFile` 调用 `resourceAdapter->GetRawfile(fileName)` 返回文件路径（`js_view_abstract.cpp:7856,7868`） | 正常 |
 | AC-3.3 | WHEN modifier 侧解析 RAWFILE 类型 THEN `ArkTSUtils::ParseJsMediaFromResource` 调用 `resourceAdapter->GetRawfile(...)`（`arkts_utils.cpp:2343,2356,2367`） | 正常 |
 | AC-3.4 | WHEN C-API 侧解析 RAWFILE THEN `ResourceConverter::GetRawfilePath` 调用 `resAdapter_->GetRawfile`（`converter.cpp:414,418`） | 正常 |
@@ -98,16 +98,16 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN 属性类型为 `ResourceColor` THEN 接受 number/Color/string/Resource（`frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:25`） | 正常 |
-| AC-5.2 | WHEN 属性类型为 `Length` THEN 接受 string/number/Resource/LengthMetrics（`frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:52`） | 正常 |
-| AC-5.3 | WHEN 属性类型为 `ResourceStr` THEN 接受 string/Resource（`frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:579`） | 正常 |
+| AC-5.1 | WHEN 属性类型为 `ResourceColor` THEN 接受 number/Color/string/Resource（`frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:22`） | 正常 |
+| AC-5.2 | WHEN 属性类型为 `Length` THEN 接受 string/number/Resource/LengthMetrics（`frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:23`） | 正常 |
+| AC-5.3 | WHEN 属性类型为 `ResourceStr` THEN 接受 string/Resource（`frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:418`） | 正常 |
 | AC-5.4 | WHEN `ParseJs*` 收到对象分支 THEN 判定为 `$r` 产物并调用 CompleteResourceObject + GetResourceObject（`js_view_abstract.cpp:7389,7826`） | 正常 |
 
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1 | R-1 | TASK-RES-02 | UT | `jsEnumStyle.js:1082` |
+| AC-1.1 | R-1 | TASK-RES-02 | UT | `frameworks/bridge/declarative_frontend/engine/jsEnumStyle.js:1138` |
 | AC-1.2 | R-1 | TASK-RES-02 | UT | `js_view_abstract.cpp:6481,6439` |
 | AC-1.3 | R-2 | TASK-RES-02 | UT | `js_view_abstract.cpp:6459` |
 | AC-1.4 | R-3 | TASK-RES-02 | UT | `js_view_abstract.cpp:1865,1902` |
@@ -115,16 +115,16 @@
 | AC-2.1 | R-5 | TASK-RES-02 | UT | `arkts_utils.cpp:1065` |
 | AC-2.2 | R-3 | TASK-RES-02 | UT | `arkts_utils.cpp:730,778` |
 | AC-2.3 | R-5 | TASK-RES-02 | UT | `arkts_native_common_bridge.cpp:259` |
-| AC-3.1 | R-6 | TASK-RES-02 | UT | `jsEnumStyle.js:1086` |
+| AC-3.1 | R-6 | TASK-RES-02 | UT | `frameworks/bridge/declarative_frontend/engine/jsEnumStyle.js:1142` |
 | AC-3.2 | R-7 | TASK-RES-02 | UT | `js_view_abstract.cpp:7856` |
 | AC-3.3 | R-7 | TASK-RES-02 | UT | `arkts_utils.cpp:2343` |
 | AC-3.4 | R-7 | TASK-RES-02 | UT | `converter.cpp:414` |
 | AC-4.1 | R-8 | TASK-RES-02 | UT | `theme_utils.cpp:32,49` |
 | AC-4.2 | R-8 | TASK-RES-02 | UT | `theme_utils.cpp:38,49` |
 | AC-4.3 | R-9 | TASK-RES-02 | UT | `theme_utils.cpp:49` |
-| AC-5.1 | R-10 | TASK-RES-02 | UT | `frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:25` |
-| AC-5.2 | R-10 | TASK-RES-02 | UT | `frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:52` |
-| AC-5.3 | R-10 | TASK-RES-02 | UT | `frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:579` |
+| AC-5.1 | R-10 | TASK-RES-02 | UT | `frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:22` |
+| AC-5.2 | R-10 | TASK-RES-02 | UT | `frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:23` |
+| AC-5.3 | R-10 | TASK-RES-02 | UT | `frameworks/bridge/declarative_frontend/ark_component/types/index.d.ts:418` |
 | AC-5.4 | R-1 | TASK-RES-02 | UT | `js_view_abstract.cpp:7389,7826` |
 
 ## 规则定义

@@ -86,7 +86,7 @@
 | ADR-2 | TokenTheme 是否独立于 ThemeManager | TokenThemeStorage 作为全局单例，ThemeManager 通过 scopeId 查询 | TokenTheme 内嵌于 ThemeManager | 全局单例允许跨实例共享主题缓存；scopeId 机制支持局部主题覆盖 | AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
 | ADR-3 | 本地色彩模式与系统色彩模式冲突如何处理 | 查询时临时切换 ResourceManager 到本地模式，查询后恢复系统模式 | 仅使用系统模式，忽略本地差异 | 支持 TokenTheme 级别的独立色彩模式（如某 scope 固定暗色），恢复机制保证系统全局一致性 | AC-3.1, AC-3.2, AC-3.3, AC-3.4 |
 | ADR-4 | Light/Dark Wrapper 是否分离缓存 | themeWrappersLight_ 和 themeWrappersDark_ 分别缓存 | 单一 wrappers 缓存 + colorMode 标记 | 分离缓存避免频繁切换时重建 Wrapper；代价是双倍内存但 Wrapper 实例轻量 | AC-4.1, AC-4.2, AC-4.3 |
-| ADR-5 | 主题多线程构建策略 | 通过 MultiThreadBuildManager::IsThreadSafeNodeScope 判断是否启用多线程构建，themeMultiThreadMutex_ 保护 | 始终单线程构建 | 大型主题构建可并行加速；小主题单线程避免锁开销 | AC-5.1, AC-5.2, AC-5.3 |
+| ADR-5 | 主题多线程构建策略 | 通过 MultiThreadBuildManager::IsThreadSafeNodeScope 判断是否启用多线程构建；多线程路径 GetThemeMultiThread 同样在 themeMultiThreadMutex_ 递归锁保护下执行（`theme_manager_impl.cpp:380-382`），递归锁允许同线程重入 | 始终单线程构建 | 大型主题构建可并行加速；小主题单线程避免锁开销；递归锁语义：同线程可重入、跨线程互斥 | AC-5.1, AC-5.2, AC-5.3 |
 | ADR-6 | TokenThemeStorage 系统主题 ID 约定 | SYSTEM_THEME_LIGHT_ID = -1, SYSTEM_THEME_DARK_ID = -2, INVALID_THEME_SCOPE_ID = -3 | 使用正数 ID | 负数 ID 避免与用户自定义 themeId 冲突；INVALID = -3 作为哨兵值 | AC-2.3, AC-2.4 |
 | ADR-7 | Kit 主题与 Origin 主题优先级 | GetThemeNormal 先查 Kit（GetThemeKit），Kit 返回 nullptr 时 fallback 到 Origin（GetThemeOrigin） | Origin 优先 | Kit 主题为注册式扩展，应覆盖 Origin；保证向后兼容（无 Kit 注册时回退 Origin） | AC-1.1, AC-1.2 |
 
@@ -163,11 +163,12 @@
 ```
 # frameworks/core/components/theme/BUILD.gn
 # 编译目标：ace_engine 核心库
-# 包含文件：theme_manager.cpp, theme_manager_impl.cpp, theme_constants.cpp, theme_style.cpp
+# sources：theme_attributes.cpp, theme_constants.cpp, theme_manager_impl.cpp,
+#          theme_manager_multi_thread.cpp, theme_utils.cpp（无 theme_manager.cpp/token_theme_wrapper.cpp）
 # frameworks/core/components_ng/token_theme/BUILD.gn
-# 包含文件：token_theme_storage.cpp, token_theme_wrapper.cpp
+# sources：token_theme_storage.cpp（无 token_theme_wrapper.cpp）
 # interfaces/inner_api/ace_kit/BUILD.gn
-# 头文件路径：ui/view/theme/token_theme.h, token_theme_wrapper.h
+# 头文件路径：ui/view/theme/token_theme.h, theme.h
 ```
 
 ### bundle.json 变更
@@ -360,6 +361,8 @@ stateDiagram-v2
 | UT | 本地色彩模式临时切换与恢复 | Mock ResourceManager::UpdateColorMode 和 PipelineContext | 验证切换和恢复调用序列 |
 | UT | Light/Dark Wrapper 缓存分离 | 构造不同 colorMode 的 TokenTheme | 验证 themeWrappersLight_/Dark_ 正确路由 |
 | UT | 多线程构建保护 | Mock MultiThreadBuildManager::IsThreadSafeNodeScope | 验证 themeMultiThreadMutex_ 加锁行为 |
+
+可执行验证资产说明：现有仓库无 theme 域专用 UT 目录；上述验证现阶段以代码审查（引用行见调用链与详细设计）+ 手工场景（深浅色切换、WithTheme 局部主题、多线程并发取主题）执行。gtest 计划建议：target 随 frameworks/core/components/theme 测试资产建设补充，建议过滤器 ThemeManagerImplTest.* / TokenThemeStorageTest.*；通过标准：四层解析优先级断言（Kit→Custom→System→Origin）、缓存命中断言、递归锁并发安全断言。
 | 集成 | TokenThemeWrapper ApplyTokenTheme 覆写 | 实现 TestTokenThemeWrapper 子类 | 验证 ApplyTokenTheme 被调用且色彩正确 |
 
 ### 异常传播时序图

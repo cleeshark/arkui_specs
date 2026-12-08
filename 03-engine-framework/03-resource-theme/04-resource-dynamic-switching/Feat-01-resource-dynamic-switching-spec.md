@@ -344,11 +344,11 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|----------|----------|------|
-| 性能 | 颜色模式快速路径 < 100ms，完整路径 < 500ms | UT + 性能测试 | UpdateConfiguration 端到端耗时 |
+| 性能 | 颜色模式快速路径 < 100ms，完整路径 < 500ms | 手工切换场景 HiTrace 打点 UpdateConfiguration→FlushReload 端到端耗时，断言阈值 | Trace 打点记录（执行时归档） |
 | 功耗 | 后台 vsync 仅白名单应用 | 配置检查 | CheckForceVsync 白名单验证 |
-| 内存 | 图片缓存清理后峰值内存下降 | 内存分析 | ClearImageCache 前后对比 |
-| 可靠性 | 配置变更后 UI 一致，无残留旧颜色 | 集成测试 | 端到端颜色切换验证 |
-| 可测试性 | ConfigurationChange 位域可独立测试 | UT | MergeConfig/IsNeedUpdate 单测 |
+| 内存 | 图片缓存清理后峰值内存下降 | 内存 Dump 对比：ClearImageCache 前后峰值断言 | Dump 快照记录（执行时归档） |
+| 可靠性 | 配置变更后 UI 一致，无残留旧颜色 | 手工端到端颜色切换场景（深浅色/语言/折叠展开）+ 代码审查（ChangeTask 分支守卫） | 审查记录 + 手工场景记录 |
+| 可测试性 | ConfigurationChange 位域可独立测试 | 代码审查（MergeConfig/IsNeedUpdate/OnlyColorModeChange 纯函数分支，`interfaces/inner_api/ace_kit/include/ui/resource/resource_configuration.h:36-55`） | 审查记录 |
 | 定界定位 | LOGI/LOGW 日志覆盖 UpdateConfiguration/FlushReload 关键节点 | hilog | 配置变更相关日志 |
 | 自动化维测 | CheckForceVsync 白名单状态可查询 | hilog | GetWhiteListStatus 日志 |
 

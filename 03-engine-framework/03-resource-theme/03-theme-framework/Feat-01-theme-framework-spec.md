@@ -81,7 +81,7 @@
 | AC-3.3 | WHEN `GetTheme(scopeId)` 查询未注册的 scopeId THEN 返回空引用（`token_theme_storage.cpp:67-69`） | 异常 |
 | AC-3.4 | WHEN `CacheClear()` 被调用 THEN `themeCache_` map 被清空，加锁保护 `themeCacheMutex_`（`token_theme_storage.cpp:121-125`） | 正常 |
 | AC-3.5 | WHEN 系统主题 ID 为 -1 THEN 对应 `SYSTEM_THEME_LIGHT_ID`，为 -2 THEN 对应 `SYSTEM_THEME_DARK_ID`（`token_theme_storage.h:61-62`） | 边界 |
-| AC-3.6 | WHEN scopeId 等于 `INVALID_THEME_SCOPE_ID = -3` THEN 查询 `themeScopeMap_` 未命中，返回空引用（`token_theme_storage.h:31, :67-69`） | 边界 |
+| AC-3.6 | WHEN scopeId 等于 `INVALID_THEME_SCOPE_ID = -3` 且该 scope 未注册 THEN 查询 `themeScopeMap_` 未命中，走默认主题回退（常量定义 `frameworks/core/components_ng/token_theme/token_theme_storage.h:33`；运行时未强制校验注册值，若显式注册 -3 则可命中） | 边界 |
 
 ### US-4: 颜色模式分桶缓存
 
@@ -115,10 +115,10 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN AceContainer::UpdateConfiguration 被调用 THEN 依次执行 `themeManager->UpdateConfig` → `ResourceManager::UpdateResourceConfig` → `themeManager->LoadResourceThemes`（`adapter/ohos/entrance/ace_container.cpp:3784-3788`） | 正常 |
+| AC-6.1 | WHEN AceContainer::UpdateConfiguration（`:3969`）被调用 THEN BuildResConfig（`:3982`）后，非 abilityLevel 分支执行 `themeManager->UpdateConfig` → `ResourceManager::UpdateResourceConfig`（`:3989-3993`），随后无条件 `themeManager->LoadResourceThemes`（`:3994`） | 正常 |
 | AC-6.2 | WHEN `LoadResourceThemes()` 执行 THEN `themes_`/`themeWrappersLight_`/`themeWrappersDark_` 被清空，`TokenThemeStorage::CacheClear()` 被调用（`theme_manager_impl.cpp:493-499`, `adapter/ohos/entrance/ace_container.cpp:3675`） | 正常 |
 | AC-6.3 | WHEN 颜色模式仅变更（OnlyColorModeChange）THEN 走快速路径：`ReloadThemeCache()` → `OnFrontUpdated()` → `UpdateColorMode()` → `NotifyColorModeChange()`，跳过完整 FlushReload（`adapter/ohos/entrance/ace_container.cpp:3789-3793`） | 正常 |
-| AC-6.4 | WHEN `NotifyColorModeChange(colorMode)` 执行 THEN 使用 400ms FRICTION 动画曲线包裹 `rootNode->NotifyColorModeChange(colorMode)` 遍历（`frameworks/core/pipeline_ng/pipeline_context.cpp:7621-7650`） | 正常 |
+| AC-6.4 | WHEN `NotifyColorModeChange(colorMode)` 执行 THEN 经 AnimationUtils::Animate 以 400ms FRICTION 动画包裹 `rootNode->NotifyColorModeChange(colorMode)` 遍历与 FlushUITasks（`frameworks/core/pipeline_ng/pipeline_context.cpp:8301-8325`，无 onShow_ 条件分支） | 正常 |
 
 ### US-7: 多线程主题构建
 
@@ -157,13 +157,13 @@
 | R-5 | 行为 | LoadResourceThemes() 调用 | themes_/themeWrappersLight_/themeWrappersDark_ 全部 clear + LoadTheme 重建 | — | AC-2.2 |
 | R-6 | 行为 | TokenThemeStorage::GetTheme(scopeId=0) | 返回 GetDefaultTheme() | scopeId=0 为系统默认 | AC-3.1 |
 | R-7 | 行为 | TokenThemeStorage::GetTheme(scopeId) 已注册 | themeScopeMap_ 查 themeId → themeCache_ 查实例 | 未注册返回空引用 | AC-3.2, AC-3.3 |
-| R-8 | 边界 | scopeId == INVALID_THEME_SCOPE_ID(-3) | themeScopeMap_ 未命中，返回空引用 | — | AC-3.6 |
+| R-8 | 边界 | scopeId == INVALID_THEME_SCOPE_ID(-3) 且未注册 | themeScopeMap_ 未命中，走默认主题回退 | 常量仅为保留占位（`token_theme_storage.h:33`），运行时不校验注册值 | AC-3.6 |
 | R-9 | 行为 | GetThemeWrappers(mode) | DARK → themeWrappersDark_，LIGHT → themeWrappersLight_ | UNDEFINED 归到 LIGHT 分桶 | AC-4.1, AC-4.2, AC-4.3 |
 | R-10 | 行为 | GetThemeKit 中 localMode != systemMode | 临时切换 ResourceManager 到 systemMode，Build 后恢复 localMode | 仅普通主题（非 Wrapper） | AC-5.1 |
 | R-11 | 行为 | GetThemeOrigin(type, scopeId) 中 themeMode != currentMode | 临时切换 ResourceManager 到 themeMode，Build 后恢复 currentMode | 仅 Wrapper 主题 | AC-5.2 |
-| R-12 | 行为 | AceContainer::UpdateConfiguration | themeManager->UpdateConfig → LoadResourceThemes → NotifyColorModeChange | — | AC-6.1 |
+| R-12 | 行为 | AceContainer::UpdateConfiguration | BuildResConfig → 非 abilityLevel 分支执行 UpdateConfig + UpdateResourceConfig → 无条件 LoadResourceThemes → hasBrandColorChanged 时 ReloadThemeCacheForSkin | abilityLevel 为 true 时跳过 UpdateConfig/UpdateResourceConfig（`ace_container.cpp:3989-3994`） | AC-6.1 |
 | R-13 | 行为 | OnlyColorModeChange() 为 true | 走快速路径：ReloadThemeCache + UpdateColorMode，跳过完整 FlushReload | — | AC-6.3 |
-| R-14 | 行为 | NotifyColorModeChange(colorMode) | 400ms FRICTION 动画包裹 rootNode->NotifyColorModeChange | onShow_ 为 false 时同步执行 | AC-6.4 |
+| R-14 | 行为 | NotifyColorModeChange(colorMode) | AnimationUtils::Animate 以 400ms FRICTION 包裹 rootNode->NotifyColorModeChange + FlushUITasks | 无 onShow_ 条件分支，动画包裹为无条件路径（`frameworks/core/pipeline_ng/pipeline_context.cpp:8301-8325`） | AC-6.4 |
 | R-15 | 行为 | MultiThreadBuildManager::IsThreadSafeNodeScope() | GetTheme 走 GetThemeMultiThread，否则 recursive_mutex 保护 | — | AC-7.1, AC-7.2, AC-7.3 |
 
 ---
@@ -274,9 +274,9 @@
 
 ## 兼容性声明
 
-- **已有 API 行为变更:** 是
-  - `LoadResourceThemes` API 12+ 新增 `TokenThemeStorage::CacheClear()` 调用，主题变更时同步清理 Token 主题缓存（AC-2.2, AC-6.2）
-  - `GetTheme(type, scopeId)` API 12+ 新增颜色模式临时切换逻辑（AC-5.2）
+- **已有 API 行为变更:** 否
+  - API 12+ 新增能力：GetTheme(type, scopeId) 颜色模式临时切换重载（AC-5.2）、TokenThemeStorage 作用域缓存（AC-2.x/AC-3.x），旧签名行为不变
+  - `LoadResourceThemes` 主链无 `TokenThemeStorage::CacheClear()` 直接调用边（主题重建经 LoadResourceThemesInner 的 themes_.clear()），CacheClear 为独立清理接口（AC-2.2, AC-6.2）
 - **配置文件格式变更:** 否
 - **数据存储格式变更:** 否
 - **最低支持版本:** API 7
