@@ -105,46 +105,46 @@
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
-| AC-01 | （R-001） | 正常 |
-| AC-02 | （R-001） | 正常 |
-| AC-03 | （R-001） | 正常 |
-| AC-04 | （R-002） | 正常 |
-| AC-05 | （R-002） | 正常 |
-| AC-06 | （R-004） | 正常 |
-| AC-07 | （R-004） | 正常 |
-| AC-08 | （R-006） | 正常 |
-| AC-09 | （R-004） | 正常 |
-| AC-10 | （R-007） | 正常 |
-| AC-11 | （R-002） | 正常 |
-| AC-12 | （R-009） | 正常 |
-| AC-13 | （R-009） | 正常 |
-| AC-14 | （R-009） | 正常 |
-| AC-15 | （R-009） | 正常 |
-| AC-16 | （R-008） | 正常 |
-| AC-17 | （R-009） | 正常 |
-| AC-18 | （R-003） | 正常 |
+| AC-01 | （R-1） | 正常 |
+| AC-02 | （R-1） | 正常 |
+| AC-03 | （R-1） | 正常 |
+| AC-04 | （R-2） | 正常 |
+| AC-05 | （R-2） | 正常 |
+| AC-06 | （R-4） | 正常 |
+| AC-07 | （R-4） | 正常 |
+| AC-08 | （R-6） | 正常 |
+| AC-09 | （R-4） | 正常 |
+| AC-10 | （R-7） | 正常 |
+| AC-11 | （R-2） | 正常 |
+| AC-12 | （R-9） | 正常 |
+| AC-13 | （R-9） | 正常 |
+| AC-14 | （R-9） | 正常 |
+| AC-15 | （R-9） | 正常 |
+| AC-16 | （R-8） | 正常 |
+| AC-17 | （R-9） | 正常 |
+| AC-18 | （R-3） | 正常 |
 ## 验收追溯
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
-| AC-01 | R-001 | TASK-01 | 代码审查 | 代码审查 |
-| AC-02 | R-001 | TASK-01 | 代码审查 | 代码审查 |
-| AC-03 | R-001 | TASK-01 | 代码审查 | 代码审查 |
-| AC-04 | R-002 | TASK-01 | 代码审查 | 代码审查 |
-| AC-05 | R-002 | TASK-01 | 代码审查 | 代码审查 |
-| AC-06 | R-004 | TASK-01 | 代码审查 | 代码审查 |
-| AC-07 | R-004 | TASK-01 | 代码审查 | 代码审查 |
-| AC-08 | R-006 | TASK-01 | 代码审查 | 代码审查 |
-| AC-09 | R-004 | TASK-01 | 代码审查 | 代码审查 |
-| AC-10 | R-007 | TASK-01 | 代码审查 | 代码审查 |
-| AC-11 | R-002 | TASK-01 | 代码审查 | 代码审查 |
-| AC-12 | R-009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-13 | R-009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-14 | R-009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-15 | R-009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-16 | R-008 | TASK-01 | 代码审查 | 代码审查 |
-| AC-17 | R-009 | TASK-01 | 代码审查 | 代码审查 |
-| AC-18 | R-003 | TASK-01 | 代码审查 | 代码审查 |
+| AC-01 | R-1 | TASK-01 | 代码审查 | 代码审查 |
+| AC-02 | R-1 | TASK-01 | 代码审查 | 代码审查 |
+| AC-03 | R-1 | TASK-01 | 代码审查 | 代码审查 |
+| AC-04 | R-2 | TASK-01 | 代码审查 | 代码审查 |
+| AC-05 | R-2 | TASK-01 | 代码审查 | 代码审查 |
+| AC-06 | R-4 | TASK-01 | 代码审查 | 代码审查 |
+| AC-07 | R-4 | TASK-01 | 代码审查 | 代码审查 |
+| AC-08 | R-6 | TASK-01 | 代码审查 | 代码审查 |
+| AC-09 | R-4 | TASK-01 | 代码审查 | 代码审查 |
+| AC-10 | R-7 | TASK-01 | 代码审查 | 代码审查 |
+| AC-11 | R-2 | TASK-01 | 代码审查 | 代码审查 |
+| AC-12 | R-9 | TASK-01 | 代码审查 | 代码审查 |
+| AC-13 | R-9 | TASK-01 | 代码审查 | 代码审查 |
+| AC-14 | R-9 | TASK-01 | 代码审查 | 代码审查 |
+| AC-15 | R-9 | TASK-01 | 代码审查 | 代码审查 |
+| AC-16 | R-8 | TASK-01 | 代码审查 | 代码审查 |
+| AC-17 | R-9 | TASK-01 | 代码审查 | 代码审查 |
+| AC-18 | R-3 | TASK-01 | 代码审查 | 代码审查 |
 
 ---
 
@@ -169,15 +169,15 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |--------|--------|----------|----------|
-| VM-01 | R-001 | 代码审查 `IsPerformanceCheckEnabled()` 的 HiChecker 调用和 OR 逻辑 | `adapter/ohos/osal/ace_checker.cpp:52-55`（HICHECKER_EXISTS 分支）、`adapter/ohos/osal/ace_checker.cpp:94-97`（非 HICHECKER 分支） |
-| VM-02 | R-002 | 代码审查匿名命名空间中的 8 个常量定义及其与静态成员的绑定 | `adapter/ohos/osal/ace_checker.cpp:29-36`、`adapter/ohos/osal/ace_checker.cpp:39-46` |
-| VM-03 | R-003 | 代码审查 `InitPerformanceParameters` 的 `system::GetIntParameter` 调用和参数命名 | `adapter/ohos/osal/ace_checker.cpp:64-78` |
-| VM-04 | R-004 | 代码审查 `AceScopedPerformanceCheck` 析构和 `AceScopedTracker` 析构的时间单位转换 | `ace_performance_check.cpp:97`、`ace_tracker.cpp:51` |
-| VM-05 | R-005 | 代码审查 `CheckIsRuleContainsPage` 的 WebSocket 分支和 JSON 遍历逻辑 | `ace_performance_check.cpp:108-138` |
-| VM-06 | R-006 | 代码审查 `RecordVsyncTimeout` 中 nodeTag 过滤条件 | `ace_performance_check.cpp:319-320` |
-| VM-07 | R-007 | 代码审查 `RecordForEachItemsCount` 的 codeRow 聚合和 items+1 逻辑 | `ace_performance_check.cpp:220-228, 358` |
-| VM-08 | R-008 | 代码审查 `SetRecordingStatus` 的 STATIC_API 栈操作 | `ace_performance_monitor.cpp:110-128` |
-| VM-09 | R-009 | 代码审查 `GetTimePoint` 的开关检查和各 Record 方法的隐式依赖 | `ace_performance_monitor.cpp:29-34` |
+| VM-01 | R-1 | 代码审查 `IsPerformanceCheckEnabled()` 的 HiChecker 调用和 OR 逻辑 | `adapter/ohos/osal/ace_checker.cpp:52-55`（HICHECKER_EXISTS 分支）、`adapter/ohos/osal/ace_checker.cpp:94-97`（非 HICHECKER 分支） |
+| VM-02 | R-2 | 代码审查匿名命名空间中的 8 个常量定义及其与静态成员的绑定 | `adapter/ohos/osal/ace_checker.cpp:29-36`、`adapter/ohos/osal/ace_checker.cpp:39-46` |
+| VM-03 | R-3 | 代码审查 `InitPerformanceParameters` 的 `system::GetIntParameter` 调用和参数命名 | `adapter/ohos/osal/ace_checker.cpp:64-78` |
+| VM-04 | R-4 | 代码审查 `AceScopedPerformanceCheck` 析构和 `AceScopedTracker` 析构的时间单位转换 | `ace_performance_check.cpp:97`、`ace_tracker.cpp:51` |
+| VM-05 | R-5 | 代码审查 `CheckIsRuleContainsPage` 的 WebSocket 分支和 JSON 遍历逻辑 | `ace_performance_check.cpp:108-138` |
+| VM-06 | R-6 | 代码审查 `RecordVsyncTimeout` 中 nodeTag 过滤条件 | `ace_performance_check.cpp:319-320` |
+| VM-07 | R-7 | 代码审查 `RecordForEachItemsCount` 的 codeRow 聚合和 items+1 逻辑 | `ace_performance_check.cpp:220-228, 358` |
+| VM-08 | R-8 | 代码审查 `SetRecordingStatus` 的 STATIC_API 栈操作 | `ace_performance_monitor.cpp:110-128` |
+| VM-09 | R-9 | 代码审查 `GetTimePoint` 的开关检查和各 Record 方法的隐式依赖 | `ace_performance_monitor.cpp:29-34` |
 | VM-10 | R-010、AC-01、AC-02、AC-03、AC-04、AC-05、AC-06、AC-07、AC-08、AC-09、AC-10、AC-11、AC-12、AC-13、AC-14、AC-15、AC-16、AC-17、AC-18 | 代码审查 `AceScoringLog::Init` 的 call_once 和 isDebuggingEnabled_ 门控 | `ace_scoring_log.cpp:53-63`、`ace_scoring_log.cpp:34, 67` |
 
 ---

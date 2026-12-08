@@ -13,7 +13,7 @@
 | 状态 | Baselined |
 | 复杂度 | 标准 |
 
-> 本 Feat 锁定 UiSession SA 验证服务与 hidumper 命令路由：ui_sa SystemAbility（SA_ID=16666）注册、DUMP_MAP 25 条命令路由、getArkUIService via WindowManager::GetUIContentRemoteObj 获取服务代理、EnsureConnected 自动连接模式、hidumper 命令调用、-tofile 结果文件输出、Connect handler、GetVisibleInspectorTree handler、RegisterContentChangeCallback handler、page translate hidumper 命令。不涉及 IPC 安全框架（Feat-01）、InspectorTree 查询（Feat-02）、事件上报门控（Feat-03）、命令下发（Feat-04）、翻译能力（Feat-05）、内容变化检测（Feat-06）、查询辅助 Dump（Feat-07）。
+> 本 Feat 锁定 UiSession SA 验证服务与 hidumper 命令路由：ui_sa SystemAbility（SA_ID=16666）注册、DUMP_MAP 31 条命令路由、getArkUIService via WindowManager::GetUIContentRemoteObj 获取服务代理、EnsureConnected 自动连接模式、hidumper 命令调用、-tofile 结果文件输出、Connect handler、GetVisibleInspectorTree handler、RegisterContentChangeCallback handler、page translate hidumper 命令。不涉及 IPC 安全框架（Feat-01）、InspectorTree 查询（Feat-02）、事件上报门控（Feat-03）、命令下发（Feat-04）、翻译能力（Feat-05）、内容变化检测（Feat-06）、查询辅助 Dump（Feat-07）。
 
 ## 本次变更范围（Delta）
 
@@ -22,7 +22,7 @@
 | 类型 | 内容 | 说明 |
 |------|------|------|
 | ADDED | ui_sa SystemAbility SA_ID=16666 注册规格 | ui_sa_service.cpp:1-754 SA 注册为 SystemAbility，SA_ID=16666 |
-| ADDED | DUMP_MAP 25 条命令路由规格 | ui_sa_service.cpp:1-754 DUMP_MAP 映射 hidumper 命令至对应 handler |
+| ADDED | DUMP_MAP 31 条命令路由规格 | ui_sa_service.cpp:1-754 DUMP_MAP 映射 hidumper 命令至对应 handler |
 | ADDED | getArkUIService via WindowManager::GetUIContentRemoteObj 规格 | ui_sa_service.cpp:1-754 通过 WindowManager::GetUIContentRemoteObj 获取 UiSession 服务代理 |
 | ADDED | EnsureConnected 自动连接模式规格 | ui_sa_service.cpp:1-754 自动连接 UiSession 服务，连接失败时重试 |
 | ADDED | hidumper 命令调用规格 | ui_sa_service.cpp:1-754 hidumper 命令通过 DUMP_MAP 路由至对应 handler |
@@ -47,7 +47,7 @@
 ### US-1: SA 注册与 DUMP_MAP 命令路由
 
 **作为** 系统服务开发者
-**我想要** ui_sa 以 SA_ID=16666 注册为 SystemAbility，DUMP_MAP 路由 25 条 hidumper 命令至对应 handler
+**我想要** ui_sa 以 SA_ID=16666 注册为 SystemAbility，DUMP_MAP 路由 31 条 hidumper 命令至对应 handler
 **以便** hidumper 工具可通过 SA 服务调用 UiSession 各项诊断和查询能力
 
 | AC编号 | 验收标准 | 类型 |
@@ -55,7 +55,7 @@
 | AC-1.1 | WHEN ui_sa 以 SA_ID=16666 注册 THEN 系统可通过 SA ID 查找和连接 UiSession SA 服务。来源：`ui_sa_service.cpp:1-754` | 正常 |
 | AC-1.2 | WHEN hidumper 命令被调用 THEN DUMP_MAP 路由命令至对应 handler 函数执行。来源：`ui_sa_service.cpp:1-754` | 正常 |
 | AC-1.3 | WHEN hidumper 命令不在 DUMP_MAP 中 THEN 返回未知命令提示，不执行任何 handler。来源：`ui_sa_service.cpp:1-754` | 异常 |
-| AC-1.4 | WHEN DUMP_MAP 包含 25 条命令 THEN 每条命令映射至唯一 handler 函数。来源：`ui_sa_service.cpp:1-754` | 正常 |
+| AC-1.4 | WHEN DUMP_MAP 包含 31 条命令 THEN 每条命令映射至唯一 handler 函数。来源：`ui_sa_service.cpp:1-754` | 正常 |
 
 ### US-2: getArkUIService 与 EnsureConnected 自动连接
 
@@ -118,7 +118,7 @@
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
 | R-1 | 行为 | SA_ID 16666 注册 | ui_sa 以 SA_ID=16666 注册为 SystemAbility，系统可通过 SA ID 查找和连接 UiSession SA 服务。注册信息在 16666.json 和 ui_sa.cfg 中定义。 | SA_ID=16666 为固定值，不可更改 | AC-1.1 |
-| R-2 | 行为 | DUMP_MAP 命令路由 | hidumper 命令通过 DUMP_MAP 路由至对应 handler 函数执行。DUMP_MAP 包含 25 条命令，每条映射至唯一 handler。未知命令返回提示不执行 handler。 | 25 条命令为固定映射表 | AC-1.2 / AC-1.3 / AC-1.4 / AC-3.2 / AC-3.3 |
+| R-2 | 行为 | DUMP_MAP 命令路由 | hidumper 命令通过 DUMP_MAP 路由至对应 handler 函数执行。DUMP_MAP 包含 31 条命令，每条映射至唯一 handler。未知命令返回提示不执行 handler。 | 31 条命令为固定映射表 | AC-1.2 / AC-1.3 / AC-1.4 / AC-3.2 / AC-3.3 |
 | R-3 | 行为 | getArkUIService via WindowManager | 通过 WindowManager::GetUIContentRemoteObj 获取 UiSession 服务代理。获取失败时 handler 返回错误提示不执行查询。 | WindowManager::GetUIContentRemoteObj 为系统 API | AC-2.1 / AC-2.4 |
 | R-4 | 恢复 | EnsureConnected 自动连接 | 检测连接可用：使用当前连接继续执行 handler。检测连接不可用：自动重新连接 UiSession 服务，连接失败时重试。 | 自动连接模式保证 SA handler 执行前连接可用 | AC-2.2 / AC-2.3 |
 | R-5 | 行为 | -tofile 结果文件输出 | -tofile 命令将 dump 结果输出至指定文件路径持久化存储。指定文件路径不可写时回退至标准输出。 | -tofile 为 hidumper 标准参数 | AC-4.1 / AC-4.2 |

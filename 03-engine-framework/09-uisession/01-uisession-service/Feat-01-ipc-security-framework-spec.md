@@ -77,7 +77,7 @@
 | AC-3.1 | WHEN SA 进程死亡触发 UiReportProxyRecipient::OnRemoteDied THEN 按 ordered locks → state reset → manager calls 顺序执行清理（ADR-6）。来源：`ui_content_proxy.cpp:134-162` | 正常 |
 | AC-3.2 | WHEN ordered locks 阶段 THEN 获取 processMapMutex_、webFocusEventMutex_ 等锁，防止并发访问已失效数据。来源：`ui_content_proxy.cpp:134-140` | 正常 |
 | AC-3.3 | WHEN state reset 阶段 THEN 执行 EraseProcessId(key, pid) 移除进程映射、reportObjectMap_ erase pid 移除 proxy 对象、fetch_sub 所有 9 个 atomic 事件计数器恢复注册计数、webFocusEventRegistered_ reset false。来源：`ui_content_proxy.cpp:141-152` | 正常 |
-| AC-3.4 | WHEN manager calls 阶段且 pageTranslateOwnerPid_ 匹配死亡进程 THEN 调用 ResetTranslate() 和 ResetPageTransition() 清理翻译回调资源。来源：`ui_content_proxy.cpp:153-162` | 正常 |
+| AC-3.4 | WHEN manager calls 阶段且 pageTranslateOwnerPid_ 匹配死亡进程 THEN 调用 ResetTranslate() 和 ResetPageTranslate() 清理翻译回调资源。来源：`ui_content_proxy.cpp:153-162` | 正常 |
 | AC-3.5 | WHEN SA 死亡清理违反 ordered locks → state reset → manager calls 顺序 THEN 可能导致悬空引用或并发访问已失效数据。来源：`ui_content_proxy.cpp:134-162`（ADR-6 强制要求此顺序） | 异常 |
 
 ### US-4: 事件广播模式（所有已连接 SA）
@@ -123,7 +123,7 @@
 | R-4 | 行为 | SaveReportStub 存储 UiReportProxy | 按 pid 存入 reportObjectMap_，后续所有 Report* 方法通过该 proxy 广播上报至 SA 进程。 | reportObjectMap_ 为 map<int32_t, sptr<IRemoteObject>>，每 pid 一个 slot | AC-2.2 |
 | R-5 | 行为 | ConnectInner 成功后 SendBaseInfo 调用 | 将当前 app 基础信息（页面名、窗口尺寸等）通过 UiReportProxy 推送至 SA 进程，确保 SA 在连接建立后立即获得初始状态。 | SendBaseInfo 仅在首次 Connect 后调用一次 | AC-2.4 |
 | R-6 | 行为 | SA 进程死亡 OnRemoteDied ordered locks 阶段 | 获取 processMapMutex_、webFocusEventMutex_ 等锁，防止并发访问已失效数据。ordered locks 保证清理序列无并发干扰。 | 锁获取顺序必须固定，违反顺序可能导致死锁 | AC-3.1 / AC-3.2 |
-| R-7 | 行为 | SA 进程死亡 OnRemoteDied state reset + manager calls 阶段 | EraseProcessId(key, pid) 移除进程映射 → reportObjectMap_ erase pid → fetch_sub 所有 9 个 atomic 计数器 → webFocusEventRegistered_ reset false → if pageTranslateOwnerPid_ matches: ResetTranslate() + ResetPageTransition()。 | ResetTranslate/ResetPageTransition 仅在 pageTranslateOwnerPid_ 匹配时调用 | AC-3.3 / AC-3.4 |
+| R-7 | 行为 | SA 进程死亡 OnRemoteDied state reset + manager calls 阶段 | EraseProcessId(key, pid) 移除进程映射 → reportObjectMap_ erase pid → fetch_sub 所有 9 个 atomic 计数器 → webFocusEventRegistered_ reset false → if pageTranslateOwnerPid_ matches: ResetTranslate() + ResetPageTranslate()。 | ResetTranslate/ResetPageTranslate 仅在 pageTranslateOwnerPid_ 匹配时调用 | AC-3.3 / AC-3.4 |
 | R-8 | 异常 | SA 死亡清理违反 ordered locks → state reset → manager calls 顺序 | 可能导致悬空引用或并发访问已失效数据。规格要求严格遵循此顺序（ADR-6）。 | 不允许在 state reset 之前调 manager calls，不允许在 locks 释放后做 state reset | AC-3.5 |
 | R-9 | 行为 | Report*Event 方法事件广播 | 遍历 reportObjectMap_ 中所有已注册 SA 进程的 UiReportProxy 逐一发送 IPC 上报，不做定向发送。广播模式保证所有 SA 工具同步收到事件（ADR-1）。 | reportObjectMap_ 为空时不发送 IPC，atomic 计数器仍正确维护 | AC-4.1 / AC-4.2 / AC-4.3 |
 
@@ -213,7 +213,7 @@ N/A，全部为 InnerApi（框架内部 IPC 接口）。无 Public/System API �
 | # | 触发条件 | 预期行为 | 关联 AC |
 |---|----------|----------|---------|
 | 1 | SA 进程死亡通知 | ordered locks → state reset → manager calls | AC-3.1 |
-| 2 | pageTranslateOwnerPid_ 匹配死亡进程 | ResetTranslate() + ResetPageTransition() | AC-3.4 |
+| 2 | pageTranslateOwnerPid_ 匹配死亡进程 | ResetTranslate() + ResetPageTranslate() | AC-3.4 |
 
 ## 兼容性声明
 

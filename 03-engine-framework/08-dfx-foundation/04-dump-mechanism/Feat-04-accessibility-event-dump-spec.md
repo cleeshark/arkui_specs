@@ -13,7 +13,7 @@
 | 状态 | Baselined |
 | 复杂度 | 标准 |
 
-> 本 Feat 锁定 ArkUI ace_engine 中可访问性（Accessibility）Dump 与事件（Event）Dump 两类 hidumper 调试能力。可访问性侧覆盖 DumpMode 模式分发（23 种模式）、DumpInfoArgument 参数结构、AccessibilityHidumper 静态参数解析、JsAccessibilityManager NG 无障碍树 Dump（文本/JSON/简化三模式）、第三方无障碍 Dump。事件侧覆盖 EventManager 事件树 Dump（含 count 限制）、触摸点历史 Dump、事件快照数据结构（FrameNodeSnapshot / TouchPointSnapshot / AxisSnapshot / SmartGestureExecutionSnapshot / EventTree / EventTreeRecord / EventTouchInfo / EventTouchInfoRecord）。不涉及 Trace 基础设施（Feat-01）、帧调度 Jank 报告（Feat-02）。
+> 本 Feat 锁定 ArkUI ace_engine 中可访问性（Accessibility）Dump 与事件（Event）Dump 两类 hidumper 调试能力。可访问性侧覆盖 DumpMode 模式分发（22 种模式）、DumpInfoArgument 参数结构、AccessibilityHidumper 静态参数解析、JsAccessibilityManager NG 无障碍树 Dump（文本/JSON/简化三模式）、第三方无障碍 Dump。事件侧覆盖 EventManager 事件树 Dump（含 count 限制）、触摸点历史 Dump、事件快照数据结构（FrameNodeSnapshot / TouchPointSnapshot / AxisSnapshot / SmartGestureExecutionSnapshot / EventTree / EventTreeRecord / EventTouchInfo / EventTouchInfoRecord）。不涉及 Trace 基础设施（Feat-01）、帧调度 Jank 报告（Feat-02）。
 
 ## 本次变更范围（Delta）
 
@@ -21,7 +21,7 @@
 
 | 类型 | 内容 | 说明 |
 |------|------|------|
-| ADDED | AccessibilityHidumper 参数解析规格 | accessibility_hidumper.h:37-60 定义 DumpMode 枚举（23 种模式）；:62-91 定义 DumpInfoArgument 参数结构；:99-115 定义 AccessibilityHidumper 静态方法 DumpProcessInjectActionParameters / DumpProcessExecuteActionParameters / DumpProcessCustomActionParameters |
+| ADDED | AccessibilityHidumper 参数解析规格 | accessibility_hidumper.h:37-60 定义 DumpMode 枚举（22 种模式）；:62-91 定义 DumpInfoArgument 参数结构；:99-115 定义 AccessibilityHidumper 静态方法 DumpProcessInjectActionParameters / DumpProcessExecuteActionParameters / DumpProcessCustomActionParameters |
 | ADDED | OSAL 无障碍 Dump 辅助规格 | accessibility_hidumper_osal.h:67-77 定义 AccessibilityManagerHidumper，提供 ConvertAccessibilityAction / ConvertActionTypeToString / DumpCustomActionTest |
 | ADDED | NG 无障碍树 Dump 规格定义 | adapter/ohos/osal/js_accessibility_manager.h:584 声明 OnDumpInfoNG；:823-832 声明 DumpTreeNG 系列（useWindowId 重载 / 递归重载 / SafeArea / CommonInfo / Simplify / AccessibilityNode）；:965 声明 DumpTreeNodeInfoInJson；:587 声明 DumpTree |
 | ADDED | NG 无障碍树 Dump 实现规格 | adapter/ohos/osal/js_accessibility_manager.cpp:5036 OnDumpInfoNG 参数校验与分发；:5055 ChooseDumpEvent switch on DumpMode；:4834 DumpTreeNG(useWindowId) 入口；:5666 DumpTreeNodeInfoNG 节点信息；:5706 DumpTreeNodeSafeAreaInfoNg 安全区域；:5780 DumpTreeNodeCommonInfoNg 通用属性；:5827 DumpTreeNodeSimplifyInfoNG 简化模式；:5835 DumpTreeAccessibilityNodeNG 虚拟节点；:5859 DumpTreeNG(递归)；:5914 DumpTree 入口（NG 与 legacy 分发）；:10211 DumpTreeNodeInfoInJson JSON 格式 |
@@ -50,11 +50,11 @@
 
 **作为** 可访问性调试开发者
 **我想要** hidumper 命令经 DumpInfoArgument 结构解析后，按 DumpMode 枚举分发到对应的 dump 处理逻辑
-**以便** 一条 hidumper 入口可支持 23 种不同的无障碍调试模式
+**以便** 一条 hidumper 入口可支持 22 种不同的无障碍调试模式
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-1.1 | WHEN DumpMode 枚举被引用 THEN 包含 23 个值：TREE / NODE / HANDLE_EVENT / HOVER_TEST / EVENT_TEST / INJECT_ACTION_TEST / EMBED_SEARCH_TEST / EMBED_HOVER_TEST / SPECIFIC_SEARCH_TEST / SET_CHECKLIST_TEST / GET_CHECKLIST_TEST / EXECUTE_ACTION_TEST / WEB_ACC_DUMP / CUSTOM_ACTION_TEST / SET_COMPONENT_TYPE_TEST / CLEAR_COMPONENT_TYPE_TEST / SET_CUSTOM_PROPERTY / GET_CUSTOM_PROPERTY / ADD_VIRTUAL_NODE / REMOVE_VIRTUAL_NODE / GET_VIRTUAL_NODE / PERFORM_VIRTUAL_NODE_ACTION_TEST。来源：`accessibility_hidumper.h:37-60` | 正常 |
+| AC-1.1 | WHEN DumpMode 枚举被引用 THEN 包含 22 个值：TREE / NODE / HANDLE_EVENT / HOVER_TEST / EVENT_TEST / INJECT_ACTION_TEST / EMBED_SEARCH_TEST / EMBED_HOVER_TEST / SPECIFIC_SEARCH_TEST / SET_CHECKLIST_TEST / GET_CHECKLIST_TEST / EXECUTE_ACTION_TEST / WEB_ACC_DUMP / CUSTOM_ACTION_TEST / SET_COMPONENT_TYPE_TEST / CLEAR_COMPONENT_TYPE_TEST / SET_CUSTOM_PROPERTY / GET_CUSTOM_PROPERTY / ADD_VIRTUAL_NODE / REMOVE_VIRTUAL_NODE / GET_VIRTUAL_NODE / PERFORM_VIRTUAL_NODE_ACTION_TEST。来源：`accessibility_hidumper.h:37-60` | 正常 |
 | AC-1.2 | WHEN DumpInfoArgument 结构默认构造 THEN useWindowId=false、mode=DumpMode::TREE、isDumpSimplify=false、verbose=false、rootId=-1、pointX=0、pointY=0、nodeId=-1、action=0、eventId=-1、virtualNodeId=-1、containerId=-1、webAccId=-1、focusMoveRule=-1、webAccFun="tree"。来源：`accessibility_hidumper.h:62-91` | 正常 |
 | AC-1.3 | WHEN AccessibilityHidumper::DumpProcessInjectActionParameters(params, nodeId, result, actionType) 被调用 THEN 从 params 向量解析注入动作参数，成功返回 true 并填充 nodeId / result / actionType 输出参数。来源：`accessibility_hidumper.h:101-105` | 正常 |
 | AC-1.4 | WHEN AccessibilityHidumper::DumpProcessCustomActionParameters(params, nodeId, actionName, listActions) 被调用 THEN 从 params 解析自定义动作参数，填充 nodeId / actionName / listActions。来源：`accessibility_hidumper.h:110-114` | 正常 |
@@ -184,15 +184,15 @@
 
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
-| R-1 | 行为 | DumpMode 枚举引用 | 枚举定义 23 种无障碍 dump 模式，覆盖树/节点/事件/悬停/动作注入/Web/自定义属性/虚拟节点等场景。 | 枚举值为隐式序号 0-22。 | AC-1.1 |
+| R-1 | 行为 | DumpMode 枚举引用 | 枚举定义 22 种无障碍 dump 模式，覆盖树/节点/事件/悬停/动作注入/Web/自定义属性/虚拟节点等场景。 | 枚举值为隐式序号 0-22。 | AC-1.1 |
 | R-2 | 行为 | DumpInfoArgument 默认构造 | 所有字段使用默认值初始化，mode 默认 TREE，nodeId/rootId/webAccId 默认 -1 表示未指定。 | 自定义属性字段 customEnabled 默认 true，其余布尔默认 false。 | AC-1.2 |
 | R-3 | 行为 | AccessibilityHidumper 静态参数解析 | DumpProcessInjectActionParameters / DumpProcessExecuteActionParameters / DumpProcessCustomActionParameters 从 params 向量解析对应参数并填充输出引用。 | 解析失败返回 false。 | AC-1.3 / AC-1.4 |
 | R-4 | 行为 | OnDumpInfoNG 入口调用 | 先 CheckDumpInfoParams 校验，再 GetDumpInfoArgument 解析，再 ChooseDumpEvent 分发。三步顺序执行。 | CheckDumpInfoParams 失败输出 "Error: invalid arguments!" 并 return。 | AC-2.1 |
-| R-5 | 行为 | ChooseDumpEvent 模式分发 | switch on argument.mode 将 23 种 DumpMode 分发到对应的 dump 处理方法。 | TREE→DumpTreeNG、NODE→DumpPropertyNG、HANDLE_EVENT→DumpHandleEvent、HOVER_TEST→DumpHoverTestNG 等。 | AC-2.2 / AC-2.3 |
+| R-5 | 行为 | ChooseDumpEvent 模式分发 | switch on argument.mode 将 22 种 DumpMode 分发到对应的 dump 处理方法。 | TREE→DumpTreeNG、NODE→DumpPropertyNG、HANDLE_EVENT→DumpHandleEvent、HOVER_TEST→DumpHoverTestNG 等。 | AC-2.2 / AC-2.3 |
 | R-6 | 边界 | ChooseDumpEvent default 分支 | 不匹配任何 DumpMode case 时输出 "Error: invalid arguments!"。 | default 分支兜底所有未知模式。 | AC-2.4 |
 | R-7 | 边界 | DumpTreeNG 无 windowId 回退 | useWindowId==false 且 rootId==-1 时回退到 DumpTree(0,0) 兼容旧入口。 | 仅在未指定窗口和根节点时触发。 | AC-3.1 |
 | R-8 | 异常 | DumpTreeNG pipeline 不存在 | GetPipelineByWindowId 返回 null 时输出 "Error: pipeline is not found!"。 | pipeline 可能在窗口未注册时为 null。 | AC-3.2 |
-| R-9 | 行为 | DumpTreeNodeInfoNG 节点属性输出 | 对每个节点输出 18 个属性：ID/compid/text/accessibilityText/accessibilityGroup/accessibilityLevel/accessibilityCustomRole/top/left/width/height/visible/debugLine/clickable/longclickable/checkable/scrollable/checked/hint/childTree。 | accessibilityProperty 为 null 时部分属性跳过。 | AC-3.3 |
+| R-9 | 行为 | DumpTreeNodeInfoNG 节点属性输出 | 对每个节点输出 20 个属性：ID/compid/text/accessibilityText/accessibilityGroup/accessibilityLevel/accessibilityCustomRole/top/left/width/height/visible/debugLine/clickable/longclickable/checkable/scrollable/checked/hint/childTree。 | accessibilityProperty 为 null 时部分属性跳过。 | AC-3.3 |
 | R-10 | 行为 | DumpTreeNG 三模式选择 | isDumpSimplify→SimplifyInfoNG，isUseJson_→InJson，否则→InfoNG。 | 三模式互斥，simplify 优先级最高。 | AC-3.4 |
 | R-11 | 行为 | DumpTreeNG 虚拟节点遍历 | 存在 AccessibilityVirtualNode 时调用 DumpTreeAccessibilityNodeNG 输出虚拟子树，hasVirtualNode=true 时跳过常规子节点。 | 虚拟节点优先于常规子节点输出。 | AC-3.5 |
 | R-12 | 行为 | 第三方 Dump simplify 标志 | params[0]=="-simplify" 时设置 isDumpSimplify=true。 | simplify 标志为第三方 Dump 首参数。 | AC-4.1 |
@@ -268,7 +268,7 @@ N/A，无新增 Public/System/InnerApi。
 | 性能 | DumpInfoArgument 栈上局部结构无堆分配；ChooseDumpEvent O(1) switch | 代码评审 | 代码审查 |
 | 性能 | AddDumpTouchInfo isUseDumpTouchInfo_==false 时仅一次检查即 return | 代码评审 | 代码审查 |
 | 性能 | touchHistory_ deque dequeMaxCnt_ 限制容量，超出丢弃旧记录 | 代码评审 | 代码审查 |
-| 可观测 | 23 种 DumpMode + 文本/JSON 双格式 + 触摸历史 | 代码评审 | 代码审查 |
+| 可观测 | 22 种 DumpMode + 文本/JSON 双格式 + 触摸历史 | 代码评审 | 代码审查 |
 | 鲁棒性 | CheckDumpInfoParams 校验失败输出错误信息不崩溃；pipeline null 检查 | 代码评审 | 代码审查 |
 | 鲁棒性 | AddDumpTouchInfo 对鼠标/触摸板事件 CHECK_NULL_VOID 过滤 | 代码评审 | 代码审查 |
 | 线程安全 | DumpTouchInfo/DoDumpTouchInfo/AddDumpTouchInfo CHECK_RUN_ON(UI) | 代码评审 | 代码审查 |
@@ -306,7 +306,7 @@ N/A，无新增 Public/System/InnerApi。
 references:
   - path: frameworks/core/accessibility/hidumper/accessibility_hidumper.h
     lines: 37-60
-    description: DumpMode 枚举：23 种无障碍 dump 模式
+    description: DumpMode 枚举：22 种无障碍 dump 模式
   - path: frameworks/core/accessibility/hidumper/accessibility_hidumper.h
     lines: 62-91
     description: DumpInfoArgument 参数结构：useWindowId / mode / isDumpSimplify / verbose / rootId / pointX / pointY / nodeId / action / eventId / virtualNodeId / containerId / 自定义属性 / webAccId / focusMoveRule / webAccFun
@@ -339,7 +339,7 @@ references:
     description: OnDumpInfoNG 实现：CheckDumpInfoParams → GetDumpInfoArgument → ChooseDumpEvent
   - path: adapter/ohos/osal/js_accessibility_manager.cpp
     lines: 5055-5114
-    description: ChooseDumpEvent 实现：switch on DumpMode 分发 23 种模式
+    description: ChooseDumpEvent 实现：switch on DumpMode 分发 22 种模式
   - path: adapter/ohos/osal/js_accessibility_manager.cpp
     lines: 5666-5704
     description: DumpTreeNodeInfoNG 实现：18 属性输出

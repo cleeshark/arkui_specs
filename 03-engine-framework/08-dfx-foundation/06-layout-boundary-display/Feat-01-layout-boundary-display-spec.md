@@ -86,7 +86,7 @@
 | AC-1.5 | R-3, R-10 | TASK-1 | 单元测试 | `render_boundary_manager.cpp:26,53-73` |
 | AC-1.6 | R-4 | TASK-1 | 手动验证 | `ui_node.cpp:2641-2646` |
 | AC-1.7 | R-5 | TASK-1 | 手动验证 | `frameworks/core/components_ng/render/debug_boundary_painter.cpp:20-26` (NG), `components/common/painter/debug_boundary_painter.h:38-46` (Legacy) |
-| AC-1.8 | R-6 | TASK-1 | 手动验证 | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1052` |
+| AC-1.8 | R-6 | TASK-1 | 手动验证 | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1167` |
 | AC-1.9 | R-1, R-11 | TASK-1 | 手动验证 | `adapter/ohos/entrance/ace_container.cpp:145-151,4668-4669` |
 | AC-2.1 | R-7, R-12 | TASK-1 | 手动验证 | `gesture_debug_boundary_manager.h:60`, `adapter/ohos/osal/system_properties.cpp:118-124` |
 | AC-2.2 | R-12 | TASK-1 | 手动验证 | `gesture_debug_boundary_manager.cpp:130-135` |
@@ -102,7 +102,7 @@
 
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |---------|------|---------|---------|-----------|---------|
-| R-1 | 行为 | `GetDebugBoundaryEnabled() == true` 且 `NeedDebugBoundary() == true` | 在 `SyncGeometryProperties` 中调用 `PaintDebugBoundary(true)`，创建 `DebugBoundaryModifier` 并添加到 RS 节点 | 仅对 `RSCanvasNode` 类型创建修饰器（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1049`） | AC-1.1, AC-1.9 |
+| R-1 | 行为 | `GetDebugBoundaryEnabled() == true` 且 `NeedDebugBoundary() == true` | 在 `SyncGeometryProperties` 中调用 `PaintDebugBoundary(true)`，创建 `DebugBoundaryModifier` 并添加到 RS 节点 | 仅对 `RSCanvasNode` 类型创建修饰器（`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1143`） | AC-1.1, AC-1.9 |
 | R-2 | 边界 | `SetDebugBoundaryEnabled(value)` 被调用 | `debugBoundaryEnabled_` 存储 `value && developerModeOn_` | `developerModeOn_ == false` 时无论 value 为何，结果为 `false` | AC-1.4, AC-3.1, AC-3.2 |
 | R-3 | 行为 | `PostTaskRenderBoundary` 被调用且任务队列非空 | 调用 `ResetTaskQueue` 检查队首任务目标值：相同则取消队尾冗余任务并返回 `false`（不新增）；不同则取消队首并返回 `true`（新增） | 快速 toggle 时保证最终状态与最后一次调用一致 | AC-1.5 |
 | R-4 | 行为 | `PaintDebugBoundaryTreeAll(flag)` 在 LazyForEachNode/RepeatVirtualScroll2Node 等语法节点上调用 | 覆盖实现遍历内部缓存的活跃项，对每个缓存项调用 `PaintDebugBoundary` 和递归 | 不触发额外项的创建，保持惰性加载语义 | AC-1.6 |
@@ -182,7 +182,7 @@ N/A，无新增 Public/System/InnerApi。
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|----------|---------|------|
 | 性能 | 开启布局边界后帧率不低于 45 fps（500 节点树） | 性能测试 | 任务去重机制（`render_boundary_manager.cpp:26`）减少冗余重绘 |
-| 内存 | DebugBoundaryModifier 仅在边界开启时创建，关闭时不持有 | 代码评审 | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1049-1061`（按需创建） |
+| 内存 | DebugBoundaryModifier 在边界开启时创建；关闭（PaintDebugBoundary(false)）时已创建的修饰器**不释放、不从 RS 节点移除**，仅更新绘制任务与属性（复用模型）。来源：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:1143-1180` | 代码评审 |
 | 安全 | 生产环境（非开发者模式）下布局边界不可用 | 手动验证 | `adapter/ohos/osal/system_properties.cpp:770,1330`（AND 门控） |
 | 可测试性 | 任务去重逻辑可独立单元测试 | 单元测试 | `render_boundary_manager.cpp:53-73` |
 | 自动化维测 | 通过系统参数即可远程开启/关闭，无需代码修改 | 手动验证 | `hdc shell param set persist.ace.debug.boundary.enabled true` |

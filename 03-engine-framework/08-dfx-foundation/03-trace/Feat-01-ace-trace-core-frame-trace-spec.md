@@ -112,10 +112,10 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN AceTraceBegin(name) 在 OHOS 平台执行 THEN 对 name 做 CHECK_NULL_VOID 空指针检查，通过后调用 StartTrace(HITRACE_TAG_ACE, nameStr)。来源：`adapter/ohos/osal/ace_trace.cpp:29-33` | 正常 |
-| AC-5.2 | WHEN AceTraceEnd() 在 OHOS 平台执行 THEN 调用 FinishTrace(HITRACE_TAG_ACE)，无参数。来源：`adapter/ohos/osal/ace_trace.cpp:35-38` | 正常 |
+| AC-5.1 | WHEN AceTraceBegin(name) 在 OHOS 平台执行 THEN 对 name 做 CHECK_NULL_VOID 空指针检查，通过后调用 StartTraceEx(HITRACE_LEVEL_INFO, HITRACE_TAG_ACE, name)。来源：`adapter/ohos/osal/ace_trace.cpp:29-33` | 正常 |
+| AC-5.2 | WHEN AceTraceEnd() 在 OHOS 平台执行 THEN 调用 FinishTraceEx(HITRACE_LEVEL_INFO, HITRACE_TAG_ACE)，无参数。来源：`adapter/ohos/osal/ace_trace.cpp:35-38` | 正常 |
 | AC-5.3 | WHEN AceAsyncTraceBegin(taskId, name, isAnimationTrace) 被调用 THEN isAnimationTrace==true 时使用 StartAsyncTrace(HITRACE_TAG_ANIMATION,...)，否则使用 StartAsyncTrace(HITRACE_TAG_ACE,...)；AceAsyncTraceEnd 对应使用 FinishAsyncTrace。来源：`adapter/ohos/osal/ace_trace.cpp:50-55` | 正常 |
-| AC-5.4 | WHEN AceCountTrace(key, count) 被调用 THEN 对 key 做 CHECK_NULL_VOID，通过后调用 CountTrace(HITRACE_TAG_ACE, keyStr, count)。来源：`adapter/ohos/osal/ace_trace.cpp:78-82` | 正常 |
+| AC-5.4 | WHEN AceCountTrace(key, count) 被调用 THEN 对 key 做 CHECK_NULL_VOID，通过后调用 CountTraceEx(HITRACE_LEVEL_INFO, HITRACE_TAG_ACE, key, count)。来源：`adapter/ohos/osal/ace_trace.cpp:78-82` | 正常 |
 | AC-5.5 | WHEN AceSetResTraceId(traceType, traceId, pOldTraceType, pOldTraceId) 在 OHOS 平台执行 THEN 委托给外部 C 函数 setResTraceId(traceType, traceId, pOldTraceType, pOldTraceId)。来源：`adapter/ohos/osal/ace_trace.cpp:22,84-87` | 正常 |
 | AC-5.6 | WHEN AceTraceBegin/AceAsyncTraceBegin/AceCountTrace 接收到 nullptr 参数 THEN CHECK_NULL_VOID 宏直接 return，不调用 HiTraceMeter API，不产生崩溃。来源：`adapter/ohos/osal/ace_trace.cpp:29-33,50-55,78-82` | 异常 |
 
@@ -251,7 +251,7 @@
 | R-13 | 行为 | ACE_LAYOUT_TRACE_BEGIN/END / ACE_BUILD_TRACE_BEGIN/END 使用 | 分别受 GetLayoutTraceEnabled() / GetBuildTraceEnabled() 控制，开关关闭时为空操作。 | Begin 和 End 各自独立检查开关。 | AC-4.3 / AC-4.4 |
 | R-14 | 边界 | CHECK_NULL_VOID_LAYOUT_TRACE_END(ptr) 使用 | ptr 为空时若 layout trace 开启则先 End 再 return；ptr 非空时正常继续。 | 使用 do-while(0) 包装确保宏安全。 | AC-4.5 |
 | R-15 | 行为 | ACE_BENCH_MARK_TRACE 使用 | 受 SystemProperties::GetEventBenchMarkEnabled() 控制，开启时展开为 ACE_SCOPED_TRACE。 | 用于基准测试场景。 | AC-4.6 |
-| R-16 | 行为 | ACE Trace 函数 OHOS HiTraceMeter 桥接 | AceTraceBegin→StartTrace(HITRACE_TAG_ACE)、AceTraceEnd→FinishTrace(HITRACE_TAG_ACE)、AceCountTrace→CountTrace(HITRACE_TAG_ACE)。 | 所有同步 trace 统一使用 HITRACE_TAG_ACE。 | AC-5.1 / AC-5.2 / AC-5.4 |
+| R-16 | 行为 | ACE Trace 函数 OHOS HiTraceMeter 桥接 | AceTraceBegin→StartTraceEx(HITRACE_LEVEL_INFO, HITRACE_TAG_ACE)、AceTraceEnd→FinishTraceEx(HITRACE_LEVEL_INFO, HITRACE_TAG_ACE)、AceCountTrace→CountTraceEx(HITRACE_LEVEL_INFO, HITRACE_TAG_ACE)。 | 所有同步 trace 统一使用 HITRACE_TAG_ACE 与 INFO 级别。 | AC-5.1 / AC-5.2 / AC-5.4 |
 | R-17 | 行为 | 异步 trace OHOS 适配 | AceAsyncTraceBegin/End 根据 isAnimationTrace 选择 HITRACE_TAG_ANIMATION 或 HITRACE_TAG_ACE。 | 默认 isAnimationTrace=false。 | AC-5.3 |
 | R-18 | 行为 | AceSetResTraceId OHOS 适配 | 委托给 extern "C" void setResTraceId() 外部 C 函数实现。 | 函数声明在 adapter/ohos/osal/ace_trace.cpp:22。 | AC-5.5 |
 | R-19 | 异常 | ACE Trace 函数空指针参数 | AceTraceBegin/AceAsyncTraceBegin/AceCountTrace 等对 name/key 参数执行 CHECK_NULL_VOID，空指针时直接返回不调用 HiTraceMeter。 | 不产生崩溃，静默忽略。 | AC-5.6 / AC-7.4 / AC-8.6 |

@@ -91,7 +91,7 @@
 | ADR-F2-1 | Pattern 虚方法覆盖 | 25+ Pattern 子类覆盖 DumpInfo/DumpSimplifyInfo，按组件类型输出特有属性 | 反射/注册表 | 编译期绑定，无运行时开销 | frameworks/core/components_ng/pattern/pattern.h:335-342 |
 | ADR-F4-1 | 无障碍 DumpMode 体系 | 22+ DumpMode 枚举（TREE/NODE/HANDLE_EVENT/HOVER_TEST/EVENT_TEST/INJECT_ACTION_TEST 等） | 单一 dump 格式 | 支持精细化的无障碍调试和测试 | accessibility_hidumper.h:37-60 |
 | ADR-F4-2 | 事件树历史记录 | EventTreeRecord 保存事件树历史，支持 text/JSON dump 和深度/起始编号控制 | 仅当前帧 | 支持回溯分析事件分发链路 | event_dump.h:108-145 |
-| ADR-F5-2 | DumpRecorder 帧快照差异 | DumpRecorder 记录每帧 JSON 快照，支持 Compare/Diff 对比 | 仅单帧 dump | 支持调试帧间状态变化 | dump_recorder.h |
+| ADR-F1-2 | DumpRecorder 帧快照差异（DumpRecorder 归属 Feat-01 DumpLog 核心引擎范围） | DumpRecorder 记录每帧 JSON 快照，支持 Compare/Diff 对比 | 仅单帧 dump | 支持调试帧间状态变化 | dump_recorder.h |
 
 ## 设计骨架
 

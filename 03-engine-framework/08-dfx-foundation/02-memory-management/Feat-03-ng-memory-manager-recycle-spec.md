@@ -126,7 +126,7 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-7.1 | WHEN `OnWindowHide` 触发且 `isRecycledImage_==false` 且节点非 pending THEN 主动调用 `RecycleImageData` | 正常 |
+| AC-7.1 | WHEN `OnWindowHide` 触发且 `isRecycledImage_==false` 且节点的 RenderContext 存在且 `!IsOnRenderTree()`（实现中的实际门禁，对应"非 pending"语义） THEN 主动调用 `RecycleImageData` | 正常 |
 | AC-7.2 | WHEN `isRecycledImage_==true` THEN 不重复调用 `RecycleImageData` | 边界 |
 
 ---
@@ -163,7 +163,7 @@
 | R-10 | 边界 | RecycleImageData 检查网络图像安全性 | `loadingCtx_` 存在时需 `IsNetworkImageSafeToRecycle()==true` 才回收，避免重新下载 | `image_pattern.cpp:1639-1641` | AC-3.4 |
 | R-11 | 行为 | 回收成功 | 释放 `loadingCtx_`/`image_`/`alt*` 成员，移除 `contentMod_`，设置 `isRecycledImage_=true` | `image_pattern.cpp:1642-1660` | AC-3.5, AC-3.6 |
 | R-12 | 恢复 | PipelineContext 销毁 | 调用 `memoryMgr_.Reset()` 清空 `pageNodes_` 列表 | `frameworks/core/pipeline_ng/pipeline_context.cpp:5919`; `memory_manager.cpp:160-166` | AC-6.4 |
-| R-13 | 行为 | ImagePattern::OnWindowHide | `isRecycledImage_==false` 且节点非 pending 时主动调用 `RecycleImageData` | `image_pattern.cpp:1736-1739` | AC-7.1, AC-7.2 |
+| R-13 | 行为 | ImagePattern::OnWindowHide | `isRecycledImage_==false` 且节点不在渲染树上（RenderContext 存在且 `!IsOnRenderTree()`）时主动调用 `RecycleImageData` | `image_pattern.cpp:1736-1739` | AC-7.1, AC-7.2 |
 
 ---
 

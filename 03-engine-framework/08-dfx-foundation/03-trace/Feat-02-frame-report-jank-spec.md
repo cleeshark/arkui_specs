@@ -213,7 +213,7 @@ N/A，无新增 Public/System/InnerApi。
 
 ## 兼容性声明
 
-- **已有 API 行为变更:** 否 — 全部为框架内部类，无 Public/System API
+- **已有 API 行为变更:** 否 — FrameReport/Jank 为框架内部类；注意仓内已聚合 @ohos.arkui.performanceMonitor ETS/ANI 声明与 NAPI 模块（`interfaces/ets/ani/performanceMonitor/`），该公开接口面由性能监控能力承载，本 Feat 的帧报告路径无独立 Public API
 - **配置文件格式变更:** 否
 - **数据存储格式变更:** 否
 - **最低支持版本:** API 9

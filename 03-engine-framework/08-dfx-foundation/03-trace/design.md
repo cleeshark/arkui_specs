@@ -22,7 +22,7 @@
 | Trace 分类 | 13 个域特定条件 trace 宏（SVG/Text/Syntax/Access/Layout/Image/Measure/SafeArea/VsyncMode/Event/ReuseDetection/Build/AttributeSet），各自受 SystemProperties 运行时开关控制 |
 | Frame Trace | FrameTraceAdapter 抽象 + FFRT 实现，Quick/Slow 任务分类路由 |
 | Jank 检测 | thread_local JankFrameReport，频率桶 (6~180Hz)，6.0x+ 告警 |
-| 性能监控 | AcePerformanceMonitor thread_local 单例 (6 种 MonitorTag) + AcePerformanceCheck RAII 阈值检查 + AceChecker HiChecker 集成 |
+| 性能监控 | ArkUIPerfMonitor thread_local 单例 (6 种 MonitorTag) + AcePerformanceCheck RAII 阈值检查 + AceChecker HiChecker 集成 |
 
 ## 上下文和现状
 
@@ -59,7 +59,7 @@
 | 管线 trace 层 | frameworks/core/pipeline_ng/pipeline_context.cpp / ui_task_scheduler.cpp / frame_node.cpp | 渲染管线各阶段打点 | 已有实现 |
 | 帧调度报告层 | FrameReport (frame_report.h) | 动态加载 frame_scheduler .so | 已有实现 |
 | Jank 层 | JankFrameReport (jank_frame_report.h/.cpp) | thread_local jank 检测与上报 | 已有实现 |
-| 性能监控层 | AcePerformanceMonitor (ace_performance_monitor.h/.cpp) | thread_local 帧级耗时统计 | 已有实现 |
+| 性能监控层 | ArkUIPerfMonitor (ace_performance_monitor.h/.cpp) | thread_local 帧级耗时统计 | 已有实现 |
 | 性能检查层 | AcePerformanceCheck / AceChecker (ace_performance_check.h, ace_checker.h) | 阈值检查 + HiChecker | 已有实现 |
 
 ### 适用架构规则
@@ -88,7 +88,7 @@
 | ADR-5 | Preview 模式禁用 FrameTrace | Preview 返回 null adapter | Preview 也启用 FFRT | Preview 无 FFRT 支持，禁用避免崩溃 | adapter/preview/osal/ |
 | ADR-F2-1 | Jank 检测为 thread_local | JankFrameReport 是 thread_local 单例 | 全局单例 | 不同线程独立统计 jank，无需加锁 | jank_frame_report.h:32 |
 | ADR-F2-2 | Jank 频率桶设计 | 6/15/20/36/48/60/120/180 Hz 分桶 | 线性分桶 | 覆盖常见屏幕刷新率，非线性桶更精确 | jank_frame_report.cpp:25-33 |
-| ADR-F2-3 | PerfMonitor 场景化追踪 | PerfConstants 定义 60+ 场景 ID (LAUNCHER_APP_LAUNCH_FROM_ICON 等) | 自由文本 | 结构化场景 ID 便于 DFX 平台聚合 | perf_constants.h |
+| ADR-F2-3 | PerfMonitor 场景化追踪 | PerfConstants 定义场景 ID（当前冻结实现 57 个，LAUNCHER_APP_LAUNCH_FROM_ICON 等） | 自由文本 | 结构化场景 ID 便于 DFX 平台聚合 | perf_constants.h |
 | ADR-F3-1 | 性能检查集成 HiChecker | AceChecker 通过 RULE_CHECK_ARKUI_PERFORMANCE 检查 | 自定义检查器 | 与系统 HiChecker 统一 | ace_checker.h |
 | ADR-F3-2 | 性能监控 thread_local | ArkUIPerfMonitor 为 thread_local 单例 | 全局单例 | 避免多线程竞争 | ace_performance_monitor.h:61 |
 
@@ -123,7 +123,7 @@
 
 ### 新增 API
 
-> 本域为框架内部能力，无新增 Public/System API。
+> 本域核心为框架内部能力；注意仓内已聚合 @ohos.arkui.performanceMonitor ETS/ANI 声明（`interfaces/ets/ani/performanceMonitor/`）与 arkui.performanceMonitor NAPI 模块——该公开接口面归性能监控能力（Feat-02 关联）所有，不属于日志/Trace 桥接范围。
 
 ### 变更/废弃 API
 
@@ -134,11 +134,11 @@
 ### BUILD.gn 变更
 
 ```text
-文件: frameworks/base/log/BUILD.gn
+文件: frameworks/base/BUILD.gn（聚合）
 变更说明: ace_trace 编译为目标静态库
 文件: adapter/ohos/osal/BUILD.gn
 变更说明: frame_trace_adapter_impl.cpp 在 FRAME_TRACE_ENABLE 条件下编译
-文件: frameworks/base/perfmonitor/BUILD.gn
+文件: frameworks/base/BUILD.gn（聚合，无独立 perfmonitor target）
 变更说明: perf_monitor 编译为目标静态库
 ```
 
@@ -184,7 +184,7 @@ graph TB
     subgraph "Jank/性能"
         JFR["JankFrameReport<br/>thread_local"]
         FRA["FrameReport<br/>动态加载.so"]
-        APM["AcePerformanceMonitor<br/>thread_local"]
+        APM["ArkUIPerfMonitor<br/>thread_local"]
         APC["AcePerformanceCheck<br/>RAII阈值检查"]
         AC["AceChecker<br/>HiChecker集成"]
     end
@@ -221,9 +221,9 @@ graph TB
 
 | 步骤 | 调用方 | 被调用方 | 数据/接口 | 说明 |
 |------|--------|----------|-----------|------|
-| 1 | PipelineContext | JankFrameReport::SetFrameTime | timestamp, duration, vsyncId | 每帧调用 |
+| 1 | RosenWindow vsync 回调 | JankFrameRecord → PerfMonitor::SetFrameTime | timestamp, duration | 每帧调用（经 `#ifndef CROSS_PLATFORM` 门控） |
 | 2 | JankFrameReport | JankFrameRecord | — | 计算 jank 比率 |
-| 3 | JankFrameRecord | PerfMonitor::SetFrameTime | — | 同步到 PerfMonitor |
+| 3 | PerfMonitor | SetFrameTime 汇聚 | — | 帧耗时入库 |
 | 4 | JankFrameRecord | RecordJankStatus | — | jank >= 6.0x 时触发 |
 | 5 | RecordJankStatus | ACE_SCOPED_TRACE | "JANK_STATS_APP..." | trace 输出 |
 | 6 | FlushRecord | EventReport::JankFrameReport | — | HiSysEvent 上报 |
@@ -235,7 +235,7 @@ graph TB
 | ACE_SCOPED_TRACE | 任意线程 | 同线程 | 安全（HiTraceMeter 内部加锁） | 可重入 |
 | FrameTraceAdapter::QuickExecute | BackgroundTaskExecutor | 同线程 | 安全 | 可重入 |
 | JankFrameReport | UI 线程 | 同线程 | thread_local，无需加锁 | 单线程内可重入 |
-| AcePerformanceMonitor | 任意线程 | 同线程 | thread_local | 单线程内可重入 |
+| ArkUIPerfMonitor | 任意线程 | 同线程 | thread_local | 单线程内可重入 |
 | AcePerformanceCheck | UI 线程 | 同线程 | RAII scope | 不可跨 scope |
 
 ## 详细设计
@@ -274,7 +274,7 @@ graph TB
 - `UINodeTracer` (:202): 节点级
 
 **OHOS 适配** (`adapter/ohos/osal/ace_trace.cpp`):
-- `AceTraceBegin()` → `StartTrace(HITRACE_TAG_ACE, ...)` (:33)
+- `AceTraceBegin()` → `StartTraceEx(HITRACE_LEVEL_INFO, HITRACE_TAG_ACE, ...)` (:33)
 - `AceTraceEnd()` → `FinishTrace(HITRACE_TAG_ACE)` (:38)
 - `AceTraceBeginCommercial()` → `StartTraceEx(HITRACE_LEVEL_COMMERCIAL, ACE_TRACE_COMMERCIAL, ...)` (:43)
 - `AceAsyncTraceBegin()` → `StartAsyncTrace(HITRACE_TAG_ACE/HITRACE_TAG_ANIMATION, ...)` (:51-60)

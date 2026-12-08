@@ -275,7 +275,7 @@ stateDiagram-v2
 
 **TypeInfoBase** (`type_info_base.h`):
 - 自定义 RTTI: `DECLARE_RELATIONSHIP_OF_CLASSES(ClassName, ...)` 声明继承链
-- `SafeCastById(targetTypeId)`: 通过哈希表查找类型转换路径
+- `SafeCastById(targetTypeId)`: 经 TypeInfoHelper 沿 TypeInfoBase 继承类型链逐级比较 constexpr FNV-1a TypeId 完成转换（非哈希表）
 
 ### MemoryMonitor 调试分配监控 (Feat-02)
 
@@ -284,7 +284,7 @@ stateDiagram-v2
 - `isEnable_ = SystemProperties::GetIsUseMemoryMonitor()` (`memory_monitor.cpp:40`)
 - `memoryMap_`: `std::map<void*, MemInfo>` — 按地址跟踪分配 (`memory_monitor.cpp:119`)
 - `typeMap_`: `std::map<std::string, TypeInfo>` — 按类型名聚合统计 (`memory_monitor.cpp:120`)
-- `Add(ptr, typeName, size)`: 注册分配 (`memory_monitor.cpp:44`)
+- `Add(void* ptr)`: 登记分配；`Update(void* ptr, size_t size, const std::string& typeName)`: 按需补充类型与大小（ace_kit interfaces/inner_api/ace_kit/include/ui/base/memory_monitor.h:37-39）
 - `Remove(ptr)`: 注销分配 (`memory_monitor.cpp:55`)
 - `Dump()`: 输出类型聚合统计 (`memory_monitor.cpp:90`)
 - 所有方法 `std::mutex` 保护

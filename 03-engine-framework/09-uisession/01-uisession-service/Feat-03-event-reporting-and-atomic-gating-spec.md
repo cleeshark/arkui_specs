@@ -64,10 +64,10 @@
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-2.1 | WHEN RegisterWebFocusEventCallback 被调用 THEN webFocusEventRegistered_ 设为 true（mutex 保护下），所有进程共享此全局开关。来源：`ui_session_manager.h:310-380` | 正常 |
-| AC-2.2 | WHEN UnregisterWebFocusEventCallback 或 SA 进程死亡 THEN webFocusEventRegistered_ reset false（mutex 保护下），全局开关关闭，所有进程不再收到 WebFocus 事件。来源：`ui_session_manager_ohos.cpp:251-394` | 正常 |
-| AC-2.3 | WHEN webFocusEventRegistered_==true THEN ReportWebFocusEvent 遍历 reportObjectMap_ 发送 IPC 上报至所有已连接 SA 进程。来源：`ui_session_manager_ohos.cpp:815-937` | 正常 |
-| AC-2.4 | WHEN webFocusEventRegistered_==false THEN ReportWebFocusEvent 不发送 IPC 上报。来源：`ui_session_manager_ohos.cpp:815-937` | 边界 |
+| AC-2.1 | WHEN RegisterWebUnfocusEventCallback 被调用 THEN webFocusEventRegistered_ 设为 true（mutex 保护下），所有进程共享此全局开关。来源：`ui_session_manager.h:310-380` | 正常 |
+| AC-2.2 | WHEN UnregisterWebUnfocusEventCallback 或 SA 进程死亡 THEN webFocusEventRegistered_ reset false（mutex 保护下），全局开关关闭，所有进程不再收到 WebFocus 事件。来源：`ui_session_manager_ohos.cpp:251-394` | 正常 |
+| AC-2.3 | WHEN webFocusEventRegistered_==true THEN ReportWebUnfocusEvent 遍历 reportObjectMap_ 发送 IPC 上报至所有已连接 SA 进程。来源：`ui_session_manager_ohos.cpp:815-937` | 正常 |
+| AC-2.4 | WHEN webFocusEventRegistered_==false THEN ReportWebUnfocusEvent 不发送 IPC 上报。来源：`ui_session_manager_ohos.cpp:815-937` | 边界 |
 | AC-2.5 | WHEN webFocusEventRegistered_ 被 reset false THEN 即使有其他 SA 进程仍希望接收 WebFocus 事件，全局开关关闭导致所有进程不再收到（ADR-2 不一致性）。来源：`ui_session_manager.h:310-380` | 异常 |
 
 ### US-3: ComponentEventType bitmask 双重过滤
@@ -170,11 +170,11 @@ N/A，全部为 InnerApi（框架内部 IPC 接口）。无 Public/System API �
 | 1 | SA 进程首次 RegisterClickEventCallback | fetch_add(1) + processMap_[key].insert(pid) + reportObjectMap_[pid] = proxy | AC-1.1 |
 | 2 | SA 进程 UnregisterClickEventCallback | fetch_sub(1) + processMap_[key].erase(pid) | AC-1.2 |
 
-**RegisterWebFocusEventCallback**
+**RegisterWebUnfocusEventCallback**
 
 | 属性 | 值 |
 |------|-----|
-| 函数签名 | `int32_t UiSessionManagerOhos::RegisterWebFocusEventCallback(int32_t pid, const sptr<IRemoteObject>& object)` |
+| 函数签名 | `int32_t UiSessionManagerOhos::RegisterWebUnfocusEventCallback(int32_t pid, const sptr<IRemoteObject>& object)` |
 | 返回值 | `int32_t` — ERR_OK 或错误码 |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
@@ -184,7 +184,7 @@ N/A，全部为 InnerApi（框架内部 IPC 接口）。无 Public/System API �
 
 | # | 触发条件 | 预期行为 | 关联 AC |
 |---|----------|----------|---------|
-| 1 | RegisterWebFocusEventCallback | mutex lock → webFocusEventRegistered_=true（全局开关） | AC-2.1 |
+| 1 | RegisterWebUnfocusEventCallback | mutex lock → webFocusEventRegistered_=true（全局开关） | AC-2.1 |
 | 2 | Unregister 或 SA 死亡 | mutex lock → webFocusEventRegistered_=false | AC-2.2 |
 | 3 | 其他 SA 进程仍需 WebFocus 事件但全局开关被 reset | 所有进程不再收到事件（ADR-2 不一致性） | AC-2.5 |
 

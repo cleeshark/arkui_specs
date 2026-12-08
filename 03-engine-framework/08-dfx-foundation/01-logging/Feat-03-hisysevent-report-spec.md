@@ -130,8 +130,8 @@
 | AC-10 | R-8 | TASK-03 | 代码审查 | 代码审查 |
 | AC-11 | R-8 | TASK-03 | 代码审查 | 代码审查 |
 | AC-12 | R-8 | TASK-03 | 代码审查 | 代码审查 |
-| AC-13 | — | TASK-03 | 代码审查 | 代码审查 |
-| AC-14 | — | TASK-03 | 代码审查 | 代码审查 |
+| AC-13 | R-6 | TASK-03 | 代码审查 | 代码审查 |
+| AC-14 | R-6 | TASK-03 | 代码审查 | 代码审查 |
 | AC-15 | R-1 | TASK-03 | 代码审查 | 代码审查 |
 | AC-16 | R-12 | TASK-03 | 代码审查 | 代码审查 |
 | AC-17 | R-10 | TASK-03 | 代码审查 | 代码审查 |
@@ -168,17 +168,17 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | R001 / AC-1.1（AC-01、AC-15） | 代码审查 | adapter/ohos/osal/event_report.cpp 全文 HiSysEventWrite domain 参数为 ACE |
-| VM-2 | R002 / AC-2.1 | 代码审查 | adapter/ohos/osal/event_report.cpp:150-155 StrTrim 调用点及各 Report 方法 |
-| VM-3 | R003 / AC-1.2、AC-1.3（AC-02、AC-03） | 代码审查 | adapter/ohos/osal/event_report.cpp:255-396 eventType 与枚举对应 |
-| VM-4 | R004 / AC-1.4（AC-01、AC-03、AC-04） | 代码审查 | adapter/ohos/osal/event_report.cpp:473-480 SendEventInner 实现 |
-| VM-5 | R005 / AC-2.2（AC-05） | 代码审查 | adapter/ohos/osal/event_report.cpp:286-295 SendComponentExceptionNG 参数 |
-| VM-6 | R006 / AC-3.1、AC-3.2（AC-06、AC-07、AC-08、AC-09） | 代码审查 | adapter/ohos/osal/event_report.cpp:425-444 ANRRawReport switch 逻辑 |
-| VM-7 | R007 / AC-4.1、AC-4.2（AC-21） | 代码审查 | adapter/ohos/osal/event_report.cpp:410-416 JsEventReport JSON 校验 |
-| VM-8 | R008 / AC-5.1、AC-5.2、AC-5.3（AC-10、AC-11、AC-12） | 代码审查 | adapter/ohos/osal/event_report.cpp:521-546 阈值上报方法参数 |
-| VM-9 | R009..R010 / AC-3.3（AC-17、AC-18、AC-19、AC-20） | 代码审查 | adapter/ohos/osal/event_report.cpp:638-668 mutex + XCollie 定时器 |
-| VM-10 | R011 / AC-4.3（AC-22） | 代码审查 | adapter/ohos/osal/event_report.cpp:418-423 JsErrReport 实现 |
-| VM-11 | R012 / AC-5.4（AC-16） | 代码审查 | adapter/ohos/osal/event_report.cpp:590-604 ReportScrollableErrorEvent 版本参数 |
+| VM-1 | R-01 / AC-1.1（AC-01、AC-15） | 代码审查 | adapter/ohos/osal/event_report.cpp 全文 HiSysEventWrite domain 参数为 ACE |
+| VM-2 | R-02 / AC-2.1 | 代码审查 | adapter/ohos/osal/event_report.cpp:150-155 StrTrim 调用点及各 Report 方法 |
+| VM-3 | R-03 / AC-1.2、AC-1.3（AC-02、AC-03） | 代码审查 | adapter/ohos/osal/event_report.cpp:255-396 eventType 与枚举对应 |
+| VM-4 | R-04 / AC-1.4（AC-01、AC-03、AC-04） | 代码审查 | adapter/ohos/osal/event_report.cpp:473-480 SendEventInner 实现 |
+| VM-5 | R-05 / AC-2.2（AC-05） | 代码审查 | adapter/ohos/osal/event_report.cpp:286-295 SendComponentExceptionNG 参数 |
+| VM-6 | R-06 / AC-3.1、AC-3.2（AC-06、AC-07、AC-08、AC-09） | 代码审查 | adapter/ohos/osal/event_report.cpp:425-444 ANRRawReport switch 逻辑 |
+| VM-7 | R-07 / AC-4.1、AC-4.2（AC-21） | 代码审查 | adapter/ohos/osal/event_report.cpp:410-416 JsEventReport JSON 校验 |
+| VM-8 | R-08 / AC-5.1、AC-5.2、AC-5.3（AC-10、AC-11、AC-12） | 代码审查 | adapter/ohos/osal/event_report.cpp:521-546 阈值上报方法参数 |
+| VM-9 | R-09..R-10 / AC-3.3（AC-17、AC-18、AC-19、AC-20） | 代码审查 | adapter/ohos/osal/event_report.cpp:638-668 mutex + XCollie 定时器 |
+| VM-10 | R-11 / AC-4.3（AC-22） | 代码审查 | adapter/ohos/osal/event_report.cpp:418-423 JsErrReport 实现 |
+| VM-11 | R-12 / AC-5.4（AC-16） | 代码审查 | adapter/ohos/osal/event_report.cpp:590-604 ReportScrollableErrorEvent 版本参数 |
 
 ---
 
