@@ -34,7 +34,9 @@
 
 ### US-1: 在同一触摸域内确定手势胜负
 
-作为手势识别器开发者，我希望 recognizer 按 touchId 进入同一仲裁 scope，并通过 pending、blocked、accept、reject 状态竞争，以便互斥和组合手势获得确定结果。
+**作为** 手势识别器开发者
+**我想要** recognizer 按 touchId 进入同一仲裁 scope，并通过 pending、blocked、accept、reject 状态竞争
+**以便** 互斥和组合手势获得确定结果
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -45,7 +47,9 @@
 
 ### US-2: 控制一轮事件的独占响应节点
 
-作为组件框架开发者，我希望独占响应由本轮首个响应节点决定，并在轮次结束后重置，以便 monopolizeEvents 不会在节点间随机切换。
+**作为** 组件框架开发者
+**我想要** 独占响应由本轮首个响应节点决定，并在轮次结束后重置
+**以便** monopolizeEvents 不会在节点间随机切换
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -55,12 +59,12 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1 | R-1 | TASK-F4-1 | scope 去重测试 | `gesture_referee.cpp:288` |
-| AC-1.2 | R-2, R-4 | TASK-F4-2 | pending/blocked 状态机测试 | `gesture_referee.cpp:45,86,561` |
-| AC-1.3 | R-3 | TASK-F4-2 | accept 排他测试 | `gesture_referee.cpp:67` |
-| AC-1.4 | R-5 | TASK-F4-2 | delay close/recall 测试 | `gesture_referee.cpp:306,610` |
+| AC-1.1 | R-1 | TASK-F4-1 | scope 去重测试 | `frameworks/core/components_ng/gestures/gesture_referee.cpp:288` |
+| AC-1.2 | R-2, R-4 | TASK-F4-2 | pending/blocked 状态机测试 | `frameworks/core/components_ng/gestures/gesture_referee.cpp:45,86,561` |
+| AC-1.3 | R-3 | TASK-F4-2 | accept 排他测试 | `frameworks/core/components_ng/gestures/gesture_referee.cpp:67` |
+| AC-1.4 | R-5 | TASK-F4-2 | delay close/recall 测试 | `frameworks/core/components_ng/gestures/gesture_referee.cpp:306,610` |
 | AC-2.1, AC-2.2 | R-6, R-7 | TASK-F4-3 | ResponseCtrl 多节点测试 | `response_ctrl.cpp:21` |
 | AC-2.3 | R-8 | TASK-F4-3 | 轮次结束重置测试 | `event_manager.cpp:1290` |
 
@@ -109,7 +113,7 @@
 | 返回值 | void |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-1.1 |
+| 关联AC | AC-1.1 |
 
 **ResponseCtrl::ShouldResponse（现有 InnerApi）**
 
@@ -119,7 +123,7 @@
 | 返回值 | 当前节点在本轮是否允许响应 |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-2.1, AC-2.2 |
+| 关联AC | AC-2.1, AC-2.2 |
 
 **参数约束**
 
@@ -129,7 +133,7 @@
 | hitTestResult | TouchTestResult | 是 | 空集合 | recognizer 可为空，空集合不创建有效竞争项 |
 | node | RefPtr<FrameNode> | 是 | 无 | 节点应仍有效 |
 
-行为索引：GestureReferee 状态机见 VM-1 至 VM-3；ResponseCtrl 见 VM-4/VM-5。
+行为索引：GestureReferee 状态机见 VM-1、VM-2、VM-3；ResponseCtrl 见 VM-4/VM-5。
 
 ## 兼容性声明
 
@@ -152,9 +156,9 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | scope 按 touchId 查找，重复 recognizer 不重复存储 | 容器单测 | `gesture_referee.cpp:288` |
-| 内存 | 完成 scope 被清理，pending scope 延迟到状态结束 | 生命周期测试 | `gesture_referee.cpp:306` |
-| 可靠性 | pending reject 后必须解阻候选，避免交互悬挂 | 状态机测试 | `gesture_referee.cpp:561` |
+| 性能 | scope 按 touchId 查找，重复 recognizer 不重复存储 | 容器单测 | `frameworks/core/components_ng/gestures/gesture_referee.cpp:288` |
+| 内存 | 完成 scope 被清理，pending scope 延迟到状态结束 | 生命周期测试 | `frameworks/core/components_ng/gestures/gesture_referee.cpp:306` |
+| 可靠性 | pending reject 后必须解阻候选，避免交互悬挂 | 状态机测试 | `frameworks/core/components_ng/gestures/gesture_referee.cpp:561` |
 | 可测试性 | disposition 和 referee state 可直接构造 | 单元测试 | gesture_referee_test |
 | 定界定位 | EventTree 可记录 recognizer 状态迁移 | Dump 测试 | EventManager gesture snapshot |
 
@@ -213,4 +217,4 @@ context-queries:
     query: "GestureReferee GestureScope pending blocked delay close ResponseCtrl monopolize"
 ```
 
-**关键文档：** `design.md`、`gesture_referee.h`、`gesture_referee.cpp`、`response_ctrl.cpp`。
+**关键文档：** `design.md`、`gesture_referee.h`、`frameworks/core/components_ng/gestures/gesture_referee.cpp`、`response_ctrl.cpp`。

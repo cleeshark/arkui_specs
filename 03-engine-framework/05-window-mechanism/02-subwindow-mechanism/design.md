@@ -19,7 +19,7 @@
 | Design ID | DESIGN-Func-03-05-02 |
 | 关联需求 | 已有能力补录（无独立 requirement.md） |
 | 关联 Epic | 无 |
-| 目标 Feature | Feat-01: 子窗机制全量规格（Subwindow 抽象/Manager 单例/七类子窗路由/Toast 窗口类型映射/Menu 状态机/热区与折叠适配） |
+| 目标 Feature | Feat-01: 子窗机制全量规格（Subwindow 抽象/Manager 单例/七类子窗路由/Toast 窗口类型映射/Menu 状态机/热区与折叠适配） ，Feat-02 子窗类型路由与弹窗状态机，Feat-03 子窗布局交互与多端适配 |
 | 复杂度 | 复杂 |
 | 目标版本 | API 9 ~ API 26+ |
 | Owner | ArkUI SIG / 窗口与渲染团队 |
@@ -47,7 +47,7 @@
 | ace_engine | `frameworks/base/subwindow/subwindow_manager.h/.cpp` | SubwindowManager 单例，子窗创建/复用/查找/销毁管理，containerMap/subwindowMap/dialogSubwindowMap 等多映射维护 | 规格补录 |
 | ace_engine | `frameworks/base/subwindow/subwindow_manager_static.cpp` | ArkTS 1.2 Static 变体（ShowToastStatic/ShowDialogStatic 等） | 规格补录 |
 | ace_engine | `adapter/ohos/entrance/subwindow/subwindow_ohos.h/.cpp` | SubwindowOhos 适配实现，封装 sptr<Rosen::Window>，InitContainer/GetToastRosenType/SetToastWindowOption/窗口创建 | 规格补录 |
-| ace_engine | `adapter/preview/entrance/subwindow/subwindow_preview.cpp` | Preview 环境桩实现 | 规格补录 |
+| ace_engine | `adapter/preview/entrance/subwindow_preview.cpp` | Preview 环境桩实现 | 规格补录 |
 | interface/sdk-js | `api/@ohos.window.d.ts` | WindowStage: createSubWindow/getSubWindow/loadContent, Window: on('subWindowClose')/setSubWindowModal/attachLayoutToParentWindow | 规格对照 |
 | window_manager | `Rosen::Window` / `Rosen::WindowOption` | 系统级窗口创建/管理/父子关系/热区 | 外部依赖 |
 
@@ -60,7 +60,7 @@
 | Manager 层 (Static) | `frameworks/base/subwindow/subwindow_manager_static.cpp` | ArkTS 1.2 Static 变体的 ShowToastStatic/ShowDialogStatic/ShowActionMenuStatic/OpenCustomDialogStatic | 无修改（规格补录） |
 | 抽象层 | `frameworks/base/subwindow/subwindow.h` | Subwindow 抽象基类，CreateSubwindow 工厂，ToastWindowType/MenuWindowState/SubwindowType 枚举 | 无修改（规格补录） |
 | 适配层 | `adapter/ohos/entrance/subwindow/subwindow_ohos.h/.cpp` | SubwindowOhos 实现，InitContainer（Rosen::Window 创建+AceContainer 初始化）、GetToastRosenType 路由、SetToastWindowOption、ShowToast/ShowDialogNG/ShowMenuNG/ShowPopupNG/ShowBindSheetNG/ShowSelectOverlay | 无修改（规格补录） |
-| 适配层 (Preview) | `adapter/preview/entrance/subwindow/subwindow_preview.cpp` | Preview 环境桩实现 | 无修改（规格补录） |
+| 适配层 (Preview) | `adapter/preview/entrance/subwindow_preview.cpp` | Preview 环境桩实现 | 无修改（规格补录） |
 | 容器层 | `adapter/ohos/entrance/ace_container.h` | AceContainer（子容器），子窗 InitContainer 中创建 child AceContainer+PipelineContext | 无修改（规格补录） |
 | Pipeline 层 | `frameworks/core/pipeline_ng/pipeline_context.h` | PipelineContext，子管线 SetParentPipeline/SetupSubRootElement | 无修改（规格补录） |
 | Overlay 层 | `frameworks/core/components_ng/pattern/overlay/overlay_manager.h` | OverlayManager，子窗内 Overlay 节点管理 | 无修改（规格补录） |

@@ -24,11 +24,11 @@
 | ADDED | DumpLog 单例格式化输出引擎规格 | dump_log.h:32-189, dump_log.cpp:37-218 定义 Print/AddDesc/Append/FormatDumpInfo/GetPrefix/PrintEndDumpInfoNG 等格式化输出接口 |
 | ADDED | DumpLog 大体量溢出与压缩输出规格 | dump_log.cpp:122-151 OutPutBySize 溢出到 arkui.dump（MAX_DUMP_LENGTH=100000），dump_log.cpp:271-293 OutPutByCompress zlib 压缩 |
 | ADDED | DumpFileBuf/DumpFile 流适配内部类规格 | dump_log.h:36-73 基于 FILE*/streambuf 的 C 文件流封装 |
-| ADDED | AceContainer::Dump 入口分发与重入保护规格 | ace_container.cpp:2418-2591 Dump/DumpCommon/DumpInfo 命令链，isDumping_ 原子标志 |
-| ADDED | -basicinfo 基础环境信息输出规格 | ace_container.cpp:2554-2588 输出 18 项环境信息 |
+| ADDED | AceContainer::Dump 入口分发与重入保护规格 | adapter/ohos/entrance/ace_container.cpp:2418-2591 Dump/DumpCommon/DumpInfo 命令链，isDumping_ 原子标志 |
+| ADDED | -basicinfo 基础环境信息输出规格 | adapter/ohos/entrance/ace_container.cpp:2554-2588 输出 18 项环境信息 |
 | ADDED | PipelineBase::Dump 一级命令路由规格 | pipeline_base.cpp:571-603 -memory/-jscrash/-hiviewreport/-frontend 命令分发 |
-| ADDED | PipelineContext::OnDumpInfo 二级命令分发规格 | pipeline_context.cpp:4339-4593 常量信息输出 + 30+ 命令分发 |
-| ADDED | DumpPipelineInfo 帧任务信息输出规格 | pipeline_context.cpp:4654-4678 输出刷新率/vsync/帧任务调度信息 |
+| ADDED | PipelineContext::OnDumpInfo 二级命令分发规格 | frameworks/core/pipeline_ng/pipeline_context.cpp:4339-4593 常量信息输出 + 30+ 命令分发 |
+| ADDED | DumpPipelineInfo 帧任务信息输出规格 | frameworks/core/pipeline_ng/pipeline_context.cpp:4654-4678 输出刷新率/vsync/帧任务调度信息 |
 | ADDED | DumpRecorder 帧录制与差异比对规格 | dump_recorder.h:25-64, dump_recorder.cpp:37-197 Start/Stop/Record/Diff/Compare 生命周期与 JSON 差异比对 |
 
 ## 输入文档
@@ -49,9 +49,9 @@
 
 ### US-1: DumpLog 单例格式化输出引擎
 
-- As a 框架调试信息消费者
-- I want DumpLog 单例提供带缩进层级的树形格式化输出能力
-- So that dump 结果以可读的树状结构展示组件树信息
+**作为** 框架调试信息消费者
+**我想要** DumpLog 单例提供带缩进层级的树形格式化输出能力
+**以便** dump 结果以可读的树状结构展示组件树信息
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -62,9 +62,9 @@
 
 ### US-2: DumpLog 大体量溢出与压缩输出
 
-- As a 调试工具开发者
-- I want 当 dump 结果超过 MAX_DUMP_LENGTH 时自动溢出到文件，并支持 zlib 压缩输出
-- So that 大型 UI 树的 dump 结果不会截断，且可通过压缩减少传输开销
+**作为** 调试工具开发者
+**我想要** 当 dump 结果超过 MAX_DUMP_LENGTH 时自动溢出到文件，并支持 zlib 压缩输出
+**以便** 大型 UI 树的 dump 结果不会截断，且可通过压缩减少传输开销
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -74,33 +74,33 @@
 
 ### US-3: AceContainer::Dump 入口分发与重入保护
 
-- As a 系统调试工具（如 hidumper）
-- I want AceContainer::Dump 作为入口，按命令链依次尝试各 dump 处理器
-- So that 每条命令能被正确的处理器处理，且并发 dump 请求被安全拒绝
+**作为** 系统调试工具（如 hidumper）
+**我想要** AceContainer::Dump 作为入口，按命令链依次尝试各 dump 处理器
+**以便** 每条命令能被正确的处理器处理，且并发 dump 请求被安全拒绝
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN AceContainer::DumpCommon 执行时 THEN 首先调用 isDumping_.test_and_set()，若返回 true（已有 dump 运行中）则输出 LOGW 并返回 false。dump 结束后调用 isDumping_.clear()。来源：`ace_container.cpp:2430-2433,2457` | 边界 |
-| AC-3.2 | WHEN AceContainer::DumpInfo(params) 被调用 THEN 按顺序尝试：aceView_->Dump(params) → OnDumpInfo(params) → DumpRSNodeByStringID(params) → DumpExistDarkRes(params) → pipelineContext_->Dump(params)，首个返回 true 的处理器终止链。来源：`ace_container.cpp:2472-2491` | 正常 |
-| AC-3.3 | WHEN AceContainer::DumpCommon 中 DumpInfo 返回 false（result==false）THEN 调用 DumpLog::ShowDumpHelp(info) 追加帮助信息到输出。来源：`ace_container.cpp:2454-2456` | 异常 |
+| AC-3.1 | WHEN AceContainer::DumpCommon 执行时 THEN 首先调用 isDumping_.test_and_set()，若返回 true（已有 dump 运行中）则输出 LOGW 并返回 false。dump 结束后调用 isDumping_.clear()。来源：`adapter/ohos/entrance/ace_container.cpp:2430-2433,2457` | 边界 |
+| AC-3.2 | WHEN AceContainer::DumpInfo(params) 被调用 THEN 按顺序尝试：aceView_->Dump(params) → OnDumpInfo(params) → DumpRSNodeByStringID(params) → DumpExistDarkRes(params) → pipelineContext_->Dump(params)，首个返回 true 的处理器终止链。来源：`adapter/ohos/entrance/ace_container.cpp:2472-2491` | 正常 |
+| AC-3.3 | WHEN AceContainer::DumpCommon 中 DumpInfo 返回 false（result==false）THEN 调用 DumpLog::ShowDumpHelp(info) 追加帮助信息到输出。来源：`adapter/ohos/entrance/ace_container.cpp:2454-2456` | 异常 |
 
 ### US-4: AceContainer -basicinfo 基础环境信息输出
 
-- As a 运维人员
-- I want 通过 `-basicinfo` 命令获取当前容器的运行环境信息
-- So that 快速诊断应用窗口配置、分辨率、颜色模式等基础状态
+**作为** 运维人员
+**我想要** 通过 `-basicinfo` 命令获取当前容器的运行环境信息
+**以便** 快速诊断应用窗口配置、分辨率、颜色模式等基础状态
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-4.1 | WHEN params[0] == "-basicinfo" THEN 输出 13 项无 pipelineContext_ 依赖的信息：InstanceId、FrontendType、NewPipeline、WindowName、WindowState、Language、RTL、ColorMode、DeviceOrientation、Resolution（width*height）、ApiVersion、ReleaseType、DeviceType。来源：`ace_container.cpp:2554-2587` | 正常 |
-| AC-4.2 | WHEN pipelineContext_ 非空 THEN 额外输出 5 项依赖 pipeline 的信息：AppBgColor（ColorToString）、Density、ViewScale、DisplayWindowRect（ToString）、vsyncID（GetFrameCount）。来源：`ace_container.cpp:2577-2584` | 正常 |
-| AC-4.3 | WHEN AceContainer::OnDumpInfo 处理 -basicinfo 并输出完毕 THEN 返回 true，终止命令链。来源：`ace_container.cpp:2588-2590` | 正常 |
+| AC-4.1 | WHEN params[0] == "-basicinfo" THEN 输出 13 项无 pipelineContext_ 依赖的信息：InstanceId、FrontendType、NewPipeline、WindowName、WindowState、Language、RTL、ColorMode、DeviceOrientation、Resolution（width*height）、ApiVersion、ReleaseType、DeviceType。来源：`adapter/ohos/entrance/ace_container.cpp:2554-2587` | 正常 |
+| AC-4.2 | WHEN pipelineContext_ 非空 THEN 额外输出 5 项依赖 pipeline 的信息：AppBgColor（ColorToString）、Density、ViewScale、DisplayWindowRect（ToString）、vsyncID（GetFrameCount）。来源：`adapter/ohos/entrance/ace_container.cpp:2577-2584` | 正常 |
+| AC-4.3 | WHEN AceContainer::OnDumpInfo 处理 -basicinfo 并输出完毕 THEN 返回 true，终止命令链。来源：`adapter/ohos/entrance/ace_container.cpp:2588-2590` | 正常 |
 
 ### US-5: PipelineBase::Dump 一级命令路由
 
-- As a 框架调试开发者
-- I want PipelineBase::Dump 对 -memory/-jscrash/-hiviewreport/-frontend 命令直接处理，其余命令转发到 OnDumpInfo
-- So that 引擎级调试命令在基类层处理，组件级命令由子类 PipelineContext 处理
+**作为** 框架调试开发者
+**我想要** PipelineBase::Dump 对 -memory/-jscrash/-hiviewreport/-frontend 命令直接处理，其余命令转发到 OnDumpInfo
+**以便** 引擎级调试命令在基类层处理，组件级命令由子类 PipelineContext 处理
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -110,44 +110,44 @@
 
 ### US-6: PipelineContext::OnDumpInfo 命令分发与常量信息
 
-- As a 框架调试开发者
-- I want OnDumpInfo 在执行任何命令前始终输出引擎运行常量信息，并按 30+ 命令分发
-- So that 每次 dump 都能附带引擎状态快照
+**作为** 框架调试开发者
+**我想要** OnDumpInfo 在执行任何命令前始终输出引擎运行常量信息，并按 30+ 命令分发
+**以便** 每次 dump 都能附带引擎状态快照
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN PipelineContext::OnDumpInfo 被调用 THEN 无条件输出 5 项常量信息：LastRequestVsyncTime（依赖 window_）、transactionFlags（依赖 ENABLE_ROSEN_BACKEND + rsUIDirector）、last vsyncId（GetFrameCount）、finishCount（GetUnexecutedFinishCount）、UINodeCount（UINode::Count()）。来源：`pipeline_context.cpp:4347-4359` | 正常 |
-| AC-6.2 | WHEN params[0] == "-default" THEN 若 params[1]=="-all" 则临时 SetDumpAllNodes(true) 并遍历 GetAllRoots() 之 DumpTree，结束后恢复原标志；否则对 rootNode_ 调用 DumpTree(depth)。最终调用 OutPutDefault()。来源：`pipeline_context.cpp:4449-4460` | 正常 |
-| AC-6.3 | WHEN params[0] == "-element" THEN 调用 DumpElement(params, hasJson)；当 params[0] == "-inspector" THEN 调用 DumpInspector(params, hasJson)。hasJson 由 params.back()=="-json" 判定。来源：`pipeline_context.cpp:4341,4360-4361,4384-4385` | 正常 |
-| AC-6.4 | WHEN params[0] == "-jsdump" THEN 取 params[1:] 作为 jsParams，若 params[1]=="-h" 则仅对 GetLastPage() 的 PagePattern 调用 FireDumpListener，否则遍历 stageNode 所有子页面 PagePattern 调用 FireDumpListener。来源：`pipeline_context.cpp:4393-4417` | 正常 |
+| AC-6.1 | WHEN PipelineContext::OnDumpInfo 被调用 THEN 无条件输出 5 项常量信息：LastRequestVsyncTime（依赖 window_）、transactionFlags（依赖 ENABLE_ROSEN_BACKEND + rsUIDirector）、last vsyncId（GetFrameCount）、finishCount（GetUnexecutedFinishCount）、UINodeCount（UINode::Count()）。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:4347-4359` | 正常 |
+| AC-6.2 | WHEN params[0] == "-default" THEN 若 params[1]=="-all" 则临时 SetDumpAllNodes(true) 并遍历 GetAllRoots() 之 DumpTree，结束后恢复原标志；否则对 rootNode_ 调用 DumpTree(depth)。最终调用 OutPutDefault()。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:4449-4460` | 正常 |
+| AC-6.3 | WHEN params[0] == "-element" THEN 调用 DumpElement(params, hasJson)；当 params[0] == "-inspector" THEN 调用 DumpInspector(params, hasJson)。hasJson 由 params.back()=="-json" 判定。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:4341,4360-4361,4384-4385` | 正常 |
+| AC-6.4 | WHEN params[0] == "-jsdump" THEN 取 params[1:] 作为 jsParams，若 params[1]=="-h" 则仅对 GetLastPage() 的 PagePattern 调用 FireDumpListener，否则遍历 stageNode 所有子页面 PagePattern 调用 FireDumpListener。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:4393-4417` | 正常 |
 
 ### US-7: DumpPipelineInfo 帧任务信息输出
 
-- As a 性能分析工程师
-- I want 通过 `-pipeline` 命令获取刷新率、vsync 时间和帧任务调度详情
-- So that 分析帧渲染管线中的布局和绘制任务执行情况
+**作为** 性能分析工程师
+**我想要** 通过 `-pipeline` 命令获取刷新率、vsync 时间和帧任务调度详情
+**以便** 分析帧渲染管线中的布局和绘制任务执行情况
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-7.1 | WHEN PipelineContext::DumpPipelineInfo 被调用且 window_ 非空 THEN 输出 DisplayRefreshRate（GetRefreshRate）、LastRequestVsyncTime（GetLastRequestVsyncTime）、NowTime（GetSysTimestamp）。来源：`pipeline_context.cpp:4656-4661` | 正常 |
-| AC-7.2 | WHEN dumpFrameInfos_ 非空 THEN 为每条 FrameInfo 输出 Task 时间信息（GetTimeInfo）、LayoutTask 列表（layoutInfos_ 各项 ToString）和 RenderTask 列表（renderInfos_ 各项 ToString），以 `"==================================FrameTask=================================="` 分隔。来源：`pipeline_context.cpp:4662-4677` | 正常 |
+| AC-7.1 | WHEN PipelineContext::DumpPipelineInfo 被调用且 window_ 非空 THEN 输出 DisplayRefreshRate（GetRefreshRate）、LastRequestVsyncTime（GetLastRequestVsyncTime）、NowTime（GetSysTimestamp）。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:4656-4661` | 正常 |
+| AC-7.2 | WHEN dumpFrameInfos_ 非空 THEN 为每条 FrameInfo 输出 Task 时间信息（GetTimeInfo）、LayoutTask 列表（layoutInfos_ 各项 ToString）和 RenderTask 列表（renderInfos_ 各项 ToString），以 `"==================================FrameTask=================================="` 分隔。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:4662-4677` | 正常 |
 
 ### US-8: DumpRecorder 帧录制与差异比对
 
-- As a UI 回归测试开发者
-- I want 通过 `-start/-end` 命令录制 UI 树帧序列并自动执行差异比对
-- So that 捕获 UI 树随时间的变化用于回归分析
+**作为** UI 回归测试开发者
+**我想要** 通过 `-start/-end` 命令录制 UI 树帧序列并自动执行差异比对
+**以便** 捕获 UI 树随时间的变化用于回归分析
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-8.1 | WHEN OnDumpRecorderStart 以 params[1] 提供录制时长 THEN recordTime = min(inputTime, MAX_RECORD_SECOND=15)；inputTime<=0 时使用 DEFAULT_RECORD_SECOND=5。创建 dumpFunc lambda，每帧执行 DumpTreeJsonForDiff + DumpRecorder::Record。来源：`pipeline_context.cpp:4595-4621,149-151` | 正常 |
+| AC-8.1 | WHEN OnDumpRecorderStart 以 params[1] 提供录制时长 THEN recordTime = min(inputTime, MAX_RECORD_SECOND=15)；inputTime<=0 时使用 DEFAULT_RECORD_SECOND=5。创建 dumpFunc lambda，每帧执行 DumpTreeJsonForDiff + DumpRecorder::Record。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:4595-4621,149-151` | 正常 |
 | AC-8.2 | WHEN DumpRecorder::Start(func) 被调用且 frameDumpFunc_ 已存在 THEN 先调用 Stop() 停止当前录制，再 Init() 初始化 recordTree_。来源：`dump_recorder.cpp:52-59` | 正常 |
 | AC-8.3 | WHEN DumpRecorder::Record 第二次及之后被调用 THEN 在 BACKGROUND 线程异步执行 Diff(timestamp)，Diff 将当前帧与首帧进行 Compare 差异比对，结果追加到 recordTree_ 的 infos 数组。来源：`dump_recorder.cpp:80-130` | 正常 |
 | AC-8.4 | WHEN DumpRecorder::Stop 被调用 THEN 在 BACKGROUND 线程执行 StopInner，将 recordTree_ 序列化输出到 `DataFileDirPath + "/arkui_dump.rec"` 文件并 Clear()。当累计 fileSize_ > MAX_FILE_SIZE(104857600) 时自动触发 Stop()。来源：`dump_recorder.cpp:61-78,126-128,27,191-197` | 正常 |
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|---------|------|
 | AC-1.1 | R-1 / R-2 | TASK-01 | 代码评审 | 代码审查 |
 | AC-1.2 | R-3 | TASK-01 | 代码评审 | 代码审查 |
@@ -212,16 +212,16 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
-| VM-1 | AC-1.1..1.4 / R-1..R-4 | 代码评审 | dump_log.h:105-166, dump_log.cpp:37-82（Print/AddDesc/Append 格式化输出） |
-| VM-2 | AC-2.1..2.3 / R-6..R-8 | 代码评审 + 文件输出验证 | dump_log.cpp:122-151,271-293（OutPutBySize 溢出 / OutPutByCompress） |
-| VM-3 | AC-3.1..3.3 / R-9..R-11 | 代码评审 | ace_container.cpp:2428-2459,2472-2491（DumpCommon 重入保护 / DumpInfo 命令链） |
-| VM-4 | AC-4.1..4.3 / R-12 | 代码评审 + hidumper 输出验证 | ace_container.cpp:2552-2591（OnDumpInfo -basicinfo 18 项信息） |
-| VM-5 | AC-5.1..5.3 / R-13..R-15 | 代码评审 + ACE_DEBUG 变体验证 | pipeline_base.cpp:571-603（PipelineBase::Dump 一级路由） |
-| VM-6 | AC-6.1..6.4 / R-16..R-20 | 代码评审 | pipeline_context.cpp:4339-4593（OnDumpInfo 常量信息 + 命令分发） |
-| VM-7 | AC-7.1..7.2 / R-21..R-22 | 代码评审 | pipeline_context.cpp:4654-4678（DumpPipelineInfo） |
-| VM-8 | AC-8.1..8.4 / R-23..R-27 | 代码评审 + 文件输出验证 | dump_recorder.cpp:52-197, pipeline_context.cpp:4595-4621（录制生命周期与差异比对） |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4 / R-1..R-4 | 代码评审 | dump_log.h:105-166, dump_log.cpp:37-82（Print/AddDesc/Append 格式化输出） |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3 / R-6..R-8 | 代码评审 + 文件输出验证 | dump_log.cpp:122-151,271-293（OutPutBySize 溢出 / OutPutByCompress） |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3 / R-9..R-11 | 代码评审 | adapter/ohos/entrance/ace_container.cpp:2428-2459,2472-2491（DumpCommon 重入保护 / DumpInfo 命令链） |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3 / R-12 | 代码评审 + hidumper 输出验证 | adapter/ohos/entrance/ace_container.cpp:2552-2591（OnDumpInfo -basicinfo 18 项信息） |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3 / R-13..R-15 | 代码评审 + ACE_DEBUG 变体验证 | pipeline_base.cpp:571-603（PipelineBase::Dump 一级路由） |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3、AC-6.4 / R-16..R-20 | 代码评审 | frameworks/core/pipeline_ng/pipeline_context.cpp:4339-4593（OnDumpInfo 常量信息 + 命令分发） |
+| VM-7 | AC-7.1、AC-7.2 / R-21..R-22 | 代码评审 | frameworks/core/pipeline_ng/pipeline_context.cpp:4654-4678（DumpPipelineInfo） |
+| VM-8 | AC-8.1、AC-8.2、AC-8.3、AC-8.4 / R-23..R-27 | 代码评审 + 文件输出验证 | dump_recorder.cpp:52-197, frameworks/core/pipeline_ng/pipeline_context.cpp:4595-4621（录制生命周期与差异比对） |
 
 ## API 变更分析
 
@@ -258,7 +258,7 @@ N/A，无新增 Public/System/InnerApi。
 | DumpRecorder 异步执行 | Singleton 单例，Diff/StopInner 在 BACKGROUND 线程，避免阻塞 UI 线程 | AC-8.2 / AC-8.3 |
 | 帧录制时长闭环 | TriggerFrameDumpFuncIfExist 在 vsync 中调用，frameDumpFunc_ 返回 false 则自动 Stop() | AC-8.1 / AC-8.4 |
 
-## 非性能需求
+## 非功能性需求
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|----------|---------|------|

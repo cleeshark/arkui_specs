@@ -16,16 +16,19 @@ const DIMENSIONS = [
   {id: 'function_modeling', label: 'Modeling', max: 10},
 ];
 
-// Dynamic (B-lite) mode re-polls the data files so a per-archive data-only
-// refresh appears on the served site without a full rebuild. Static mode fetches
-// once. The interval is deliberately gentle; the payloads are small and cached.
+// Dynamic (B-lite) mode watches for a per-archive data-only refresh so it shows
+// up on the served site without a full rebuild. Only the runtime descriptor
+// (a few hundred bytes) is polled; its ``dataRevision`` fingerprint changes when
+// a new report lands, and that is what triggers a refetch of the multi-megabyte
+// payloads. Polling the payloads directly cost ~15 MB per interval per open tab.
 const DYNAMIC_POLL_MS = 30000;
 
 // Fetch a runtime JSON file, seeding state with the value bundled at build time
 // so the first paint never blocks. When ``pollMs`` is set the file is re-fetched
-// on that interval (dynamic mode). ``fallback`` is returned on fetch failure so
-// a missing/served-late file degrades to the build-time snapshot.
-function useRuntimeJson(url, fallback, pollMs) {
+// on that interval (dynamic mode) — use this for the small probe file only.
+// ``fallback`` is returned on fetch failure so a missing/served-late file
+// degrades to the build-time snapshot.
+function useProbeJson(url, fallback, pollMs) {
   const [value, setValue] = useState(fallback);
   useEffect(() => {
     let active = true;
@@ -50,6 +53,29 @@ function useRuntimeJson(url, fallback, pollMs) {
   return value;
 }
 
+// Fetch a payload once per ``revision``. The revision comes from the probe file,
+// so a refetch happens only when the served data actually changed. Conditional
+// requests (weak ETag/Last-Modified) then make an unchanged payload a cheap 304.
+function useRevisionedJson(url, fallback, revision) {
+  const [value, setValue] = useState(fallback);
+  useEffect(() => {
+    let active = true;
+    fetch(url)
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((next) => {
+        if (active) setValue(next);
+      })
+      .catch(() => {
+        /* keep the previous value (bundled fallback on first load) */
+      });
+    return () => { active = false; };
+  }, [url, revision]);
+  return value;
+}
+
 function GateBadge({gate}) {
   return <span className={`evalGate evalGate-${gate}`}>{String(gate).toUpperCase()}</span>;
 }
@@ -67,7 +93,50 @@ function SummaryCard({label, value, tone}) {
   );
 }
 
-function TrendChart({snapshots}) {
+// Fixed node counts keep the x-axis evenly spaced no matter how long the
+// history grows: the day view shows the most recent daily snapshots, the month
+// view collapses them to the last snapshot per calendar month (month-end
+// state). Text labels are thinned below these caps so they never overlap.
+const TREND_DAY_NODES = 30;
+const TREND_MONTH_NODES = 12;
+const TREND_MAX_VALUE_LABELS = 8;
+const TREND_MAX_AXIS_LABELS = 10;
+
+// Normalize one history entry into a chart node. ``axisLabel`` is the x-axis
+// text; ``key`` is a stable React key.
+function trendNode(snap, index) {
+  const day = snap.snapshotDay || (snap.snapshotAt ? String(snap.snapshotAt).slice(0, 10) : '');
+  const revision = (snap.sourceRevision || '').slice(0, 7);
+  return {
+    snapshot: snap,
+    key: day || revision || `node-${index}`,
+    axisLabel: day ? day.slice(5) : revision,
+    tooltipLabel: day || revision || '—',
+  };
+}
+
+// Day view: the most recent daily snapshots, ascending, capped to a fixed count.
+function dailyTrendNodes(snapshots) {
+  return snapshots.slice(-TREND_DAY_NODES).map(trendNode);
+}
+
+// Month view: the last snapshot per calendar month (snapshots arrive in day
+// order, so the final write per month is the month-end state), capped to a
+// fixed count of months.
+function monthlyTrendNodes(snapshots) {
+  const byMonth = new Map();
+  for (const snap of snapshots) {
+    const day = snap.snapshotDay || (snap.snapshotAt ? String(snap.snapshotAt).slice(0, 10) : '');
+    if (!day) continue;
+    byMonth.set(day.slice(0, 7), snap);
+  }
+  return Array.from(byMonth.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-TREND_MONTH_NODES)
+    .map(([month, snap]) => ({...trendNode(snap), axisLabel: month}));
+}
+
+function TrendChart({snapshots, granularity}) {
   const width = 560;
   const height = 180;
   const left = 42;
@@ -76,13 +145,27 @@ function TrendChart({snapshots}) {
   const bottom = 38;
   const chartWidth = width - left - right;
   const chartHeight = height - top - bottom;
-  const values = snapshots.map((item) => Number(item.publishedScoreAverage) || 0);
+  const nodes = useMemo(
+    () => (granularity === 'month' ? monthlyTrendNodes(snapshots) : dailyTrendNodes(snapshots)),
+    [snapshots, granularity],
+  );
+  const values = nodes.map((node) => Number(node.snapshot.publishedScoreAverage) || 0);
   const point = (value, index) => {
-    const x = snapshots.length === 1 ? left + chartWidth / 2 : left + (index * chartWidth) / (snapshots.length - 1);
+    const x = nodes.length === 1 ? left + chartWidth / 2 : left + (index * chartWidth) / (nodes.length - 1);
     const y = top + chartHeight - (Math.max(0, Math.min(100, value)) / 100) * chartHeight;
     return {x, y};
   };
   const points = values.map(point);
+  // Thin text labels: at most TREND_MAX_VALUE_LABELS value labels and
+  // TREND_MAX_AXIS_LABELS axis labels, evenly spaced, with the newest node
+  // always labeled. A step label is only shown when the next step still lands
+  // before the last node, so no shown pair (and the "latest" label in
+  // particular) can ever collide.
+  const valueStep = Math.max(1, Math.ceil(nodes.length / TREND_MAX_VALUE_LABELS));
+  const axisStep = Math.max(1, Math.ceil(nodes.length / TREND_MAX_AXIS_LABELS));
+  const dotRadius = nodes.length > TREND_MAX_VALUE_LABELS ? 3 : 5;
+  const showValue = (index) => (index % valueStep === 0 && index + valueStep <= nodes.length - 1) || index === nodes.length - 1;
+  const showAxis = (index) => (index % axisStep === 0 && index + axisStep <= nodes.length - 1) || index === nodes.length - 1;
   return (
     <svg className="governanceTrendChart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Published score average history">
       {[0, 25, 50, 75, 100].map((value) => {
@@ -91,16 +174,13 @@ function TrendChart({snapshots}) {
       })}
       {points.length > 1 && <polyline points={points.map(({x, y}) => `${x},${y}`).join(' ')} className="trendLine" />}
       {points.map(({x, y}, index) => {
-        const snap = snapshots[index];
-        const day = snap.snapshotDay || (snap.snapshotAt ? String(snap.snapshotAt).slice(0, 10) : '');
-        const dayLabel = day ? day.slice(5) : (snap.sourceRevision || '').slice(0, 7);
-        const rev = (snap.sourceRevision || '').slice(0, 7);
+        const node = nodes[index];
         return (
-          <g key={day || snap.sourceRevision || index}>
-            <title>{`${day || '—'} · ${rev}`}</title>
-            <circle cx={x} cy={y} r="5" className="trendPoint" />
-            <text x={x} y={y - 11} textAnchor="middle" className="trendValueLabel">{values[index]}</text>
-            <text x={x} y={height - 12} textAnchor="middle" className="trendRevisionLabel">{dayLabel}</text>
+          <g key={node.key}>
+            <title>{`${node.tooltipLabel} · ${(node.snapshot.sourceRevision || '').slice(0, 7)} · ${values[index]}`}</title>
+            <circle cx={x} cy={y} r={dotRadius} className="trendPoint" />
+            {showValue(index) && <text x={x} y={y - 11} textAnchor="middle" className="trendValueLabel">{values[index]}</text>}
+            {showAxis(index) && <text x={x} y={height - 12} textAnchor="middle" className="trendRevisionLabel">{node.axisLabel}</text>}
           </g>
         );
       })}
@@ -109,6 +189,7 @@ function TrendChart({snapshots}) {
 }
 
 function GovernanceOverview({historyData}) {
+  const [trendGranularity, setTrendGranularity] = useState('day');
   if (!historyData.available || historyData.snapshots.length === 0) return null;
   const summary = historyData.summary;
   const current = historyData.snapshots[historyData.snapshots.length - 1];
@@ -130,8 +211,15 @@ function GovernanceOverview({historyData}) {
         {summary.comparisonStatus === 'INITIAL' && <div className="governanceNotice">当前是首个历史快照。后续归档新的源码 revision 后，这里会显示新增、已解决和持续存在的 Finding。</div>}
         <div className="governanceGrid">
           <article className="governancePanel">
-            <div className="governancePanelHeader"><h3>Published score trend</h3><span>平均 {current.publishedScoreAverage}</span></div>
-            <TrendChart snapshots={historyData.snapshots} />
+            <div className="governancePanelHeader">
+              <h3>Published score trend</h3>
+              <span>平均 {current.publishedScoreAverage}</span>
+              <div className="trendToggle" role="group" aria-label="趋势粒度" title="按日：最近 30 天快照；按月：每月最后一个快照（最多 12 个月）">
+                <button type="button" className={trendGranularity === 'month' ? 'trendToggleActive' : ''} aria-pressed={trendGranularity === 'month'} onClick={() => setTrendGranularity('month')}>月</button>
+                <button type="button" className={trendGranularity === 'day' ? 'trendToggleActive' : ''} aria-pressed={trendGranularity === 'day'} onClick={() => setTrendGranularity('day')}>日</button>
+              </div>
+            </div>
+            <TrendChart snapshots={historyData.snapshots} granularity={trendGranularity} />
           </article>
           <article className="governancePanel">
             <div className="governancePanelHeader"><h3>Dimension averages</h3><span>{current.functionCount} confirmed Functions</span></div>
@@ -432,14 +520,21 @@ export default function SpecEvaluationPage() {
 
   // The runtime descriptor decides whether to poll for a live (dynamic-mode)
   // refresh. It is absent on older builds, so default to static (fetch once).
-  const runtime = useRuntimeJson(runtimeUrl, {mode: 'static'});
-  const pollMs = runtime.mode === 'dynamic' ? DYNAMIC_POLL_MS : 0;
+  // Seeded at 0, so the first pass fetches once; if that fetch reports dynamic
+  // mode the hook re-runs and starts polling the probe (and only the probe).
+  const [probePollMs, setProbePollMs] = useState(0);
+  const runtime = useProbeJson(runtimeUrl, {mode: 'static'}, probePollMs);
+  useEffect(() => {
+    setProbePollMs(runtime.mode === 'dynamic' ? DYNAMIC_POLL_MS : 0);
+  }, [runtime.mode]);
+  // Older builds emit no ``dataRevision``; a constant one means "fetch once".
+  const revision = runtime.mode === 'dynamic' ? (runtime.dataRevision || 'dynamic') : 'static';
 
   // Summary/history are runtime-fetched (not just build-time imports) so a
   // data-only refresh is reflected on reload; the bundled JSON is the fallback.
-  const summaryData = useRuntimeJson(summaryUrl, bundledSummaryData, pollMs);
-  const semanticSummaryData = useRuntimeJson(semanticSummaryUrl, bundledSemanticSummaryData, pollMs);
-  const historyData = useRuntimeJson(historyUrl, bundledHistoryData, pollMs);
+  const summaryData = useRevisionedJson(summaryUrl, bundledSummaryData, revision);
+  const semanticSummaryData = useRevisionedJson(semanticSummaryUrl, bundledSemanticSummaryData, revision);
+  const historyData = useRevisionedJson(historyUrl, bundledHistoryData, revision);
 
   useEffect(() => {
     if (!summaryData.available) return undefined;
@@ -458,10 +553,8 @@ export default function SpecEvaluationPage() {
         });
     };
     load();
-    if (!pollMs) return () => { active = false; };
-    const timer = setInterval(load, pollMs);
-    return () => { active = false; clearInterval(timer); };
-  }, [reportUrl, summaryData.available, pollMs]);
+    return () => { active = false; };
+  }, [reportUrl, summaryData.available, revision]);
   useEffect(() => {
     if (!semanticSummaryData.available) return undefined;
     let active = true;
@@ -479,10 +572,8 @@ export default function SpecEvaluationPage() {
         });
     };
     load();
-    if (!pollMs) return () => { active = false; };
-    const timer = setInterval(load, pollMs);
-    return () => { active = false; clearInterval(timer); };
-  }, [semanticReportUrl, semanticSummaryData.available, pollMs]);
+    return () => { active = false; };
+  }, [semanticReportUrl, semanticSummaryData.available, revision]);
   const allFunctions = useMemo(() => {
     const semanticById = new Map((semanticEvaluation?.functions || []).map((item) => [item.func_id, item]));
     return (evaluation?.functions || []).map((item) => ({...item, semanticReview: semanticById.get(item.funcId) || null}));

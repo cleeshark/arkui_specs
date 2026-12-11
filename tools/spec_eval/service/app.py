@@ -25,7 +25,12 @@ from .report_registry import OrphanReconcileResult, ReportRegistry
 from .scheduler.auto_scheduler import AutoScheduler
 from .scheduler.dispatcher import CancelResult, Dispatcher
 from .scheduler.job_worker import build_runner
-from .settings import ServiceSettings, executor_config_for, executor_profiles
+from .settings import (
+    ServiceSettings,
+    executor_config_for,
+    executor_profiles,
+    split_agent_instance,
+)
 from .store.repositories import (
     ArtifactRepository,
     EventRepository,
@@ -128,9 +133,12 @@ class SemanticServiceApp:
         legacy_type = {"codex-cli": "codex", "claude-cli": "claude"}.get(
             str(config.get("type", ""))
         )
-        name = str(config.get("agent_id") or legacy_type or self._default_agent)
+        raw = str(config.get("agent_id") or legacy_type or self._default_agent)
+        # Instance ids (claude:zai) share the base agent's factory; the full id
+        # stays in the config for dedupe and quota accounting.
+        name = split_agent_instance(raw)[0]
         if (
-            name == self._default_agent
+            raw == self._default_agent
             and self._injected_executor is not None
             and config == self._executor_config
         ):
@@ -233,8 +241,11 @@ class SemanticServiceApp:
         enabled: bool | None = None,
         start_times: list[str] | None = None,
         parallel_tasks: int | None = None,
+        daily_failure_limit: int | None = None,
         executor_priority: list[str] | None = None,
         executor_quota: dict[str, int] | None = None,
+        executor_params: dict[str, dict] | None = None,
+        failure_skip_ttl_seconds: int | None = None,
     ) -> SchedulerConfig:
         """Apply a partial config update, bumping the version, and reconfigure."""
         repo = SchedulerConfigRepository(self.store)
@@ -249,12 +260,26 @@ class SemanticServiceApp:
             if executor_quota is not None
             else dict(current.executor_quota)
         )
+        params = (
+            {str(k): dict(v) for k, v in executor_params.items()}
+            if executor_params is not None
+            else dict(current.executor_params)
+        )
+        if isinstance(daily_failure_limit, bool):
+            raise ValueError("daily_failure_limit must be a positive integer")
+        if isinstance(failure_skip_ttl_seconds, bool):
+            raise ValueError("failure_skip_ttl_seconds must be a non-negative integer")
         # Executor-registry validation lives here (the store layer is registry
-        # agnostic): every named executor must be a registered agent.
+        # agnostic): every named executor must be a registered agent, either a
+        # base id (``claude``) or an instance id (``claude:zai``).
         known = set(available())
-        for name in set(priority) | set(quota):
-            if name not in known:
+        for name in set(priority) | set(quota) | set(params):
+            base, _label = split_agent_instance(name)
+            if name not in known and base not in known:
                 raise ValueError(f"unknown executor: {name!r}")
+        # Validate per-executor params against the executor's schema.
+        for name, overrides in params.items():
+            executor_config_for(name, overrides)  # raises ValueError on bad params
         updated = SchedulerConfig(
             enabled=current.enabled if enabled is None else bool(enabled),
             start_times=(
@@ -263,8 +288,19 @@ class SemanticServiceApp:
             parallel_tasks=(
                 current.parallel_tasks if parallel_tasks is None else int(parallel_tasks)
             ),
+            daily_failure_limit=(
+                current.daily_failure_limit
+                if daily_failure_limit is None
+                else int(daily_failure_limit)
+            ),
+            failure_skip_ttl_seconds=(
+                current.failure_skip_ttl_seconds
+                if failure_skip_ttl_seconds is None
+                else int(failure_skip_ttl_seconds)
+            ),
             executor_priority=priority,
             executor_quota=quota,
+            executor_params=params,
             version=current.version + 1,
             updated_at=utc_now(),
         )
@@ -280,8 +316,8 @@ class SemanticServiceApp:
             self.settings, self.store, observed_revision=self.default_source_revision()
         )
 
-    def list_jobs(self, status: str | None = None) -> list[Job]:
-        return self.jobs.list_jobs(status=status)
+    def list_jobs(self, status: str | None = None, *, limit: int = 100) -> list[Job]:
+        return self.jobs.list_jobs(status=status, limit=limit)
 
     def get_job(self, job_id: str) -> Job:
         return self.jobs.get_job(job_id)

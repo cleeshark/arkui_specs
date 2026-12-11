@@ -220,6 +220,23 @@ def validate_observation_document(
                 entity_id=observation_id,
             )
         outcome = entry.get("local_outcome")
+        # Mirror of the skill checkpoint rule (issue #111): an invented enum
+        # value (e.g. "PARTIAL") used to sail through the kernel gate and was
+        # rejected by the preflight after the whole run.  The claim rows
+        # already carry the symmetric CLAIM_OUTCOME_INVALID check.
+        if outcome not in K.LOCAL_OUTCOMES:
+            errors.append(_err(
+                "OBSERVATION_OUTCOME_INVALID", f"{obs_label}.local_outcome",
+                entity_type="observation", entity_id=str(entry.get("observation_id")),
+                actual=str(outcome),
+            ))
+        breadth = entry.get("breadth")
+        if breadth is not None and breadth not in K.BREADTHS:
+            errors.append(_err(
+                "OBSERVATION_OUTCOME_INVALID", f"{obs_label}.breadth",
+                entity_type="observation", entity_id=str(entry.get("observation_id")),
+                actual=str(breadth),
+            ))
         observation_claim_ids = _strings(entry.get("claim_ids"))
         if expected_claims and not observation_claim_ids:
             errors.append(_err(
@@ -266,19 +283,27 @@ def validate_observation_document(
         defect_key = entry.get("defect_key")
         primary = entry.get("primary_criterion_id")
         if outcome in {"CONFLICT", "MISSING"}:
-            if not isinstance(defect_key, str) or not DEFECT_KEY.fullmatch(defect_key):
+            defect_key_ok = (
+                isinstance(defect_key, str) and bool(DEFECT_KEY.fullmatch(defect_key))
+            )
+            if not defect_key_ok:
                 errors.append(_err(
                     "DEFECT_KEYS_INVALID", f"{obs_label}.defect_key",
                     entity_type="observation", entity_id=str(entry.get("observation_id")),
                     expected="snake_case defect key for adverse outcome",
                 ))
-            elif not isinstance(primary, str):
+            # Independent of the defect key result (issue #97): the previous
+            # elif masked a missing primary until a repair round filled the
+            # defect key, and the single bounded Correction turn can no longer
+            # fix a violation it was never shown.
+            if not isinstance(primary, str) or not primary:
                 errors.append(_err(
                     "DEFECT_KEYS_INVALID", f"{obs_label}.primary_criterion_id",
-                    entity_type="defect", entity_id=defect_key,
+                    entity_type="defect",
+                    entity_id=defect_key if defect_key_ok else "",
                     expected="primary criterion for adverse outcome",
                 ))
-            else:
+            elif defect_key_ok:
                 if primary not in observation_criterion_ids:
                     errors.append(_err(
                         "DEFECT_KEYS_INVALID",
@@ -370,6 +395,16 @@ def validate_observation_document(
                 "EVIDENCE_KEY_UNKNOWN", f"{row_label}.evidence_ids",
                 entity_type="claim", entity_id=claim_id, actual=str(unknown),
             ))
+        # Mirror the skill checkpoint rule (issue #98): a completed claim whose
+        # outcome is not NOT_VERIFIABLE must cite at least one evidence row,
+        # otherwise the correction loop can trade an unknown reference for an
+        # empty citation list that only the preflight would reject.
+        if outcome != K.NOT_VERIFIABLE and not _strings(row.get("evidence_ids")):
+            errors.append(_err(
+                "EVIDENCE_REQUIRED_MISSING", f"{row_label}.evidence_ids",
+                entity_type="claim", entity_id=claim_id,
+                expected="evidence for this outcome",
+            ))
         reason = row.get("reason")
         if not isinstance(reason, str) or not reason.strip() or K.PLACEHOLDER_TEXT in reason:
             errors.append(_err(
@@ -432,6 +467,17 @@ def validate_observation_document(
                     entity_type="defect", entity_id=defect_key,
                     expected="defined by a CONFLICT/MISSING observation",
                 ))
+        if outcome in {"CONFLICT", "MISSING"} and not defect_keys:
+            # Mirror of the skill checkpoint rule (issue #101): an adverse
+            # claim must keep defect ownership.  Without this half of the
+            # invariant the kernel published a claim whose keys a correction
+            # turn had cleared, and the preflight rejected the whole job
+            # after every observation had completed.
+            errors.append(_err(
+                "DEFECT_KEYS_REQUIRED", f"{row_label}.defect_keys",
+                entity_type="claim", entity_id=claim_id,
+                expected="defect keys for conflict or missing claims",
+            ))
 
         units = _rows(row.get("unit_reviews"))
         reviewed_units = _strings(row.get("reviewed_units"))
@@ -498,6 +544,17 @@ def validate_observation_document(
                     "EVIDENCE_KEY_UNKNOWN", f"{unit_label}.evidence_ids",
                     entity_type="unit", entity_id=unit_id, actual=str(unknown),
                 ))
+            unit_outcome = unit.get("local_outcome")
+            # Mirror of the claim-level rule at unit granularity (issue #98).
+            if (
+                unit_outcome != K.NOT_VERIFIABLE
+                and not _strings(unit.get("evidence_ids"))
+            ):
+                errors.append(_err(
+                    "EVIDENCE_REQUIRED_MISSING", f"{unit_label}.evidence_ids",
+                    entity_type="unit", entity_id=unit_id,
+                    expected="evidence for this outcome",
+                ))
             fact = unit.get("fact")
             if not isinstance(fact, str) or not fact.strip() or K.PLACEHOLDER_TEXT in fact:
                 errors.append(_err(
@@ -509,7 +566,6 @@ def validate_observation_document(
                     "REASON_LOW_INFORMATION", f"{unit_label}.fact",
                     entity_type="unit", entity_id=unit_id,
                 ))
-            unit_outcome = unit.get("local_outcome")
             unit_gap = unit.get("verification_gap")
             if unit_outcome == K.NOT_VERIFIABLE:
                 if not isinstance(unit_gap, dict):
@@ -610,8 +666,9 @@ def validate_aggregation_document(
     *,
     criterion_order: list[str],
     aggregation_context: dict[str, Any] | None = None,
+    history_context: dict[str, Any] | None = None,
 ) -> list[TypedError]:
-    """Validate one published aggregation document against protocol 0.2.0."""
+    """Validate one published aggregation document against protocol 0.2.1."""
     errors: list[TypedError] = []
     label = "aggregation"
     results = _rows(document.get("criterion_results"))
@@ -760,6 +817,65 @@ def validate_aggregation_document(
                     ))
                 else:
                     findings_by_id[finding_id] = finding
+
+        # Criterion evidence rows must be consumable by the final semantic
+        # schema (issue #99): the assembler is the only later enforcement
+        # point, so a malformed row published here dies there after the whole
+        # aggregation spend.  The deterministic corrector strips flagged rows;
+        # review_record rows are hash-exempt by design (directory-anchored
+        # inspections).
+        evidence_rows = result.get("evidence")
+        for evidence_index, evidence_row in enumerate(
+            evidence_rows if isinstance(evidence_rows, list) else []
+        ):
+            row_label = (
+                f"{label}.criterion_results[{criterion_id}]"
+                f".evidence[{evidence_index}]"
+            )
+            if not isinstance(evidence_row, dict):
+                errors.append(_err(
+                    "EVIDENCE_ROW_INVALID", row_label,
+                    entity_type="evidence", entity_id="",
+                    expected="an evidence object",
+                ))
+                continue
+            evidence_id = evidence_row.get("evidence_id")
+            content_hash = evidence_row.get("content_hash")
+            hash_exempt = evidence_row.get("type") in K.HASH_EXEMPT_EVIDENCE_TYPES
+            row_ok = (
+                isinstance(evidence_id, str) and bool(evidence_id)
+                and (
+                    hash_exempt
+                    or (
+                        isinstance(content_hash, str)
+                        and bool(re.fullmatch(
+                            K.EVIDENCE_CONTENT_HASH_PATTERN, content_hash,
+                        ))
+                    )
+                )
+            )
+            if not row_ok:
+                errors.append(_err(
+                    "EVIDENCE_ROW_INVALID", row_label,
+                    entity_type="evidence", entity_id=str(evidence_id or ""),
+                    expected=(
+                        "non-empty evidence_id and a sha256 content_hash for "
+                        "non hash-exempt evidence types"
+                    ),
+                    actual=str(content_hash) if evidence_id else "",
+                ))
+            extra_keys = sorted(set(evidence_row) - K.EVIDENCE_FIELDS)
+            if extra_keys:
+                # additionalProperties mirror (issue #112): the final schema
+                # rejects rows carrying non-schema fields; the deterministic
+                # corrector repairs them from the catalog or trims.
+                errors.append(_err(
+                    "EVIDENCE_ROW_INVALID", row_label,
+                    entity_type="evidence", entity_id=str(evidence_id or ""),
+                    expected=f"only the published evidence fields "
+                             f"{sorted(K.EVIDENCE_FIELDS)}",
+                    actual=f"unexpected fields {extra_keys}",
+                ))
 
     if aggregation_context is not None:
         mappings_by_id = criteria_by_id(aggregation_context)
@@ -959,7 +1075,17 @@ def validate_aggregation_document(
                     actual=defect_key,
                 ))
         primary = record.get("primary_criterion_id")
-        if primary not in actual_order:
+        if not isinstance(primary, str) or not primary:
+            # A missing primary is service-derivable from the criterion that
+            # owns the row's findings (issue #100, mirroring the #97
+            # observation backfill); a set-but-unknown id stays
+            # model-correctable.
+            errors.append(_err(
+                "DEFECT_PRIMARY_MISSING", f"{row_label}.primary_criterion_id",
+                entity_type="defect", entity_id=defect_key,
+                expected="primary criterion for the owned findings",
+            ))
+        elif primary not in actual_order:
             errors.append(_err(
                 "CRITERION_UNKNOWN", f"{row_label}.primary_criterion_id",
                 entity_type="defect", entity_id=defect_key, actual=str(primary),
@@ -1083,5 +1209,99 @@ def validate_aggregation_document(
                 criterion for criterion in contradicted_criteria
                 if criterion in covered_contradicted
             ]),
+        ))
+
+    errors.extend(_validate_history_dispositions(
+        document, label, history_context=history_context,
+        aggregation_context=aggregation_context,
+    ))
+    return errors
+
+
+def _validate_history_dispositions(
+    document: dict[str, Any],
+    label: str,
+    *,
+    history_context: dict[str, Any] | None,
+    aggregation_context: dict[str, Any] | None,
+) -> list[TypedError]:
+    """Validate ``history_dispositions`` against the injected history context.
+
+    0.2.1 history disposition (design D5): every active prior-run Finding
+    surfaced in ``history-context.json`` must be disposed of, and exits from
+    the active set (refuted/superseded/out_of_scope) require an evidence-backed
+    basis drawn from the current run's Criterion evidence catalog. ``resolved``
+    is intentionally not model-emittable — the service infers it from the
+    source diff (0.2.1 §4.6). When no history context was injected the field
+    is not validated (legacy payloads keep passing).
+    """
+    active_ids: set[str] = set()
+    if isinstance(history_context, dict):
+        for row in _rows(history_context.get("active_findings")):
+            finding_id = row.get("finding_id")
+            if isinstance(finding_id, str) and finding_id.startswith("SEM-"):
+                active_ids.add(finding_id)
+    rows = _rows(document.get("history_dispositions"))
+    if not active_ids:
+        # Nothing injected: the model must not invent prior findings.
+        if rows:
+            return [
+                _err(
+                    "HISTORY_DISPOSITION_UNKNOWN_REF",
+                    f"{label}.history_dispositions[0].finding_ref",
+                    entity_type="history_disposition",
+                    entity_id=str(rows[0].get("finding_ref") or ""),
+                    expected="no history dispositions without injected history",
+                    actual=str(rows[0].get("finding_ref") or ""),
+                ),
+            ]
+        return []
+    errors: list[TypedError] = []
+    known_evidence: set[str] = set()
+    raw_catalog = (aggregation_context or {}).get("evidence_catalog", {})
+    if isinstance(raw_catalog, dict):
+        for evidence_id, row in raw_catalog.items():
+            if isinstance(evidence_id, str):
+                known_evidence.add(evidence_id)
+            if isinstance(row, dict) and isinstance(row.get("evidence_id"), str):
+                known_evidence.add(row["evidence_id"])
+    referenced: set[str] = set()
+    for index, row in enumerate(rows):
+        row_label = f"{label}.history_dispositions[{index}]"
+        finding_ref = row.get("finding_ref")
+        if finding_ref in active_ids:
+            referenced.add(finding_ref)
+        else:
+            errors.append(_err(
+                "HISTORY_DISPOSITION_UNKNOWN_REF", f"{row_label}.finding_ref",
+                entity_type="history_disposition",
+                entity_id=str(finding_ref or ""),
+                expected=f"active history finding ID {sorted(active_ids)}",
+                actual=str(finding_ref or ""),
+            ))
+        disposition = row.get("disposition")
+        evidence_ids = _strings(row.get("evidence_ids"))
+        if disposition in K.HISTORY_DISPOSITION_EXIT_ACTIONS and (
+            not evidence_ids or not set(evidence_ids) <= known_evidence
+        ):
+            errors.append(_err(
+                "HISTORY_DISPOSITION_EVIDENCE_REQUIRED",
+                f"{row_label}.evidence_ids",
+                entity_type="history_disposition",
+                entity_id=str(finding_ref or ""),
+                expected=(
+                    "non-empty evidence_ids drawn from the current Criterion "
+                    "evidence catalog"
+                ),
+                actual=str(sorted(set(evidence_ids) - known_evidence))
+                if evidence_ids else str(evidence_ids),
+            ))
+    missing = sorted(active_ids - referenced)
+    if missing:
+        errors.append(_err(
+            "HISTORY_DISPOSITION_COVERAGE_MISSING", f"{label}.history_dispositions",
+            entity_type="document",
+            expected="every active history finding disposed or explicitly pending",
+            actual=str(missing),
         ))
     return errors

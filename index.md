@@ -49,26 +49,26 @@
 | 03 引擎框架层 | 03 资源主题 | 02 主题分层访问 | `03-03-02` | `03-engine-framework/03-resource-theme/02-theme-layered-access/` | [design.md](03-engine-framework/03-resource-theme/02-theme-layered-access/design.md) | 1 |
 | 03 引擎框架层 | 03 资源主题 | 03 Theme框架 | `03-03-03` | `03-engine-framework/03-resource-theme/03-theme-framework/` | [design.md](03-engine-framework/03-resource-theme/03-theme-framework/design.md) | 2 |
 | 03 引擎框架层 | 03 资源主题 | 04 资源动态切换 | `03-03-04` | `03-engine-framework/03-resource-theme/04-resource-dynamic-switching/` | [design.md](03-engine-framework/03-resource-theme/04-resource-dynamic-switching/design.md) | 1 |
-| 03 引擎框架层 | 04 事件框架 | 01 事件基础框架 | `03-04-01` | `03-engine-framework/04-event-framework/01-event-base-framework/` | [design.md](03-engine-framework/04-event-framework/01-event-base-framework/design.md) | 6 |
+| 03 引擎框架层 | 04 事件框架 | 01 事件基础框架 | `03-04-01` | `03-engine-framework/04-event-framework/01-event-base-framework/` | [design.md](03-engine-framework/04-event-framework/01-event-base-framework/design.md) | 7 |
 | 03 引擎框架层 | 04 事件框架 | 02 拖拽框架 | `03-04-02` | `03-engine-framework/04-event-framework/02-drag-framework/` | [design.md](03-engine-framework/04-event-framework/02-drag-framework/design.md) | 7 |
 | 03 引擎框架层 | 05 窗口机制 | 01 窗口机制 | `03-05-01` | `03-engine-framework/05-window-mechanism/01-window-mechanism/` | [design.md](03-engine-framework/05-window-mechanism/01-window-mechanism/design.md) | 4 |
 | 03 引擎框架层 | 05 窗口机制 | 02 子窗机制 | `03-05-02` | `03-engine-framework/05-window-mechanism/02-subwindow-mechanism/` | [design.md](03-engine-framework/05-window-mechanism/02-subwindow-mechanism/design.md) | 3 |
 | 03 引擎框架层 | 06 多实例管理 | 01 多实例管理 | `03-06-01` | `03-engine-framework/06-multi-instance-management/01-multi-instance-management/` | [design.md](03-engine-framework/06-multi-instance-management/01-multi-instance-management/design.md) | 1 |
 | 03 引擎框架层 | 07 无障碍机制 | 01 无障碍能力 | `03-07-01` | `03-engine-framework/07-accessibility-mechanism/01-accessibility-capability/` | [design.md](03-engine-framework/07-accessibility-mechanism/01-accessibility-capability/design.md) | 8 |
 | 03 引擎框架层 | 07 无障碍机制 | 02 Inspector | `03-07-02` | `03-engine-framework/07-accessibility-mechanism/02-inspector/` | [design.md](03-engine-framework/07-accessibility-mechanism/02-inspector/design.md) | 2 |
-| 03 引擎框架层 | 08 DFX | 01 日志 | `03-08-01` | `03-engine-framework/08-dfx-foundation/01-logging/` | [design.md](03-engine-framework/08-dfx-foundation/01-logging/design.md) | 3 |
+| 03 引擎框架层 | 08 DFX | 01 日志 | `03-08-01` | `03-engine-framework/08-dfx-foundation/01-logging/` | [design.md](03-engine-framework/08-dfx-foundation/01-logging/design.md) | 4 |
 | 03 引擎框架层 | 08 DFX | 02 内存管理 | `03-08-02` | `03-engine-framework/08-dfx-foundation/02-memory-management/` | [design.md](03-engine-framework/08-dfx-foundation/02-memory-management/design.md) | 4 |
 | 03 引擎框架层 | 08 DFX | 03 Trace打点 | `03-08-03` | `03-engine-framework/08-dfx-foundation/03-trace/` | [design.md](03-engine-framework/08-dfx-foundation/03-trace/design.md) | 3 |
 | 03 引擎框架层 | 08 DFX | 04 Dump机制 | `03-08-04` | `03-engine-framework/08-dfx-foundation/04-dump-mechanism/` | [design.md](03-engine-framework/08-dfx-foundation/04-dump-mechanism/design.md) | 5 |
 | 03 引擎框架层 | 08 DFX | 05 Benchmark | `03-08-05` | `03-engine-framework/08-dfx-foundation/05-benchmark/` | *待补充* | 0 |
 | 03 引擎框架层 | 08 DFX | 06 布局边界显示 | `03-08-06` | `03-engine-framework/08-dfx-foundation/06-layout-boundary-display/` | [design.md](03-engine-framework/08-dfx-foundation/06-layout-boundary-display/design.md) | 1 |
-| 03 引擎框架层 | 09 UISession | 01 UISession 服务 | `03-09-01` | `03-engine-framework/09-uisession/01-uisession-service/` | [design.md](03-engine-framework/09-uisession/01-uisession-service/design.md) | 10 |
+| 03 引擎框架层 | 09 UISession | 01 UISession 服务 | `03-09-01` | `03-engine-framework/09-uisession/01-uisession-service/` | [design.md](03-engine-framework/09-uisession/01-uisession-service/design.md) | 14 |
 | 04 通用能力层 | 01 图片加载能力 | 01 图片加载机制 | `04-01-01` | `04-common-capability/01-image-loading/01-image-loading-mechanism/` | [design.md](04-common-capability/01-image-loading/01-image-loading-mechanism/design.md) | 1 |
 | 04 通用能力层 | 01 图片加载能力 | 02 Svg解析 | `04-01-02` | `04-common-capability/01-image-loading/02-svg-parsing/` | [design.md](04-common-capability/01-image-loading/02-svg-parsing/design.md) | 4 |
 | 04 通用能力层 | 01 图片加载能力 | 03 DrawableDescriptor 能力 | `04-01-03` | `04-common-capability/01-image-loading/03-drawable-descriptor/` | [design.md](04-common-capability/01-image-loading/03-drawable-descriptor/design.md) | 1 |
 | 04 通用能力层 | 02 安全区机制 | 01 安全区机制 | `04-02-01` | `04-common-capability/02-safe-area/01-safe-area-mechanism/` | [design.md](04-common-capability/02-safe-area/01-safe-area-mechanism/design.md) | 9 |
 | 04 通用能力层 | 03 通用属性 | 01 布局属性 | `04-03-01` | `04-common-capability/03-common-attributes/01-layout-attributes/` | [design.md](04-common-capability/03-common-attributes/01-layout-attributes/design.md) | 3 |
-| 04 通用能力层 | 03 通用属性 | 02 视效属性 | `04-03-02` | `04-common-capability/03-common-attributes/02-visual-effect-attributes/` | [design.md](04-common-capability/03-common-attributes/02-visual-effect-attributes/design.md) | 2 |
+| 04 通用能力层 | 03 通用属性 | 02 视效属性 | `04-03-02` | `04-common-capability/03-common-attributes/02-visual-effect-attributes/` | [design.md](04-common-capability/03-common-attributes/02-visual-effect-attributes/design.md) | 4 |
 | 04 通用能力层 | 03 通用属性 | 03 基础属性 | `04-03-03` | `04-common-capability/03-common-attributes/03-basic-attributes/` | [design.md](04-common-capability/03-common-attributes/03-basic-attributes/design.md) | 5 |
 | 04 通用能力层 | 03 通用属性 | 04 交互属性 | `04-03-04` | `04-common-capability/03-common-attributes/04-interaction-attributes/` | [design.md](04-common-capability/03-common-attributes/04-interaction-attributes/design.md) | 3 |
 | 04 通用能力层 | 03 通用属性 | 05 弹窗类属性 | `04-03-05` | `04-common-capability/03-common-attributes/05-popup-attributes/` | [design.md](04-common-capability/03-common-attributes/05-popup-attributes/design.md) | 1 |
@@ -81,14 +81,15 @@
 | 04 通用能力层 | 04 通用事件 | 01 触摸事件 | `04-04-01` | `04-common-capability/04-common-events/01-touch-events/` | [design.md](04-common-capability/04-common-events/01-touch-events/design.md) | 3 |
 | 04 通用能力层 | 04 通用事件 | 02 按键事件 | `04-04-02` | `04-common-capability/04-common-events/02-key-events/` | [design.md](04-common-capability/04-common-events/02-key-events/design.md) | 2 |
 | 04 通用能力层 | 04 通用事件 | 03 事件分发和拦截 | `04-04-03` | `04-common-capability/04-common-events/03-event-dispatch-intercept/` | [design.md](04-common-capability/04-common-events/03-event-dispatch-intercept/design.md) | 4 |
-| 04 通用能力层 | 04 通用事件 | 04 组件组合键 | `04-04-04` | `04-common-capability/04-common-events/04-component-shortcuts/` | [design.md](04-common-capability/04-common-events/04-component-shortcuts/design.md) | 1 |
+| 04 通用能力层 | 04 通用事件 | 04 组件组合键 | `04-04-04` | `04-common-capability/04-common-events/04-component-shortcuts/` | [design.md](04-common-capability/04-common-events/04-component-shortcuts/design.md) | 2 |
 | 04 通用能力层 | 04 通用事件 | 05 鼠标事件 | `04-04-05` | `04-common-capability/04-common-events/05-mouse-events/` | [design.md](04-common-capability/04-common-events/05-mouse-events/design.md) | 4 |
 | 04 通用能力层 | 04 通用事件 | 06 手势能力 | `04-04-06` | `04-common-capability/04-common-events/06-gesture-capability/` | [design.md](04-common-capability/04-common-events/06-gesture-capability/design.md) | 5 |
 | 04 通用能力层 | 04 通用事件 | 07 拖拽能力 | `04-04-07` | `04-common-capability/04-common-events/07-drag-capability/` | [design.md](04-common-capability/04-common-events/07-drag-capability/design.md) | 7 |
 | 04 通用能力层 | 04 通用事件 | 08 手写笔能力 | `04-04-08` | `04-common-capability/04-common-events/08-stylus-capability/` | [design.md](04-common-capability/04-common-events/08-stylus-capability/design.md) | 4 |
 | 04 通用能力层 | 04 通用事件 | 09 组件相关事件 | `04-04-09` | `04-common-capability/04-common-events/09-component-related-events/` | [design.md](04-common-capability/04-common-events/09-component-related-events/design.md) | 2 |
-| 04 通用能力层 | 04 通用事件 | 10 可见区域机制 | `04-04-10` | `04-common-capability/04-common-events/10-visible-area-mechanism/` | [design.md](04-common-capability/04-common-events/10-visible-area-mechanism/design.md) | 2 |
+| 04 通用能力层 | 04 通用事件 | 10 可见区域机制 | `04-04-10` | `04-common-capability/04-common-events/10-visible-area-mechanism/` | [design.md](04-common-capability/04-common-events/10-visible-area-mechanism/design.md) | 3 |
 | 04 通用能力层 | 04 通用事件 | 11 交互归一化 | `04-04-11` | `04-common-capability/04-common-events/11-interaction-normalization/` | [design.md](04-common-capability/04-common-events/11-interaction-normalization/design.md) | 4 |
+| 04 通用能力层 | 04 通用事件 | 12 触控板事件 | `04-04-12` | `04-common-capability/04-common-events/12-touchpad-events/` | *待补充* | 1 |
 | 04 通用能力层 | 05 自定义扩展能力 | 01 动态绘制属性 | `04-05-01` | `04-common-capability/05-custom-extension/01-draw-modifier/` | [design.md](04-common-capability/05-custom-extension/01-draw-modifier/design.md) | 3 |
 | 04 通用能力层 | 05 自定义扩展能力 | 02 动态属性 | `04-05-02` | `04-common-capability/05-custom-extension/02-dynamic-attributes/` | [design.md](04-common-capability/05-custom-extension/02-dynamic-attributes/design.md) | 2 |
 | 04 通用能力层 | 05 自定义扩展能力 | 03 自定义内容 -（表单类组件） | `04-05-03` | `04-common-capability/05-custom-extension/03-content-modifier-form/` | [design.md](04-common-capability/05-custom-extension/03-content-modifier-form/design.md) | 1 |
@@ -97,8 +98,8 @@
 | 04 通用能力层 | 05 自定义扩展能力 | 06 组件Modifier | `04-05-06` | `04-common-capability/05-custom-extension/06-component-modifier/` | [design.md](04-common-capability/05-custom-extension/06-component-modifier/design.md) | 2 |
 | 04 通用能力层 | 05 自定义扩展能力 | 07 手势Modifier | `04-05-07` | `04-common-capability/05-custom-extension/07-gesture-modifier/` | [design.md](04-common-capability/05-custom-extension/07-gesture-modifier/design.md) | 1 |
 | 04 通用能力层 | 06 自定义节点能力 | 01 占位组件 | `04-06-01` | `04-common-capability/06-custom-node/01-placeholder-component/` | [design.md](04-common-capability/06-custom-node/01-placeholder-component/design.md) | 1 |
-| 04 通用能力层 | 06 自定义节点能力 | 02 FrameNode | `04-06-02` | `04-common-capability/06-custom-node/02-frame-node/` | [design.md](04-common-capability/06-custom-node/02-frame-node/design.md) | 8 |
-| 04 通用能力层 | 06 自定义节点能力 | 03 RenderNode | `04-06-03` | `04-common-capability/06-custom-node/03-render-node/` | [design.md](04-common-capability/06-custom-node/03-render-node/design.md) | 1 |
+| 04 通用能力层 | 06 自定义节点能力 | 02 FrameNode | `04-06-02` | `04-common-capability/06-custom-node/02-frame-node/` | [design.md](04-common-capability/06-custom-node/02-frame-node/design.md) | 9 |
+| 04 通用能力层 | 06 自定义节点能力 | 03 RenderNode | `04-06-03` | `04-common-capability/06-custom-node/03-render-node/` | [design.md](04-common-capability/06-custom-node/03-render-node/design.md) | 3 |
 | 04 通用能力层 | 06 自定义节点能力 | 04 BuilderNode | `04-06-04` | `04-common-capability/06-custom-node/04-builder-node/` | [design.md](04-common-capability/06-custom-node/04-builder-node/design.md) | 8 |
 | 04 通用能力层 | 06 自定义节点能力 | 05 ComponentContent | `04-06-05` | `04-common-capability/06-custom-node/05-component-content/` | [design.md](04-common-capability/06-custom-node/05-component-content/design.md) | 5 |
 | 04 通用能力层 | 06 自定义节点能力 | 06 NodeAdapter | `04-06-06` | `04-common-capability/06-custom-node/06-node-adapter/` | [design.md](04-common-capability/06-custom-node/06-node-adapter/design.md) | 1 |
@@ -116,7 +117,7 @@
 | 04 通用能力层 | 11 组件信息获取 | 03 布局回调（inspector） | `04-11-03` | `04-common-capability/11-component-info/03-inspector-layout-callback/` | [design.md](04-common-capability/11-component-info/03-inspector-layout-callback/design.md) | 1 |
 | 04 通用能力层 | 12 UI上下文 | 01 UIContext接口 | `04-12-01` | `04-common-capability/12-ui-context/01-ui-context-interface/` | [design.md](04-common-capability/12-ui-context/01-ui-context-interface/design.md) | 4 |
 | 04 通用能力层 | 12 UI上下文 | 02 Ability上下文 | `04-12-02` | `04-common-capability/12-ui-context/02-ability-context/` | [design.md](04-common-capability/12-ui-context/02-ability-context/design.md) | 1 |
-| 04 通用能力层 | 12 UI上下文 | 03 Frame回调接口 | `04-12-03` | `04-common-capability/12-ui-context/03-frame-callback/` | [design.md](04-common-capability/12-ui-context/03-frame-callback/design.md) | 1 |
+| 04 通用能力层 | 12 UI上下文 | 03 Frame回调接口 | `04-12-03` | `04-common-capability/12-ui-context/03-frame-callback/` | [design.md](04-common-capability/12-ui-context/03-frame-callback/design.md) | 2 |
 | 04 通用能力层 | 13 字体文本 | 01 字体注册 | `04-13-01` | `04-common-capability/13-font-text/01-font-registration/` | [design.md](04-common-capability/13-font-text/01-font-registration/design.md) | 1 |
 | 04 通用能力层 | 13 字体文本 | 02 文本测量 | `04-13-02` | `04-common-capability/13-font-text/02-text-measurement/` | [design.md](04-common-capability/13-font-text/02-text-measurement/design.md) | 3 |
 | 04 通用能力层 | 14 输入交互 | 01 文本选择 | `04-14-01` | `04-common-capability/14-input-interaction/01-text-selection/` | [design.md](04-common-capability/14-input-interaction/01-text-selection/design.md) | 3 |
@@ -263,7 +264,7 @@
 | 07 前端层 | 01 ArkTS高级组件 | 14 GridObjectSortComponent | `07-01-14` | `07-frontend/01-arkts-advanced-components/14-grid-object-sort-component/` | *待补充* | 0 |
 | 07 前端层 | 01 ArkTS高级组件 | 15 ProgressButton | `07-01-15` | `07-frontend/01-arkts-advanced-components/15-progress-button/` | *待补充* | 0 |
 | 07 前端层 | 01 ArkTS高级组件 | 16 Popup | `07-01-16` | `07-frontend/01-arkts-advanced-components/16-popup/` | [design.md](07-frontend/01-arkts-advanced-components/16-popup/design.md) | 1 |
-| 07 前端层 | 01 ArkTS高级组件 | 17 SegmentButton | `07-01-17` | `07-frontend/01-arkts-advanced-components/17-segment-button/` | *待补充* | 0 |
+| 07 前端层 | 01 ArkTS高级组件 | 17 SegmentButton | `07-01-17` | `07-frontend/01-arkts-advanced-components/17-segment-button/` | [design.md](07-frontend/01-arkts-advanced-components/17-segment-button/design.md) | 1 |
 | 07 前端层 | 01 ArkTS高级组件 | 18 SelectionMenu | `07-01-18` | `07-frontend/01-arkts-advanced-components/18-selection-menu/` | *待补充* | 0 |
 | 07 前端层 | 01 ArkTS高级组件 | 19 SelectTitleBar | `07-01-19` | `07-frontend/01-arkts-advanced-components/19-select-title-bar/` | *待补充* | 0 |
 | 07 前端层 | 01 ArkTS高级组件 | 20 SplitLayout | `07-01-20` | `07-frontend/01-arkts-advanced-components/20-split-layout/` | *待补充* | 0 |
@@ -273,7 +274,7 @@
 | 07 前端层 | 01 ArkTS高级组件 | 24 ToolBar | `07-01-24` | `07-frontend/01-arkts-advanced-components/24-tool-bar/` | *待补充* | 1 |
 | 07 前端层 | 01 ArkTS高级组件 | 25 TreeView | `07-01-25` | `07-frontend/01-arkts-advanced-components/25-tree-view/` | *待补充* | 0 |
 | 07 前端层 | 01 ArkTS高级组件 | 26 FoldSplitContainer | `07-01-26` | `07-frontend/01-arkts-advanced-components/26-fold-split-container/` | *待补充* | 0 |
-| 07 前端层 | 01 ArkTS高级组件 | 27 Charts图表 | `07-01-27` | `07-frontend/01-arkts-advanced-components/27-charts/` | *待补充* | 2 |
+| 07 前端层 | 01 ArkTS高级组件 | 27 Charts图表 | `07-01-27` | `07-frontend/01-arkts-advanced-components/27-charts/` | *待补充* | 4 |
 | 07 前端层 | 02 状态管理框架 | 01 状态管理V1组件内状态管理 | `07-02-01` | `07-frontend/02-state-management/01-v1-component-state/` | [design.md](07-frontend/02-state-management/01-v1-component-state/design.md) | 9 |
 | 07 前端层 | 02 状态管理框架 | 02 状态管理V1数据对象内状态管理 | `07-02-02` | `07-frontend/02-state-management/02-v1-data-object-state/` | [design.md](07-frontend/02-state-management/02-v1-data-object-state/design.md) | 1 |
 | 07 前端层 | 02 状态管理框架 | 03 状态管理V1应用内状态管理 | `07-02-03` | `07-frontend/02-state-management/03-v1-app-state/` | [design.md](07-frontend/02-state-management/03-v1-app-state/design.md) | 4 |
@@ -295,32 +296,33 @@
 | 07 前端层 | 03 自定义组件 | 05 自定义测量/布局 | `07-03-05` | `07-frontend/03-custom-components/05-custom-measure-layout/` | [design.md](07-frontend/03-custom-components/05-custom-measure-layout/design.md) | 1 |
 | 07 前端层 | 03 自定义组件 | 06 组件扩展 | `07-03-06` | `07-frontend/03-custom-components/06-component-extension/` | *待补充* | 0 |
 | 07 前端层 | 03 自定义组件 | 07 静态自定义组件状态相关 | `07-03-07` | `07-frontend/03-custom-components/07-static-custom-component-state/` | [design.md](07-frontend/03-custom-components/07-static-custom-component-state/design.md) | 0 |
-| 07 前端层 | 04 生成式UI | 01 基础框架与消息模型 | `07-04-01` | `07-frontend/04-generative-ui/01-protocol-core-message-model/` | *待补充* | 7 |
-| 07 前端层 | 04 生成式UI | 02 标准协议布局组件 | `07-04-02` | `07-frontend/04-generative-ui/02-a2ui-standard-layout-components/` | *待补充* | 3 |
-| 07 前端层 | 04 生成式UI | 03 标准协议展示组件 | `07-04-03` | `07-frontend/04-generative-ui/03-a2ui-standard-display-components/` | *待补充* | 4 |
-| 07 前端层 | 04 生成式UI | 04 标准协议交互组件 | `07-04-04` | `07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/` | *待补充* | 6 |
-| 07 前端层 | 04 生成式UI | 05 标准协议容器组件 | `07-04-05` | `07-frontend/04-generative-ui/05-a2ui-standard-container-components/` | *待补充* | 3 |
-| 07 前端层 | 04 生成式UI | 06 标准协议高级组件 | `07-04-06` | `07-frontend/04-generative-ui/06-a2ui-standard-advanced-components/` | *待补充* | 2 |
-| 07 前端层 | 04 生成式UI | 07 标准协议校验函数 | `07-04-07` | `07-frontend/04-generative-ui/07-a2ui-standard-validation-functions/` | *待补充* | 5 |
-| 07 前端层 | 04 生成式UI | 08 标准协议格式化函数 | `07-04-08` | `07-frontend/04-generative-ui/08-a2ui-standard-format-functions/` | *待补充* | 5 |
-| 07 前端层 | 04 生成式UI | 09 标准协议逻辑与系统函数 | `07-04-09` | `07-frontend/04-generative-ui/09-a2ui-standard-logic-system-functions/` | *待补充* | 4 |
-| 07 前端层 | 04 生成式UI | 10 扩展协议布局组件 | `07-04-10` | `07-frontend/04-generative-ui/10-a2ui-extended-layout-components/` | *待补充* | 5 |
-| 07 前端层 | 04 生成式UI | 11 扩展协议展示组件 | `07-04-11` | `07-frontend/04-generative-ui/11-a2ui-extended-display-components/` | *待补充* | 4 |
-| 07 前端层 | 04 生成式UI | 12 扩展协议交互组件 | `07-04-12` | `07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/` | *待补充* | 7 |
-| 07 前端层 | 04 生成式UI | 13 扩展协议容器组件 | `07-04-13` | `07-frontend/04-generative-ui/13-a2ui-extended-container-components/` | *待补充* | 4 |
+| 07 前端层 | 03 自定义组件 | 08 自定义组件异步加载 | `07-03-08` | `07-frontend/03-custom-components/08-async-component-load/` | *待补充* | 1 |
+| 07 前端层 | 04 生成式UI | 01 基础框架与消息模型 | `07-04-01` | `07-frontend/04-generative-ui/01-protocol-core-message-model/` | [design.md](07-frontend/04-generative-ui/01-protocol-core-message-model/design.md) | 7 |
+| 07 前端层 | 04 生成式UI | 02 标准协议布局组件 | `07-04-02` | `07-frontend/04-generative-ui/02-a2ui-standard-layout-components/` | [design.md](07-frontend/04-generative-ui/02-a2ui-standard-layout-components/design.md) | 3 |
+| 07 前端层 | 04 生成式UI | 03 标准协议展示组件 | `07-04-03` | `07-frontend/04-generative-ui/03-a2ui-standard-display-components/` | [design.md](07-frontend/04-generative-ui/03-a2ui-standard-display-components/design.md) | 4 |
+| 07 前端层 | 04 生成式UI | 04 标准协议交互组件 | `07-04-04` | `07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/` | [design.md](07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/design.md) | 6 |
+| 07 前端层 | 04 生成式UI | 05 标准协议容器组件 | `07-04-05` | `07-frontend/04-generative-ui/05-a2ui-standard-container-components/` | [design.md](07-frontend/04-generative-ui/05-a2ui-standard-container-components/design.md) | 3 |
+| 07 前端层 | 04 生成式UI | 06 标准协议高级组件 | `07-04-06` | `07-frontend/04-generative-ui/06-a2ui-standard-advanced-components/` | [design.md](07-frontend/04-generative-ui/06-a2ui-standard-advanced-components/design.md) | 2 |
+| 07 前端层 | 04 生成式UI | 07 标准协议校验函数 | `07-04-07` | `07-frontend/04-generative-ui/07-a2ui-standard-validation-functions/` | [design.md](07-frontend/04-generative-ui/07-a2ui-standard-validation-functions/design.md) | 5 |
+| 07 前端层 | 04 生成式UI | 08 标准协议格式化函数 | `07-04-08` | `07-frontend/04-generative-ui/08-a2ui-standard-format-functions/` | [design.md](07-frontend/04-generative-ui/08-a2ui-standard-format-functions/design.md) | 5 |
+| 07 前端层 | 04 生成式UI | 09 标准协议逻辑与系统函数 | `07-04-09` | `07-frontend/04-generative-ui/09-a2ui-standard-logic-system-functions/` | [design.md](07-frontend/04-generative-ui/09-a2ui-standard-logic-system-functions/design.md) | 4 |
+| 07 前端层 | 04 生成式UI | 10 扩展协议布局组件 | `07-04-10` | `07-frontend/04-generative-ui/10-a2ui-extended-layout-components/` | [design.md](07-frontend/04-generative-ui/10-a2ui-extended-layout-components/design.md) | 5 |
+| 07 前端层 | 04 生成式UI | 11 扩展协议展示组件 | `07-04-11` | `07-frontend/04-generative-ui/11-a2ui-extended-display-components/` | [design.md](07-frontend/04-generative-ui/11-a2ui-extended-display-components/design.md) | 4 |
+| 07 前端层 | 04 生成式UI | 12 扩展协议交互组件 | `07-04-12` | `07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/` | [design.md](07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/design.md) | 7 |
+| 07 前端层 | 04 生成式UI | 13 扩展协议容器组件 | `07-04-13` | `07-frontend/04-generative-ui/13-a2ui-extended-container-components/` | [design.md](07-frontend/04-generative-ui/13-a2ui-extended-container-components/design.md) | 4 |
 | 07 前端层 | 04 生成式UI | 14 扩展协议绘制组件 | `07-04-14` | `07-frontend/04-generative-ui/14-a2ui-extended-drawing-components/` | *待补充* | 0 |
-| 07 前端层 | 04 生成式UI | 15 扩展协议条件组件 | `07-04-15` | `07-frontend/04-generative-ui/15-a2ui-extended-conditional-components/` | *待补充* | 1 |
-| 07 前端层 | 04 生成式UI | 16 扩展协议内置函数 | `07-04-16` | `07-frontend/04-generative-ui/16-a2ui-extended-functions/` | *待补充* | 8 |
-| 07 前端层 | 04 生成式UI | 17 子组件模板 | `07-04-17` | `07-frontend/04-generative-ui/17-child-component-template/` | *待补充* | 1 |
-| 07 前端层 | 04 生成式UI | 18 通用样式与属性 | `07-04-18` | `07-frontend/04-generative-ui/18-common-styles-attributes/` | *待补充* | 5 |
-| 07 前端层 | 04 生成式UI | 19 通用事件 | `07-04-19` | `07-frontend/04-generative-ui/19-common-events/` | *待补充* | 2 |
-| 07 前端层 | 04 生成式UI | 20 自定义组件与自定义函数 | `07-04-20` | `07-frontend/04-generative-ui/20-custom-components-functions/` | *待补充* | 2 |
-| 07 前端层 | 04 生成式UI | 21 动态数据绑定 | `07-04-21` | `07-frontend/04-generative-ui/21-dynamic-data-binding/` | *待补充* | 4 |
-| 07 前端层 | 04 生成式UI | 22 交互行为链 | `07-04-22` | `07-frontend/04-generative-ui/22-interaction-action-chain/` | *待补充* | 2 |
-| 07 前端层 | 04 生成式UI | 23 多设备自适应 | `07-04-23` | `07-frontend/04-generative-ui/23-multi-device-adaptation/` | *待补充* | 3 |
-| 07 前端层 | 04 生成式UI | 24 主题与深浅色 | `07-04-24` | `07-frontend/04-generative-ui/24-theme-color-mode/` | *待补充* | 2 |
+| 07 前端层 | 04 生成式UI | 15 扩展协议条件组件 | `07-04-15` | `07-frontend/04-generative-ui/15-a2ui-extended-conditional-components/` | [design.md](07-frontend/04-generative-ui/15-a2ui-extended-conditional-components/design.md) | 1 |
+| 07 前端层 | 04 生成式UI | 16 扩展协议内置函数 | `07-04-16` | `07-frontend/04-generative-ui/16-a2ui-extended-functions/` | [design.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/design.md) | 8 |
+| 07 前端层 | 04 生成式UI | 17 子组件模板 | `07-04-17` | `07-frontend/04-generative-ui/17-child-component-template/` | [design.md](07-frontend/04-generative-ui/17-child-component-template/design.md) | 1 |
+| 07 前端层 | 04 生成式UI | 18 通用样式与属性 | `07-04-18` | `07-frontend/04-generative-ui/18-common-styles-attributes/` | [design.md](07-frontend/04-generative-ui/18-common-styles-attributes/design.md) | 5 |
+| 07 前端层 | 04 生成式UI | 19 通用事件 | `07-04-19` | `07-frontend/04-generative-ui/19-common-events/` | [design.md](07-frontend/04-generative-ui/19-common-events/design.md) | 2 |
+| 07 前端层 | 04 生成式UI | 20 自定义组件与自定义函数 | `07-04-20` | `07-frontend/04-generative-ui/20-custom-components-functions/` | [design.md](07-frontend/04-generative-ui/20-custom-components-functions/design.md) | 2 |
+| 07 前端层 | 04 生成式UI | 21 动态数据绑定 | `07-04-21` | `07-frontend/04-generative-ui/21-dynamic-data-binding/` | [design.md](07-frontend/04-generative-ui/21-dynamic-data-binding/design.md) | 4 |
+| 07 前端层 | 04 生成式UI | 22 交互行为链 | `07-04-22` | `07-frontend/04-generative-ui/22-interaction-action-chain/` | [design.md](07-frontend/04-generative-ui/22-interaction-action-chain/design.md) | 2 |
+| 07 前端层 | 04 生成式UI | 23 多设备自适应 | `07-04-23` | `07-frontend/04-generative-ui/23-multi-device-adaptation/` | [design.md](07-frontend/04-generative-ui/23-multi-device-adaptation/design.md) | 3 |
+| 07 前端层 | 04 生成式UI | 24 主题与深浅色 | `07-04-24` | `07-frontend/04-generative-ui/24-theme-color-mode/` | [design.md](07-frontend/04-generative-ui/24-theme-color-mode/design.md) | 2 |
 | 07 前端层 | 04 生成式UI | 25 生成式卡片 | `07-04-25` | `07-frontend/04-generative-ui/25-generative-form/` | *待补充* | 3 |
-| 07 前端层 | 04 生成式UI | 26 异常处理与DFX | `07-04-26` | `07-frontend/04-generative-ui/26-error-dfx/` | *待补充* | 3 |
+| 07 前端层 | 04 生成式UI | 26 异常处理与DFX | `07-04-26` | `07-frontend/04-generative-ui/26-error-dfx/` | [design.md](07-frontend/04-generative-ui/26-error-dfx/design.md) | 3 |
 | 07 前端层 | 04 生成式UI | 27 扩展域-1 | `07-04-27` | `07-frontend/04-generative-ui/27-extension-domain-1/` | *待补充* | 4 |
 | 07 前端层 | 04 生成式UI | 28 扩展域-2 | `07-04-28` | `07-frontend/04-generative-ui/28-extension-domain-2/` | *待补充* | 4 |
 | 07 前端层 | 05 渲染控制 | 01 渲染控制语法 | `07-05-01` | `07-frontend/05-render-control/01-render-control-syntax/` | [design.md](07-frontend/05-render-control/01-render-control-syntax/design.md) | 3 |
@@ -328,7 +330,7 @@
 | 07 前端层 | 05 渲染控制 | 03 Repeat | `07-05-03` | `07-frontend/05-render-control/03-repeat/` | [design.md](07-frontend/05-render-control/03-repeat/design.md) | 4 |
 | 07 前端层 | 06 响应式环境变量 | 01 系统环境变量 | `07-06-01` | `07-frontend/06-reactive-env/01-system-env/` | *待补充* | 0 |
 | 07 前端层 | 06 响应式环境变量 | 02 自定义环境变量 | `07-06-02` | `07-frontend/06-reactive-env/02-custom-env/` | *待补充* | 0 |
-| 08 NDK | 01 Node C-API | 01 基础机制NativeModule | `08-01-01` | `08-ndk/01-node-c-api/01-native-module-base/` | *待补充* | 0 |
+| 08 NDK | 01 Node C-API | 01 基础机制NativeModule | `08-01-01` | `08-ndk/01-node-c-api/01-native-module-base/` | *待补充* | 2 |
 | 08 NDK | 01 Node C-API | 02 组件API | `08-01-02` | `08-ndk/01-node-c-api/02-component-api/` | *待补充* | 0 |
 | 08 NDK | 01 Node C-API | 03 动效NativeAnimate | `08-01-03` | `08-ndk/01-node-c-api/03-native-animate/` | *待补充* | 0 |
 | 08 NDK | 01 Node C-API | 04 视效接口 | `08-01-04` | `08-ndk/01-node-c-api/04-visual-effect-api/` | *待补充* | 0 |
@@ -354,6 +356,8 @@
 | 09 开发者工具 | 06 AI Agent Skill | 02 深浅色功能接入和高性能适配Skill | `09-06-02` | `09-developer-tools/06-agent-skills/02-dark-light-mode/` | *待补充* | 1 |
 | 09 开发者工具 | 06 AI Agent Skill | 03 ArkUI通用无障碍快速接入Skill | `09-06-03` | `09-developer-tools/06-agent-skills/03-accessibility-integration/` | *待补充* | 1 |
 | 09 开发者工具 | 06 AI Agent Skill | 04 ArkUI命令式框架快速接入Skill | `09-06-04` | `09-developer-tools/06-agent-skills/04-imperative-framework/` | *待补充* | 1 |
+| 09 开发者工具 | 06 AI Agent Skill | 05 ArkUI跨平台迁移Skill | `09-06-05` | `09-developer-tools/06-agent-skills/05-cross-platform-migration/` | *待补充* | 2 |
+| 09 开发者工具 | 06 AI Agent Skill | 06 ArkUI-X流程日志诊断Skill | `09-06-06` | `09-developer-tools/06-agent-skills/06-flowlog-diagnose/` | *待补充* | 1 |
 | 09 开发者工具 | 07 内存分析工具 | 01 ArkUI 内存分析DFX工具 | `09-07-01` | `09-developer-tools/07-memory-analysis-tools/01-memory-dfx/` | *待补充* | 3 |
 | 10 产品化定制 | 01 穿戴 | 01 弧形组件 | `10-01-01` | `10-product-customization/01-wearable/01-arc-component/` | [design.md](10-product-customization/01-wearable/01-arc-component/design.md) | 2 |
 
@@ -536,6 +540,7 @@
 | Feat-04 | 手势仲裁与响应控制 | [Feat-04-gesture-referee-and-response-control-spec.md](03-engine-framework/04-event-framework/01-event-base-framework/Feat-04-gesture-referee-and-response-control-spec.md) | Baselined |
 | Feat-05 | 事件诊断与维测 | [Feat-05-event-diagnostics-and-inspection-spec.md](03-engine-framework/04-event-framework/01-event-base-framework/Feat-05-event-diagnostics-and-inspection-spec.md) | Baselined |
 | Feat-06 | 握姿和操作位置感知与分发 | *待补充* | Draft |
+| Feat-07 | 支持拖拽手势触发时滑动手势逃逸能力 | *待补充* | Draft |
 
 ### 03-04-02 拖拽框架
 
@@ -599,6 +604,7 @@
 | Feat-01 | LogWrapper核心框架与HiLog适配 | [Feat-01-log-wrapper-core-spec.md](03-engine-framework/08-dfx-foundation/01-logging/Feat-01-log-wrapper-core-spec.md) | Baselined |
 | Feat-02 | 日志控制开关与前端日志桥接 | [Feat-02-log-control-frontend-bridge-spec.md](03-engine-framework/08-dfx-foundation/01-logging/Feat-02-log-control-frontend-bridge-spec.md) | Baselined |
 | Feat-03 | HiSysEvent事件上报与异常诊断 | [Feat-03-hisysevent-report-spec.md](03-engine-framework/08-dfx-foundation/01-logging/Feat-03-hisysevent-report-spec.md) | Baselined |
+| Feat-04 | 全量 C API 应用回调崩溃诊断信息补齐 | *待补充* | Draft |
 
 ### 03-08-02 内存管理
 
@@ -650,8 +656,12 @@
 | Feat-06 | 内容变化检测与阈值管理 | [Feat-06-content-change-detection-and-threshold-spec.md](03-engine-framework/09-uisession/01-uisession-service/Feat-06-content-change-detection-and-threshold-spec.md) | Baselined |
 | Feat-07 | 查询能力与辅助Dump | [Feat-07-query-and-auxiliary-dump-spec.md](03-engine-framework/09-uisession/01-uisession-service/Feat-07-query-and-auxiliary-dump-spec.md) | Baselined |
 | Feat-08 | SA验证服务与hidumper命令路由 | [Feat-08-sa-verification-service-spec.md](03-engine-framework/09-uisession/01-uisession-service/Feat-08-sa-verification-service-spec.md) | Baselined |
-| Feat-09 | PageScene 规则感知能力 | [Feat-09-pagescene-rule-awareness-spec.md](03-engine-framework/09-uisession/01-uisession-service/Feat-09-pagescene-rule-awareness-spec.md) | Draft |
+| Feat-09 | PageScene 规则感知与搜索功能识别 | [Feat-09-pagescene-rule-awareness-spec.md](03-engine-framework/09-uisession/01-uisession-service/Feat-09-pagescene-rule-awareness-spec.md) | Draft |
 | Feat-10 | WM UIContentRemoteObj 验证链路 | [Feat-10-wm-uicontent-remoteobj-verification-spec.md](03-engine-framework/09-uisession/01-uisession-service/Feat-10-wm-uicontent-remoteobj-verification-spec.md) | Draft |
+| Feat-11 | 内容变化开始、取消事件上报与生命周期管理 | *待补充* | Draft |
+| Feat-12 | 触摸事件上报 UISession | *待补充* | Draft |
+| Feat-13 | 键鼠非精确基础操控与结果回传 | *待补充* | Draft |
+| Feat-14 | 非精确操控安全管控与冲突管理 | *待补充* | Draft |
 
 ### 04-01-01 图片加载机制
 
@@ -702,6 +712,8 @@
 |--------|----------|-----------|------|
 | Feat-01 | 图像效果 | [Feat-01-image-effects-spec.md](04-common-capability/03-common-attributes/02-visual-effect-attributes/Feat-01-image-effects-spec.md) | Baselined |
 | Feat-02 | 材质和渐变属性 | *待补充* | Draft |
+| Feat-03 | 图形变化 | *待补充* | Draft |
+| Feat-04 | 形状裁剪 | *待补充* | Draft |
 
 ### 04-03-03 基础属性
 
@@ -801,6 +813,7 @@
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
 | Feat-01 | 组件组合键注册与触发 | [Feat-01-component-shortcut-registration-trigger-spec.md](04-common-capability/04-common-events/04-component-shortcuts/Feat-01-component-shortcut-registration-trigger-spec.md) | Baselined |
+| Feat-02 | FunctionKey 枚举扩展 14 个功能键 | *待补充* | Draft |
 
 ### 04-04-05 鼠标事件
 
@@ -855,6 +868,7 @@
 |--------|----------|-----------|------|
 | Feat-01 | 精确可见区域变化监听 | [Feat-01-exact-visible-area-change-listening-spec.md](04-common-capability/04-common-events/10-visible-area-mechanism/Feat-01-exact-visible-area-change-listening-spec.md) | Baselined |
 | Feat-02 | 近似可见区域变化监听 | [Feat-02-approximate-visible-area-change-listening-spec.md](04-common-capability/04-common-events/10-visible-area-mechanism/Feat-02-approximate-visible-area-change-listening-spec.md) | Baselined |
+| Feat-03 | 可见区域计算负载优化（离树节点剪枝） | *待补充* | Draft |
 
 ### 04-04-11 交互归一化
 
@@ -864,6 +878,12 @@
 | Feat-02 | 多源点击交互归一化 | [Feat-02-multi-source-click-interaction-normalization-spec.md](04-common-capability/04-common-events/11-interaction-normalization/Feat-02-multi-source-click-interaction-normalization-spec.md) | Baselined |
 | Feat-03 | 多源滑动与平移归一化 | [Feat-03-multi-source-slide-pan-normalization-spec.md](04-common-capability/04-common-events/11-interaction-normalization/Feat-03-multi-source-slide-pan-normalization-spec.md) | Baselined |
 | Feat-04 | 多源缩放与旋转归一化 | [Feat-04-multi-source-scale-rotation-normalization-spec.md](04-common-capability/04-common-events/11-interaction-normalization/Feat-04-multi-source-scale-rotation-normalization-spec.md) | Baselined |
+
+### 04-04-12 触控板事件
+
+| FeatID | 特性名称 | Spec 文件 | 状态 |
+|--------|----------|-----------|------|
+| Feat-01 | 触控板原始触点事件 | *待补充* | Draft |
 
 ### 04-05-01 动态绘制属性
 
@@ -929,12 +949,15 @@
 | Feat-06 | 事件交互与 UIState | [Feat-06-event-interaction-ui-state-spec.md](04-common-capability/06-custom-node/02-frame-node/Feat-06-event-interaction-ui-state-spec.md) | Baselined |
 | Feat-07 | 节点动画 | [Feat-07-node-animation-spec.md](04-common-capability/06-custom-node/02-frame-node/Feat-07-node-animation-spec.md) | Baselined |
 | Feat-08 | 生命周期、回收与跨语言 | [Feat-08-lifecycle-recycle-cross-language-spec.md](04-common-capability/06-custom-node/02-frame-node/Feat-08-lifecycle-recycle-cross-language-spec.md) | Baselined |
+| Feat-09 | FrameNode 输入事件派发 | *待补充* | Draft |
 
 ### 04-06-03 RenderNode
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
 | Feat-01 | RenderNode 全量规格 | [Feat-01-render-node-full-spec.md](04-common-capability/06-custom-node/03-render-node/Feat-01-render-node-full-spec.md) | Baselined |
+| Feat-02 | AdoptNode 混排浮层位置计算策略 | *待补充* | Draft |
+| Feat-03 | RenderNode 跟随父节点实例迁移 | *待补充* | Draft |
 
 ### 04-06-04 BuilderNode
 
@@ -1071,6 +1094,7 @@
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
 | Feat-01 | Frame回调与帧调度 | [Feat-01-frame-callback-scheduling-spec.md](04-common-capability/12-ui-context/03-frame-callback/Feat-01-frame-callback-scheduling-spec.md) | Baselined |
+| Feat-02 | FrameMetrics 帧耗时上报（单帧总耗时与实际开始时间戳） | [Feat-02-framemetrics-duration-spec.md](04-common-capability/12-ui-context/03-frame-callback/Feat-02-framemetrics-duration-spec.md) | Baselined |
 
 ### 04-13-01 字体注册
 
@@ -2149,6 +2173,7 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
+| Feat-01 | SegmentButton 可配置拖拽交互模式 | [Feat-01-segment-button-interaction-mode-spec.md](07-frontend/01-arkts-advanced-components/17-segment-button/Feat-01-segment-button-interaction-mode-spec.md) | Draft |
 
 ### 07-01-18 SelectionMenu
 
@@ -2202,6 +2227,8 @@
 |--------|----------|-----------|------|
 | Feat-01 | Charts图表基础框架 | *待补充* | Draft |
 | Feat-02 | LineChart 折线图组件 | *待补充* | Draft |
+| Feat-03 | RingChart 环形图组件 | *待补充* | Draft |
+| Feat-04 | BarChart 柱状图组件 | *待补充* | Draft |
 
 ### 07-02-01 状态管理V1组件内状态管理
 
@@ -2267,61 +2294,61 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | V1 核心机制与 IStateMgmtFactory 工厂 | *待补充* | 待补充 |
-| Feat-02 | @State/@Prop/@PropRef 组件内与父子单向同步 | *待补充* | 待补充 |
-| Feat-03 | @Link 父子双向同步 | *待补充* | 待补充 |
-| Feat-04 | @Provide/@Consume 跨层级同步 | *待补充* | 待补充 |
-| Feat-05 | @ObjectLink 嵌套对象共享引用 | *待补充* | 待补充 |
-| Feat-06 | @Watch 变更回调 | *待补充* | 待补充 |
+| Feat-01 | V1 核心机制与 IStateMgmtFactory 工厂 | *待补充* | Draft |
+| Feat-02 | @State/@Prop/@PropRef 组件内与父子单向同步 | *待补充* | Draft |
+| Feat-03 | @Link 父子双向同步 | *待补充* | Draft |
+| Feat-04 | @Provide/@Consume 跨层级同步 | *待补充* | Draft |
+| Feat-05 | @ObjectLink 嵌套对象共享引用 | *待补充* | Draft |
+| Feat-06 | @Watch 变更回调 | *待补充* | Draft |
 
 ### 07-02-09 静态V1数据对象内状态管理
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | @Observed InterfaceProxyHandler 代理与内置容器观测 | *待补充* | 待补充 |
-| Feat-02 | @Track 属性级精确追踪 | *待补充* | 待补充 |
+| Feat-01 | @Observed InterfaceProxyHandler 代理与内置容器观测 | *待补充* | Draft |
+| Feat-02 | @Track 属性级精确追踪 | *待补充* | Draft |
 
 ### 07-02-10 静态V1应用内状态管理
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | LocalStorage 页面级存储 | *待补充* | 待补充 |
-| Feat-02 | AppStorage 全局存储 | *待补充* | 待补充 |
-| Feat-03 | PersistentStorage 磁盘持久化 | *待补充* | 待补充 |
-| Feat-04 | Environment 设备环境变量 | *待补充* | 待补充 |
-| Feat-05 | 存储联动装饰器（@StorageLink/@StorageProp/@StoragePropRef/@LocalStorageLink/@LocalStoragePropRef） | *待补充* | 待补充 |
+| Feat-01 | LocalStorage 页面级存储 | *待补充* | Draft |
+| Feat-02 | AppStorage 全局存储 | *待补充* | Draft |
+| Feat-03 | PersistentStorage 磁盘持久化 | *待补充* | Draft |
+| Feat-04 | Environment 设备环境变量 | *待补充* | Draft |
+| Feat-05 | 存储联动装饰器（@StorageLink/@StorageProp/@StoragePropRef/@LocalStorageLink/@LocalStoragePropRef） | *待补充* | Draft |
 
 ### 07-02-11 静态V2组件内状态管理
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | V2 核心机制（DecoratedV2VariableBase + StateUpdateLoop + autoProxyObject） | *待补充* | 待补充 |
-| Feat-02 | @Local/@Param/@ParamOnce/@Provider/@Consumer 组件状态输入输出 | *待补充* | 待补充 |
-| Feat-03 | @Monitor/@SyncMonitor 路径感知监听 | *待补充* | 待补充 |
-| Feat-04 | @Computed 惰性计算属性 | *待补充* | 待补充 |
+| Feat-01 | V2 核心机制（DecoratedV2VariableBase + StateUpdateLoop + autoProxyObject） | *待补充* | Draft |
+| Feat-02 | @Local/@Param/@ParamOnce/@Provider/@Consumer 组件状态输入输出 | *待补充* | Draft |
+| Feat-03 | @Monitor/@SyncMonitor 路径感知监听 | *待补充* | Draft |
+| Feat-04 | @Computed 惰性计算属性 | *待补充* | Draft |
 
 ### 07-02-12 静态V2数据对象内状态管理
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | @ObservedV2/@Trace V2 可观察数据模型（UIPlugin 转换 MutableStateMeta） | *待补充* | 待补充 |
+| Feat-01 | @ObservedV2/@Trace V2 可观察数据模型（UIPlugin 转换 MutableStateMeta） | *待补充* | Draft |
 
 ### 07-02-13 静态V2应用内状态管理
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | AppStorageV2 内存全局存储 | *待补充* | 待补充 |
-| Feat-02 | PersistenceV2 磁盘持久化与 V2CollectionCoder | *待补充* | 待补充 |
+| Feat-01 | AppStorageV2 内存全局存储 | *待补充* | Draft |
+| Feat-02 | PersistenceV2 磁盘持久化与 V2CollectionCoder | *待补充* | Draft |
 
 ### 07-02-14 状态管理互操作
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 互操作核心机制（InteropState + openInterop + register 回调） | *待补充* | 待补充 |
-| Feat-02 | 跨前端存储互操作 | *待补充* | 待补充 |
-| Feat-03 | 跨前端组件互操作 | *待补充* | 待补充 |
-| Feat-04 | 跨前端状态代理 | *待补充* | 待补充 |
-| Feat-05 | Builder 与 Binding 互操作 | *待补充* | 待补充 |
+| Feat-01 | 互操作核心机制（InteropState + openInterop + register 回调） | *待补充* | Draft |
+| Feat-02 | 跨前端存储互操作 | *待补充* | Draft |
+| Feat-03 | 跨前端组件互操作 | *待补充* | Draft |
+| Feat-04 | 跨前端状态代理 | *待补充* | Draft |
+| Feat-05 | Builder 与 Binding 互操作 | *待补充* | Draft |
 
 ### 07-03-01 组件化
 
@@ -2363,129 +2390,135 @@
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
 
+### 07-03-08 自定义组件异步加载
+
+| FeatID | 特性名称 | Spec 文件 | 状态 |
+|--------|----------|-----------|------|
+| Feat-01 | 自定义组件异步加载 | *待补充* | Draft |
+
 ### 07-04-01 基础框架与消息模型
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 消息类型与协议版本契约 | *待补充* | Draft |
-| Feat-02 | Surface 生命周期与 catalogId 匹配 | *待补充* | Draft |
-| Feat-03 | 组件描述与增量更新 | *待补充* | Draft |
-| Feat-04 | 数据模型更新与绑定刷新 | *待补充* | Draft |
-| Feat-05 | 流式渐进渲染 | *待补充* | Draft |
-| Feat-06 | 多 Surface 管理 | *待补充* | Draft |
-| Feat-07 | Catalog 与能力查询 | *待补充* | Draft |
+| Feat-01 | 消息类型与协议版本契约 | [Feat-01-message-type-and-protocol-version-contract-spec.md](07-frontend/04-generative-ui/01-protocol-core-message-model/Feat-01-message-type-and-protocol-version-contract-spec.md) | Baselined |
+| Feat-02 | Surface 生命周期与 catalogId 匹配 | [Feat-02-surface-lifecycle-and-catalogid-matching-spec.md](07-frontend/04-generative-ui/01-protocol-core-message-model/Feat-02-surface-lifecycle-and-catalogid-matching-spec.md) | Baselined |
+| Feat-03 | 组件描述与增量更新 | [Feat-03-component-description-and-incremental-update-spec.md](07-frontend/04-generative-ui/01-protocol-core-message-model/Feat-03-component-description-and-incremental-update-spec.md) | Baselined |
+| Feat-04 | 数据模型更新与绑定刷新 | [Feat-04-data-model-update-and-binding-refresh-spec.md](07-frontend/04-generative-ui/01-protocol-core-message-model/Feat-04-data-model-update-and-binding-refresh-spec.md) | Baselined |
+| Feat-05 | 流式渐进渲染 | [Feat-05-streaming-progressive-rendering-spec.md](07-frontend/04-generative-ui/01-protocol-core-message-model/Feat-05-streaming-progressive-rendering-spec.md) | Baselined |
+| Feat-06 | 多 Surface 管理 | [Feat-06-multi-surface-management-spec.md](07-frontend/04-generative-ui/01-protocol-core-message-model/Feat-06-multi-surface-management-spec.md) | Baselined |
+| Feat-07 | Catalog 与能力查询 | [Feat-07-catalog-and-capability-query-spec.md](07-frontend/04-generative-ui/01-protocol-core-message-model/Feat-07-catalog-and-capability-query-spec.md) | Baselined |
 
 ### 07-04-02 标准协议布局组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Row 组件 | *待补充* | Draft |
-| Feat-02 | Column 组件 | *待补充* | Draft |
-| Feat-03 | List 组件 | *待补充* | Draft |
+| Feat-01 | Row 组件 | [Feat-01-row-layout-spec.md](07-frontend/04-generative-ui/02-a2ui-standard-layout-components/Feat-01-row-layout-spec.md) | Baselined |
+| Feat-02 | Column 组件 | [Feat-02-column-layout-spec.md](07-frontend/04-generative-ui/02-a2ui-standard-layout-components/Feat-02-column-layout-spec.md) | Baselined |
+| Feat-03 | List 组件 | [Feat-03-list-layout-spec.md](07-frontend/04-generative-ui/02-a2ui-standard-layout-components/Feat-03-list-layout-spec.md) | Baselined |
 
 ### 07-04-03 标准协议展示组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Text 组件 | *待补充* | Draft |
-| Feat-02 | Image 组件 | *待补充* | Draft |
-| Feat-03 | Icon 组件 | *待补充* | Draft |
-| Feat-04 | Divider 组件 | *待补充* | Draft |
+| Feat-01 | Text 组件 | [Feat-01-text-display-spec.md](07-frontend/04-generative-ui/03-a2ui-standard-display-components/Feat-01-text-display-spec.md) | Baselined |
+| Feat-02 | Image 组件 | [Feat-02-image-display-spec.md](07-frontend/04-generative-ui/03-a2ui-standard-display-components/Feat-02-image-display-spec.md) | Baselined |
+| Feat-03 | Icon 组件 | [Feat-03-icon-display-spec.md](07-frontend/04-generative-ui/03-a2ui-standard-display-components/Feat-03-icon-display-spec.md) | Baselined |
+| Feat-04 | Divider 组件 | [Feat-04-divider-display-spec.md](07-frontend/04-generative-ui/03-a2ui-standard-display-components/Feat-04-divider-display-spec.md) | Baselined |
 
 ### 07-04-04 标准协议交互组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Button 组件 | *待补充* | Draft |
-| Feat-02 | TextField 组件 | *待补充* | Draft |
-| Feat-03 | CheckBox 组件 | *待补充* | Draft |
-| Feat-04 | Slider 组件 | *待补充* | Draft |
-| Feat-05 | DateTimeInput 组件 | *待补充* | Draft |
-| Feat-06 | ChoicePicker 组件 | *待补充* | Draft |
+| Feat-01 | Button 组件 | [Feat-01-button-interaction-spec.md](07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/Feat-01-button-interaction-spec.md) | Baselined |
+| Feat-02 | TextField 组件 | [Feat-02-textfield-interaction-spec.md](07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/Feat-02-textfield-interaction-spec.md) | Baselined |
+| Feat-03 | CheckBox 组件 | [Feat-03-checkbox-interaction-spec.md](07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/Feat-03-checkbox-interaction-spec.md) | Baselined |
+| Feat-04 | Slider 组件 | [Feat-04-slider-interaction-spec.md](07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/Feat-04-slider-interaction-spec.md) | Baselined |
+| Feat-05 | DateTimeInput 组件 | [Feat-05-datetimeinput-interaction-spec.md](07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/Feat-05-datetimeinput-interaction-spec.md) | Baselined |
+| Feat-06 | ChoicePicker 组件 | [Feat-06-choicepicker-interaction-spec.md](07-frontend/04-generative-ui/04-a2ui-standard-interaction-components/Feat-06-choicepicker-interaction-spec.md) | Baselined |
 
 ### 07-04-05 标准协议容器组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Card 组件 | *待补充* | Draft |
-| Feat-02 | Modal 组件 | *待补充* | Draft |
-| Feat-03 | Tabs 组件 | *待补充* | Draft |
+| Feat-01 | Card 组件 | [Feat-01-card-container-spec.md](07-frontend/04-generative-ui/05-a2ui-standard-container-components/Feat-01-card-container-spec.md) | Baselined |
+| Feat-02 | Modal 组件 | [Feat-02-modal-container-spec.md](07-frontend/04-generative-ui/05-a2ui-standard-container-components/Feat-02-modal-container-spec.md) | Baselined |
+| Feat-03 | Tabs 组件 | [Feat-03-tabs-container-spec.md](07-frontend/04-generative-ui/05-a2ui-standard-container-components/Feat-03-tabs-container-spec.md) | Baselined |
 
 ### 07-04-06 标准协议高级组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Video 组件 | *待补充* | Draft |
-| Feat-02 | AudioPlayer 组件 | *待补充* | Draft |
+| Feat-01 | Video 组件 | [Feat-01-video-advanced-spec.md](07-frontend/04-generative-ui/06-a2ui-standard-advanced-components/Feat-01-video-advanced-spec.md) | Baselined |
+| Feat-02 | AudioPlayer 组件 | [Feat-02-audioplayer-advanced-spec.md](07-frontend/04-generative-ui/06-a2ui-standard-advanced-components/Feat-02-audioplayer-advanced-spec.md) | Baselined |
 
 ### 07-04-07 标准协议校验函数
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | required 函数 | *待补充* | Draft |
-| Feat-02 | regex 函数 | *待补充* | Draft |
-| Feat-03 | length 函数 | *待补充* | Draft |
-| Feat-04 | numeric 函数 | *待补充* | Draft |
-| Feat-05 | email 函数 | *待补充* | Draft |
+| Feat-01 | required 函数 | [Feat-01-required-validation-spec.md](07-frontend/04-generative-ui/07-a2ui-standard-validation-functions/Feat-01-required-validation-spec.md) | Baselined |
+| Feat-02 | regex 函数 | [Feat-02-regex-validation-spec.md](07-frontend/04-generative-ui/07-a2ui-standard-validation-functions/Feat-02-regex-validation-spec.md) | Baselined |
+| Feat-03 | length 函数 | [Feat-03-length-validation-spec.md](07-frontend/04-generative-ui/07-a2ui-standard-validation-functions/Feat-03-length-validation-spec.md) | Baselined |
+| Feat-04 | numeric 函数 | [Feat-04-numeric-validation-spec.md](07-frontend/04-generative-ui/07-a2ui-standard-validation-functions/Feat-04-numeric-validation-spec.md) | Baselined |
+| Feat-05 | email 函数 | [Feat-05-email-validation-spec.md](07-frontend/04-generative-ui/07-a2ui-standard-validation-functions/Feat-05-email-validation-spec.md) | Baselined |
 
 ### 07-04-08 标准协议格式化函数
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | formatString 函数 | *待补充* | Draft |
-| Feat-02 | formatNumber 函数 | *待补充* | Draft |
-| Feat-03 | formatCurrency 函数 | *待补充* | Draft |
-| Feat-04 | formatDate 函数 | *待补充* | Draft |
-| Feat-05 | pluralize 函数 | *待补充* | Draft |
+| Feat-01 | formatString 函数 | [Feat-01-formatstring-function-spec.md](07-frontend/04-generative-ui/08-a2ui-standard-format-functions/Feat-01-formatstring-function-spec.md) | Baselined |
+| Feat-02 | formatNumber 函数 | [Feat-02-formatnumber-function-spec.md](07-frontend/04-generative-ui/08-a2ui-standard-format-functions/Feat-02-formatnumber-function-spec.md) | Baselined |
+| Feat-03 | formatCurrency 函数 | [Feat-03-formatcurrency-function-spec.md](07-frontend/04-generative-ui/08-a2ui-standard-format-functions/Feat-03-formatcurrency-function-spec.md) | Baselined |
+| Feat-04 | formatDate 函数 | [Feat-04-formatdate-function-spec.md](07-frontend/04-generative-ui/08-a2ui-standard-format-functions/Feat-04-formatdate-function-spec.md) | Baselined |
+| Feat-05 | pluralize 函数 | [Feat-05-pluralize-function-spec.md](07-frontend/04-generative-ui/08-a2ui-standard-format-functions/Feat-05-pluralize-function-spec.md) | Baselined |
 
 ### 07-04-09 标准协议逻辑与系统函数
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | and 函数 | *待补充* | Draft |
-| Feat-02 | or 函数 | *待补充* | Draft |
-| Feat-03 | not 函数 | *待补充* | Draft |
-| Feat-04 | openUrl 函数 | *待补充* | Draft |
+| Feat-01 | and 函数 | [Feat-01-and-logic-spec.md](07-frontend/04-generative-ui/09-a2ui-standard-logic-system-functions/Feat-01-and-logic-spec.md) | Baselined |
+| Feat-02 | or 函数 | [Feat-02-or-logic-spec.md](07-frontend/04-generative-ui/09-a2ui-standard-logic-system-functions/Feat-02-or-logic-spec.md) | Baselined |
+| Feat-03 | not 函数 | [Feat-03-not-logic-spec.md](07-frontend/04-generative-ui/09-a2ui-standard-logic-system-functions/Feat-03-not-logic-spec.md) | Baselined |
+| Feat-04 | openUrl 函数 | [Feat-04-openurl-system-spec.md](07-frontend/04-generative-ui/09-a2ui-standard-logic-system-functions/Feat-04-openurl-system-spec.md) | Baselined |
 
 ### 07-04-10 扩展协议布局组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Row 组件 | *待补充* | Draft |
-| Feat-02 | Column 组件 | *待补充* | Draft |
-| Feat-03 | List 组件 | *待补充* | Draft |
-| Feat-04 | Stack 组件 | *待补充* | Draft |
-| Feat-05 | Grid 组件 | *待补充* | Draft |
+| Feat-01 | Row 组件 | [Feat-01-row-extended-layout-spec.md](07-frontend/04-generative-ui/10-a2ui-extended-layout-components/Feat-01-row-extended-layout-spec.md) | Baselined |
+| Feat-02 | Column 组件 | [Feat-02-column-extended-layout-spec.md](07-frontend/04-generative-ui/10-a2ui-extended-layout-components/Feat-02-column-extended-layout-spec.md) | Baselined |
+| Feat-03 | List 组件 | [Feat-03-list-extended-layout-spec.md](07-frontend/04-generative-ui/10-a2ui-extended-layout-components/Feat-03-list-extended-layout-spec.md) | Baselined |
+| Feat-04 | Stack 组件 | [Feat-04-stack-extended-layout-spec.md](07-frontend/04-generative-ui/10-a2ui-extended-layout-components/Feat-04-stack-extended-layout-spec.md) | Baselined |
+| Feat-05 | Grid 组件 | [Feat-05-grid-extended-layout-spec.md](07-frontend/04-generative-ui/10-a2ui-extended-layout-components/Feat-05-grid-extended-layout-spec.md) | Baselined |
 
 ### 07-04-11 扩展协议展示组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Text 组件 | *待补充* | Draft |
-| Feat-02 | Image 组件 | *待补充* | Draft |
-| Feat-03 | Divider 组件 | *待补充* | Draft |
-| Feat-04 | Progress 组件 | *待补充* | Draft |
+| Feat-01 | Text 组件 | [Feat-01-text-extended-display-spec.md](07-frontend/04-generative-ui/11-a2ui-extended-display-components/Feat-01-text-extended-display-spec.md) | Baselined |
+| Feat-02 | Image 组件 | [Feat-02-image-extended-display-spec.md](07-frontend/04-generative-ui/11-a2ui-extended-display-components/Feat-02-image-extended-display-spec.md) | Baselined |
+| Feat-03 | Divider 组件 | [Feat-03-divider-extended-display-spec.md](07-frontend/04-generative-ui/11-a2ui-extended-display-components/Feat-03-divider-extended-display-spec.md) | Baselined |
+| Feat-04 | Progress 组件 | [Feat-04-progress-extended-display-spec.md](07-frontend/04-generative-ui/11-a2ui-extended-display-components/Feat-04-progress-extended-display-spec.md) | Baselined |
 
 ### 07-04-12 扩展协议交互组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Button 组件 | *待补充* | Draft |
-| Feat-02 | TextInput 组件 | *待补充* | Draft |
-| Feat-03 | Select 组件 | *待补充* | Draft |
-| Feat-04 | Toggle 组件 | *待补充* | Draft |
-| Feat-05 | Radio 组件 | *待补充* | Draft |
-| Feat-06 | Checkbox 组件 | *待补充* | Draft |
-| Feat-07 | CheckboxGroup 组件 | *待补充* | Draft |
+| Feat-01 | Button 组件 | [Feat-01-button-extended-interaction-spec.md](07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/Feat-01-button-extended-interaction-spec.md) | Baselined |
+| Feat-02 | TextInput 组件 | [Feat-02-textinput-extended-interaction-spec.md](07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/Feat-02-textinput-extended-interaction-spec.md) | Baselined |
+| Feat-03 | Select 组件 | [Feat-03-select-extended-interaction-spec.md](07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/Feat-03-select-extended-interaction-spec.md) | Baselined |
+| Feat-04 | Toggle 组件 | [Feat-04-toggle-extended-interaction-spec.md](07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/Feat-04-toggle-extended-interaction-spec.md) | Baselined |
+| Feat-05 | Radio 组件 | [Feat-05-radio-extended-interaction-spec.md](07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/Feat-05-radio-extended-interaction-spec.md) | Baselined |
+| Feat-06 | Checkbox 组件 | [Feat-06-checkbox-extended-interaction-spec.md](07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/Feat-06-checkbox-extended-interaction-spec.md) | Baselined |
+| Feat-07 | CheckboxGroup 组件 | [Feat-07-checkboxgroup-extended-interaction-spec.md](07-frontend/04-generative-ui/12-a2ui-extended-interaction-components/Feat-07-checkboxgroup-extended-interaction-spec.md) | Baselined |
 
 ### 07-04-13 扩展协议容器组件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | Tabs 组件 | *待补充* | Draft |
-| Feat-02 | TabContent 组件 | *待补充* | Draft |
-| Feat-03 | NavContainer 组件 | *待补充* | Draft |
-| Feat-04 | Web 组件 | *待补充* | Draft |
+| Feat-01 | Tabs 组件 | [Feat-01-tabs-extended-container-spec.md](07-frontend/04-generative-ui/13-a2ui-extended-container-components/Feat-01-tabs-extended-container-spec.md) | Baselined |
+| Feat-02 | TabContent 组件 | [Feat-02-tabcontent-extended-container-spec.md](07-frontend/04-generative-ui/13-a2ui-extended-container-components/Feat-02-tabcontent-extended-container-spec.md) | Baselined |
+| Feat-03 | NavContainer 组件 | [Feat-03-navcontainer-extended-container-spec.md](07-frontend/04-generative-ui/13-a2ui-extended-container-components/Feat-03-navcontainer-extended-container-spec.md) | Baselined |
+| Feat-04 | Web 组件 | [Feat-04-web-extended-container-spec.md](07-frontend/04-generative-ui/13-a2ui-extended-container-components/Feat-04-web-extended-container-spec.md) | Baselined |
 
 ### 07-04-14 扩展协议绘制组件
 
@@ -2496,81 +2529,81 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | If 组件 | *待补充* | Draft |
+| Feat-01 | If 组件 | [Feat-01-if-conditional-spec.md](07-frontend/04-generative-ui/15-a2ui-extended-conditional-components/Feat-01-if-conditional-spec.md) | Baselined |
 
 ### 07-04-16 扩展协议内置函数
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | getRadioValue 函数 | *待补充* | Draft |
-| Feat-02 | getCheckboxGroupValues 函数 | *待补充* | Draft |
-| Feat-03 | getToggleValue 函数 | *待补充* | Draft |
-| Feat-04 | getSelectValue 函数 | *待补充* | Draft |
-| Feat-05 | break 函数 | *待补充* | Draft |
-| Feat-06 | setDataModel 函数 | *待补充* | Draft |
-| Feat-07 | setAttributes 函数 | *待补充* | Draft |
-| Feat-08 | navigate 函数 | *待补充* | Draft |
+| Feat-01 | getRadioValue 函数 | [Feat-01-getradiovalue-function-spec.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/Feat-01-getradiovalue-function-spec.md) | Baselined |
+| Feat-02 | getCheckboxGroupValues 函数 | [Feat-02-getcheckboxgroupvalues-function-spec.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/Feat-02-getcheckboxgroupvalues-function-spec.md) | Baselined |
+| Feat-03 | getToggleValue 函数 | [Feat-03-gettogglevalue-function-spec.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/Feat-03-gettogglevalue-function-spec.md) | Baselined |
+| Feat-04 | getSelectValue 函数 | [Feat-04-getselectvalue-function-spec.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/Feat-04-getselectvalue-function-spec.md) | Baselined |
+| Feat-05 | break 函数 | [Feat-05-break-function-spec.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/Feat-05-break-function-spec.md) | Baselined |
+| Feat-06 | setDataModel 函数 | [Feat-06-setdatamodel-function-spec.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/Feat-06-setdatamodel-function-spec.md) | Baselined |
+| Feat-07 | setAttributes 函数 | [Feat-07-setattributes-function-spec.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/Feat-07-setattributes-function-spec.md) | Baselined |
+| Feat-08 | navigate 函数 | [Feat-08-navigate-function-spec.md](07-frontend/04-generative-ui/16-a2ui-extended-functions/Feat-08-navigate-function-spec.md) | Baselined |
 
 ### 07-04-17 子组件模板
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 子组件模板声明与实例化 | *待补充* | Draft |
+| Feat-01 | 子组件模板声明与实例化 | [Feat-01-child-component-template-spec.md](07-frontend/04-generative-ui/17-child-component-template/Feat-01-child-component-template-spec.md) | Baselined |
 
 ### 07-04-18 通用样式与属性
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 尺寸与布局样式 | *待补充* | Draft |
-| Feat-02 | 间距与边框样式 | *待补充* | Draft |
-| Feat-03 | 背景与颜色样式 | *待补充* | Draft |
-| Feat-04 | 视效样式 | *待补充* | Draft |
-| Feat-05 | 显示与裁切 | *待补充* | Draft |
+| Feat-01 | 尺寸与布局样式 | [Feat-01-size-layout-style-spec.md](07-frontend/04-generative-ui/18-common-styles-attributes/Feat-01-size-layout-style-spec.md) | Baselined |
+| Feat-02 | 间距与边框样式 | [Feat-02-spacing-border-style-spec.md](07-frontend/04-generative-ui/18-common-styles-attributes/Feat-02-spacing-border-style-spec.md) | Baselined |
+| Feat-03 | 背景与颜色样式 | [Feat-03-background-color-style-spec.md](07-frontend/04-generative-ui/18-common-styles-attributes/Feat-03-background-color-style-spec.md) | Baselined |
+| Feat-04 | 视效样式 | [Feat-04-visual-effect-style-spec.md](07-frontend/04-generative-ui/18-common-styles-attributes/Feat-04-visual-effect-style-spec.md) | Baselined |
+| Feat-05 | 显示与裁切 | [Feat-05-display-clip-style-spec.md](07-frontend/04-generative-ui/18-common-styles-attributes/Feat-05-display-clip-style-spec.md) | Baselined |
 
 ### 07-04-19 通用事件
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 通用事件模型与触发契约 | *待补充* | Draft |
-| Feat-02 | 事件数据与分发 | *待补充* | Draft |
+| Feat-01 | 通用事件模型与触发契约 | [Feat-01-event-model-trigger-contract-spec.md](07-frontend/04-generative-ui/19-common-events/Feat-01-event-model-trigger-contract-spec.md) | Baselined |
+| Feat-02 | 事件数据与分发 | [Feat-02-event-data-dispatch-spec.md](07-frontend/04-generative-ui/19-common-events/Feat-02-event-data-dispatch-spec.md) | Baselined |
 
 ### 07-04-20 自定义组件与自定义函数
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 自定义组件注册与使用 | *待补充* | Draft |
-| Feat-02 | 自定义函数注册与调用 | *待补充* | Draft |
+| Feat-01 | 自定义组件注册与使用 | [Feat-01-custom-component-registration-spec.md](07-frontend/04-generative-ui/20-custom-components-functions/Feat-01-custom-component-registration-spec.md) | Baselined |
+| Feat-02 | 自定义函数注册与调用 | [Feat-02-custom-function-registration-spec.md](07-frontend/04-generative-ui/20-custom-components-functions/Feat-02-custom-function-registration-spec.md) | Baselined |
 
 ### 07-04-21 动态数据绑定
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | DataModel 读写契约 | *待补充* | Draft |
-| Feat-02 | 路径绑定 | *待补充* | Draft |
-| Feat-03 | 表达式绑定 | *待补充* | Draft |
-| Feat-04 | 变量系统 | *待补充* | Draft |
+| Feat-01 | DataModel 读写契约 | [Feat-01-datamodel-readwrite-spec.md](07-frontend/04-generative-ui/21-dynamic-data-binding/Feat-01-datamodel-readwrite-spec.md) | Baselined |
+| Feat-02 | 路径绑定 | [Feat-02-path-binding-spec.md](07-frontend/04-generative-ui/21-dynamic-data-binding/Feat-02-path-binding-spec.md) | Baselined |
+| Feat-03 | 表达式绑定 | [Feat-03-expression-binding-spec.md](07-frontend/04-generative-ui/21-dynamic-data-binding/Feat-03-expression-binding-spec.md) | Baselined |
+| Feat-04 | 变量系统 | [Feat-04-variable-system-spec.md](07-frontend/04-generative-ui/21-dynamic-data-binding/Feat-04-variable-system-spec.md) | Baselined |
 
 ### 07-04-22 交互行为链
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 交互模型 | *待补充* | Draft |
-| Feat-02 | 事件处理链语义 | *待补充* | Draft |
+| Feat-01 | 交互模型 | [Feat-01-interaction-model-spec.md](07-frontend/04-generative-ui/22-interaction-action-chain/Feat-01-interaction-model-spec.md) | Baselined |
+| Feat-02 | 事件处理链语义 | [Feat-02-event-handler-chain-spec.md](07-frontend/04-generative-ui/22-interaction-action-chain/Feat-02-event-handler-chain-spec.md) | Baselined |
 
 ### 07-04-23 多设备自适应
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 响应式断点 | *待补充* | Draft |
-| Feat-02 | 自适应单位 | *待补充* | Draft |
-| Feat-03 | 条件组件与断点重渲染 | *待补充* | Draft |
+| Feat-01 | 响应式断点 | [Feat-01-responsive-breakpoint-spec.md](07-frontend/04-generative-ui/23-multi-device-adaptation/Feat-01-responsive-breakpoint-spec.md) | Baselined |
+| Feat-02 | 自适应单位 | [Feat-02-adaptive-unit-spec.md](07-frontend/04-generative-ui/23-multi-device-adaptation/Feat-02-adaptive-unit-spec.md) | Baselined |
+| Feat-03 | 条件组件与断点重渲染 | [Feat-03-conditional-breakpoint-rerender-spec.md](07-frontend/04-generative-ui/23-multi-device-adaptation/Feat-03-conditional-breakpoint-rerender-spec.md) | Baselined |
 
 ### 07-04-24 主题与深浅色
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 主题与色彩模式 | *待补充* | Draft |
-| Feat-02 | 扩展组件默认深浅色 | *待补充* | Draft |
+| Feat-01 | 主题与色彩模式 | [Feat-01-theme-color-mode-spec.md](07-frontend/04-generative-ui/24-theme-color-mode/Feat-01-theme-color-mode-spec.md) | Baselined |
+| Feat-02 | 扩展组件默认深浅色 | [Feat-02-extended-default-color-spec.md](07-frontend/04-generative-ui/24-theme-color-mode/Feat-02-extended-default-color-spec.md) | Baselined |
 
 ### 07-04-25 生成式卡片
 
@@ -2584,9 +2617,9 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 错误码与异常行为契约 | *待补充* | Draft |
-| Feat-02 | 维测可观测契约 | *待补充* | Draft |
-| Feat-03 | 大数据打点 | *待补充* | Draft |
+| Feat-01 | 错误码与异常行为契约 | [Feat-01-error-code-contract-spec.md](07-frontend/04-generative-ui/26-error-dfx/Feat-01-error-code-contract-spec.md) | Baselined |
+| Feat-02 | 维测可观测契约 | [Feat-02-observability-contract-spec.md](07-frontend/04-generative-ui/26-error-dfx/Feat-02-observability-contract-spec.md) | Baselined |
+| Feat-03 | 大数据打点 | [Feat-03-large-data-metrics-spec.md](07-frontend/04-generative-ui/26-error-dfx/Feat-03-large-data-metrics-spec.md) | Baselined |
 
 ### 07-04-27 扩展域-1
 
@@ -2647,6 +2680,8 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
+| Feat-01 | NativeModule基础框架 | *待补充* | Draft |
+| Feat-02 | CAPI维测能力 | *待补充* | Draft |
 
 ### 08-01-02 组件API
 
@@ -2783,6 +2818,19 @@
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
 | Feat-01 | ArkUI命令式框架快速接入Skill | *待补充* | Draft |
+
+### 09-06-05 ArkUI跨平台迁移Skill
+
+| FeatID | 特性名称 | Spec 文件 | 状态 |
+|--------|----------|-----------|------|
+| Feat-01 | 跨平台骨架代码生成 | *待补充* | Draft |
+| Feat-02 | 跨平台接口扫描适配报告 | *待补充* | Draft |
+
+### 09-06-06 ArkUI-X流程日志诊断Skill
+
+| FeatID | 特性名称 | Spec 文件 | 状态 |
+|--------|----------|-----------|------|
+| Feat-01 | ArkUI-X关键流程日志补齐与异常场景分类排查skill | *待补充* | Draft |
 
 ### 09-07-01 ArkUI 内存分析DFX工具
 

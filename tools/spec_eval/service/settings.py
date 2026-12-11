@@ -7,9 +7,55 @@ environment variables (service plan §2, §6.1).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+INSTANCE_SEPARATOR = ":"
+"""Delimiter between a base agent id and an instance label (``claude:zai``).
+
+Executor *types* (``codex``/``claude``) map one CLI binary each. Multiple
+*instances* of one type — e.g. several Claude accounts via different
+``~/.claude/settings-*.json`` files — are addressed as ``<base>:<label>`` and
+each carries its own parameter overrides and daily token quota.
+"""
+
+_INSTANCE_LABEL_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def split_agent_instance(name: str) -> tuple[str, str | None]:
+    """Split ``claude:zai`` into ``("claude", "zai")``.
+
+    A name without a valid ``<base>:<label>`` suffix is returned unchanged with
+    ``None`` as the label, so base agent ids pass through and malformed
+    instance ids fail later lookup instead of being silently reinterpreted.
+    """
+    base, sep, label = str(name).partition(INSTANCE_SEPARATOR)
+    if sep and base and _INSTANCE_LABEL_RE.match(label):
+        return base, label
+    return str(name), None
+
+
+def _scan_claude_config_files() -> list[str]:
+    """Return settings-*.json filenames found under ~/.claude, sorted.
+
+    Returns bare filenames (e.g. "settings-zai.json"); the executor passes
+    the expanded absolute path to ``claude --settings``.  An empty list means
+    only the CLI's built-in default will be available.
+    """
+    try:
+        claude_dir = Path.home() / ".claude"
+        if not claude_dir.is_dir():
+            return []
+        names = sorted(
+            p.name
+            for p in claude_dir.glob("settings*.json")
+            if p.is_file()
+        )
+        return names
+    except OSError:
+        return []
 
 
 def _default_executor_config() -> dict[str, Any]:
@@ -45,21 +91,25 @@ _EXECUTOR_CONFIGS: dict[str, Any] = {
 }
 
 
-_EXECUTOR_PARAM_SCHEMAS: dict[str, tuple[dict[str, Any], ...]] = {
-    "codex": (
-        {
-            "key": "model", "label": "Model", "type": "string", "default": None,
-            "nullable": True, "description": "Leave empty to use the local Codex configuration.",
-        },
-        {
-            "key": "timeout_seconds", "label": "Timeout (seconds)", "type": "integer",
-            "default": 3600, "minimum": 10, "maximum": 7200,
-        },
-    ),
-    "claude": (
+def _claude_param_schema() -> tuple[dict[str, Any], ...]:
+    """Build the claude executor parameter schema, scanning ~/.claude for
+    settings files so ``config_file`` is offered as a dropdown of what exists.
+
+    Re-scanning on each call keeps the UI in sync when settings files are
+    added or removed while the service runs.  ``config_file`` is nullable:
+    ``None`` means the CLI uses its built-in default (no ``--settings`` flag).
+    """
+    config_files = _scan_claude_config_files()
+    return (
         {
             "key": "model", "label": "Model", "type": "string",
             "default": "GLM-5.3-Flash[1m]",
+        },
+        {
+            "key": "config_file", "label": "Config file", "type": "enum",
+            "default": None, "nullable": True, "enum": config_files,
+            "description": "Settings file under ~/.claude (e.g. settings-zai.json). "
+            "Leave empty for the CLI default.",
         },
         {
             "key": "permission_mode", "label": "Permission mode", "type": "enum",
@@ -73,15 +123,30 @@ _EXECUTOR_PARAM_SCHEMAS: dict[str, tuple[dict[str, Any], ...]] = {
             "key": "max_output_tokens", "label": "Max output tokens", "type": "integer",
             "default": 200000, "minimum": 1024, "maximum": 300000,
         },
+    )
+
+
+_EXECUTOR_PARAM_SCHEMAS: dict[str, Any] = {
+    "codex": (
+        {
+            "key": "model", "label": "Model", "type": "string", "default": None,
+            "nullable": True, "description": "Leave empty to use the local Codex configuration.",
+        },
+        {
+            "key": "timeout_seconds", "label": "Timeout (seconds)", "type": "integer",
+            "default": 3600, "minimum": 10, "maximum": 7200,
+        },
     ),
+    "claude": _claude_param_schema,
 }
 
 
 def _schema_for(name: str) -> tuple[dict[str, Any], ...]:
     try:
-        return _EXECUTOR_PARAM_SCHEMAS[name]
+        schema = _EXECUTOR_PARAM_SCHEMAS[name]
     except KeyError:
         raise ValueError(f"unknown executor: {name!r}") from None
+    return schema() if callable(schema) else schema
 
 
 def executor_config_for(
@@ -89,15 +154,21 @@ def executor_config_for(
 ) -> dict[str, Any]:
     """Return a complete, validated config for one executor.
 
-    ``overrides`` contains only values explicitly supplied for one job. The
-    returned config always contains every exposed parameter, so queued jobs are
-    reproducible even if service defaults change after submission.
+    ``name`` is a base agent id (``claude``) or an instance id
+    (``claude:zai``); instances resolve against their base agent's config
+    factory and parameter schema. ``overrides`` contains only values
+    explicitly supplied for one job. The returned config always contains every
+    exposed parameter, so queued jobs are reproducible even if service
+    defaults change after submission. ``agent_id`` keeps the full id the
+    caller asked for, so instances stay distinguishable downstream (dedupe
+    fingerprints, quota accounting).
     """
-    factory = _EXECUTOR_CONFIGS.get(name)
+    base, _label = split_agent_instance(name)
+    factory = _EXECUTOR_CONFIGS.get(base)
     if factory is None:
         raise ValueError(f"unknown executor: {name!r}")
     overrides = overrides or {}
-    schema = {item["key"]: item for item in _schema_for(name)}
+    schema = {item["key"]: item for item in _schema_for(base)}
     unknown = sorted(set(overrides) - set(schema))
     if unknown:
         raise ValueError(f"unsupported {name} executor parameter(s): {', '.join(unknown)}")
@@ -169,14 +240,14 @@ class ServiceSettings:
     schemas_root: Path
     # service API version recorded on jobs (design v3 R5: independent from the
     # evaluator contract version and the executor envelope schema version)
-    protocol_version: str = "0.2.0"
+    protocol_version: str = "0.2.1"
     service_version: str = "0.1.0"
     default_executor_config: dict[str, Any] = field(default_factory=_default_executor_config)
 
     def __post_init__(self) -> None:
-        if self.protocol_version != "0.2.0":
+        if self.protocol_version != "0.2.1":
             raise ValueError(
-                "unsupported protocol_version: expected '0.2.0', "
+                "unsupported protocol_version: expected '0.2.1', "
                 f"got {self.protocol_version!r}"
             )
 

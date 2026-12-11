@@ -41,9 +41,9 @@
 
 ### US-1: GlobalPipelineContextManager 单例管理全局管线
 
-- As a 多窗口架构维护者
-- I want GlobalPipelineContextManager 以 name 为 key 管理多个全局 PipelineContext
-- So that 跨窗口模态、UEC（统一扩展组件）等全局能力有独立的渲染管线
+**作为** 多窗口架构维护者
+**我想要** GlobalPipelineContextManager 以 name 为 key 管理多个全局 PipelineContext
+**以便** 跨窗口模态、UEC（统一扩展组件）等全局能力有独立的渲染管线
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -54,9 +54,9 @@
 
 ### US-2: CreateGlobalPipelineContext 创建独立渲染管线
 
-- As a 多窗口架构维护者
-- I want CreateGlobalPipelineContext 创建一个拥有独立 TaskExecutor、AssetManager、Frontend 和 RosenWindow 的完整 PipelineContext
-- So that 全局管线窗口可独立渲染，不依赖任何实例容器
+**作为** 多窗口架构维护者
+**我想要** CreateGlobalPipelineContext 创建一个拥有独立 TaskExecutor、AssetManager、Frontend 和 RosenWindow 的完整 PipelineContext
+**以便** 全局管线窗口可独立渲染，不依赖任何实例容器
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -68,48 +68,48 @@
 
 ### US-3: WindowLifeCycle::AfterDestroyed 清理全局管线
 
-- As a 资源管理维护者
-- I want Rosen::Window 销毁后通过 WindowLifeCycle 回调触发全局管线的完整清理
-- So that 全局管线相关的 PipelineContext、ModalPageNode、SessionId 都被正确释放
+**作为** 资源管理维护者
+**我想要** Rosen::Window 销毁后通过 WindowLifeCycle 回调触发全局管线的完整清理
+**以便** 全局管线相关的 PipelineContext、ModalPageNode、SessionId 都被正确释放
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN `AfterDestroyed()` 被调用 THEN 从 GlobalPipelineContextManager 移除 pipeline context（`RemoveGlobalPipelineContext`）、modal page node（`RemoveModalPageNode`）和 session ID（`RemoveSessionId`）。来源：`global_pipeline_context_manager.cpp:28-33` | 正常 |
-| AC-3.2 | WHEN modalPageNode 非空 THEN 从原父节点摘除，挂载到全局管线的 RootElement。来源：`global_pipeline_context_manager.cpp:33-39` | 正常 |
-| AC-3.3 | WHEN globalPipelineContext 非空 THEN 调用 `globalPipelineContext->Destroy()` 后 `Reset()`。来源：`global_pipeline_context_manager.cpp:40-42` | 正常 |
+| AC-3.1 | WHEN `AfterDestroyed()` 被调用 THEN 从 GlobalPipelineContextManager 移除 pipeline context（`RemoveGlobalPipelineContext`）、modal page node（`RemoveModalPageNode`）和 session ID（`RemoveSessionId`）。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:29-33` | 正常 |
+| AC-3.2 | WHEN modalPageNode 非空 THEN 从原父节点摘除；随后 `MountToParent(globalPipelineContext->GetRootElement())` 在 `CHECK_NULL_VOID(globalPipelineContext)` **之前**执行——modalPageNode 非空而 globalPipelineContext 已为空时存在空解引用风险（当前实现未守卫，已登记为边界缺陷）。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:34-40` | 边界 |
+| AC-3.3 | WHEN `globalPipelineContext` 非空 THEN 调用 `globalPipelineContext->Destroy()` 后 `Reset()`。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:41-43` | 正常 |
 
 ### US-4: ProcessModalPageNode 模态页面转移
 
-- As a 多窗口交互维护者
-- I want ProcessModalPageNode 将模态页面从全局管线的 OverlayManager 转移到实例管线的 RootElement
-- So that 跨窗口模态页面能跟随目标实例窗口渲染
+**作为** 多窗口交互维护者
+**我想要** ProcessModalPageNode 将模态页面从全局管线的 OverlayManager 转移到实例管线的 RootElement
+**以便** 跨窗口模态页面能跟随目标实例窗口渲染
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-4.1 | WHEN `ProcessModalPageNode(name, instanceId)` 被调用 THEN 获取 `globalPipelineContext` 和 `pipelineContext`（通过 `NG::PipelineContext::GetContextByContainerId(instanceId)`）；若任一为空则 LOGE 并返回。来源：`global_pipeline_context_manager.cpp:137-144` | 正常 |
 | AC-4.2 | WHEN modalPageMap_ 中不存在该 name THEN 从 globalPipelineContext 的 OverlayManager 获取 `GetModalStackTop()`，从原父节点摘除，存入 `modalPageMap_`。来源：`global_pipeline_context_manager.cpp:145-156` | 正常 |
-| AC-4.3 | WHEN modalPageNode 已获取 THEN 挂载到 `pipelineContext->GetRootElement()`，调用 `RebuildRenderContextTree()` 和 `MarkDirtyNode(PROPERTY_UPDATE_MEASURE)`。来源：`global_pipeline_context_manager.cpp:157-163` | 正常 |
-| AC-4.4 | WHEN globalOverlayManager 为空 **或** GetModalStackTop 为空 THEN CHECK_NULL_VOID 静默返回。来源：`global_pipeline_context_manager.cpp:146-149` | 异常 |
+| AC-4.3 | WHEN modalPageNode 已获取 THEN 挂载到 `pipelineContext->GetRootElement()`，调用 `RebuildRenderContextTree()` 和 `MarkDirtyNode(PROPERTY_UPDATE_MEASURE)`。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:157-163` | 正常 |
+| AC-4.4 | WHEN globalPipelineContext/pipelineContext 无效 THEN 记录 LOGE 返回；globalOverlayManager 为空 **或** GetModalStackTop 为空 THEN CHECK_NULL_VOID 静默返回。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:139-145,151-156` | 异常 |
 
 ### US-5: 子窗口 VSync 扇出
 
-- As a 多实例架构维护者
-- I want 主窗口的 SetRequestVsyncCallback 在收到 VSync 请求时遍历已注册的子窗口，对每个子窗口的 pipeline 调用 RequestFrame
-- So that 子窗口的 VSync 请求能通过主窗口统一扇出，避免独立请求
+**作为** 多实例架构维护者
+**我想要** 主窗口的 SetRequestVsyncCallback 在收到 VSync 请求时遍历已注册的子窗口，对每个子窗口的 pipeline 调用 RequestFrame
+**以便** 子窗口的 VSync 请求能通过主窗口统一扇出，避免独立请求
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-5.1 | WHEN 子窗口 RosenWindow::Init 检测到 parent RSUIContext 一致 THEN 调用 `pipelineWindow->RegisterSubWindow(id_)` 将自身注册到父窗口。来源：`rosen_window.cpp:168` | 正常 |
-| AC-5.2 | WHEN 主窗口的 `SetRequestVsyncCallback` 回调被触发 THEN 遍历 `self->GetSubWindowIds()`，对每个 subWindowId 获取 Container → PipelineContext → `pipeline->RequestFrame()`。来源：`rosen_window.cpp:177-186` | 正常 |
-| AC-5.3 | WHEN `RegisterSubWindow(id)` 被调用 THEN 在 `subWindowMutex_` 保护下将 id 插入 `subWindowIds_` 集合。来源：`window.h:279-283` | 正常 |
-| AC-5.4 | WHEN `UnregisterSubWindow(id)` 被调用 THEN 在 `subWindowMutex_` 保护下将 id 从 `subWindowIds_` 集合移除。来源：`window.h:285-289` | 正常 |
-| AC-5.5 | WHEN `GetSubWindowIds()` 被调用 THEN 在 `subWindowMutex_` 保护下返回 `subWindowIds_` 的 vector 副本。来源：`window.h:291-296` | 正常 |
+| AC-5.1 | WHEN 子窗口 RosenWindow::Init 检测到 parent RSUIContext 一致 THEN 调用 `pipelineWindow->RegisterSubWindow(id_)` 将自身注册到父窗口。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:168` | 正常 |
+| AC-5.2 | WHEN 主窗口的 `SetRequestVsyncCallback` 回调被触发 THEN 遍历 `self->GetSubWindowIds()`，对每个 subWindowId 获取 Container → PipelineContext → `pipeline->RequestFrame()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:177-186` | 正常 |
+| AC-5.3 | WHEN `RegisterSubWindow(id)` 被调用 THEN 在 `subWindowMutex_` 保护下将 id 插入 `subWindowIds_` 集合。来源：`frameworks/core/common/window.h:279-283` | 正常 |
+| AC-5.4 | WHEN `UnregisterSubWindow(id)` 被调用 THEN 在 `subWindowMutex_` 保护下将 id 从 `subWindowIds_` 集合移除。来源：`frameworks/core/common/window.h:285-289` | 正常 |
+| AC-5.5 | WHEN `GetSubWindowIds()` 被调用 THEN 在 `subWindowMutex_` 保护下返回 `subWindowIds_` 的 vector 副本。来源：`frameworks/core/common/window.h:291-296` | 正常 |
 
 ### US-6: SessionId 映射管理
 
-- As a 多窗口架构维护者
-- I want GlobalPipelineContextManager 管理 name → sessionId 的映射
-- So that UEC（统一扩展组件）能通过 sessionId 查找对应的窗口名称
+**作为** 多窗口架构维护者
+**我想要** GlobalPipelineContextManager 管理 name → sessionId 的映射
+**以便** UEC（统一扩展组件）能通过 sessionId 查找对应的窗口名称
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -120,33 +120,33 @@
 
 ## 验收追溯
 
-| AC编号 | US ID | 业务规则 | 验证手段 |
-|-------|-------|----------|----------|
-| AC-1.1 | US-1 | R-1 | 代码评审 |
-| AC-1.2 | US-1 | R-2 | 代码评审 |
-| AC-1.3 | US-1 | R-3 | 代码评审 |
-| AC-1.4 | US-1 | R-4 | 代码评审 |
-| AC-2.1 | US-2 | R-5 | 代码评审 |
-| AC-2.2 | US-2 | R-6 | 代码评审 |
-| AC-2.3 | US-2 | R-7 / R-8 | 代码评审 |
-| AC-2.4 | US-2 | R-9 | 代码评审 |
-| AC-2.5 | US-2 | R-10 / R-11 | 代码评审 |
-| AC-3.1 | US-3 | R-12 | 代码评审 |
-| AC-3.2 | US-3 | R-13 | 代码评审 |
-| AC-3.3 | US-3 | R-14 | 代码评审 |
-| AC-4.1 | US-4 | R-15 | 代码评审 |
-| AC-4.2 | US-4 | R-16 / R-17 | 代码评审 |
-| AC-4.3 | US-4 | R-18 | 代码评审 |
-| AC-4.4 | US-4 | R-19 | 代码评审 |
-| AC-5.1 | US-5 | R-20 | 多实例集成测试 |
-| AC-5.2 | US-5 | R-20 / R-21 | 多实例集成测试 |
-| AC-5.3 | US-5 | R-22 | 代码评审 |
-| AC-5.4 | US-5 | R-22 | 代码评审 |
-| AC-5.5 | US-5 | R-22 | 代码评审 |
-| AC-6.1 | US-6 | R-23 | 代码评审 |
-| AC-6.2 | US-6 | R-24 | 代码评审 |
-| AC-6.3 | US-6 | R-25 | 代码评审 |
-| AC-6.4 | US-6 | R-26 | 代码评审 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
+|---|---|---|---|---|
+| AC-1.1 | R-1 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:45-49` |
+| AC-1.2 | R-2 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:206-209` |
+| AC-1.3 | R-3 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:51-58` |
+| AC-1.4 | R-4 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:94-104` |
+| AC-2.1 | R-5 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:64-66` |
+| AC-2.2 | R-6 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:67-69` |
+| AC-2.3 | R-7 / R-8 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:83` |
+| AC-2.4 | R-9 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:84-85` |
+| AC-2.5 | R-10 / R-11 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:86-89` |
+| AC-3.1 | R-12 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:28-33` |
+| AC-3.2 | R-13 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:33-39` |
+| AC-3.3 | R-14 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:40-42` |
+| AC-4.1 | R-15 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:137-144` |
+| AC-4.2 | R-16 / R-17 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:145-156` |
+| AC-4.3 | R-18 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:157-163` |
+| AC-4.4 | R-19 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:146-149` |
+| AC-5.1 | R-20 | TASK-3 | 多实例集成测试 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:168` |
+| AC-5.2 | R-20 / R-21 | TASK-3 | 多实例集成测试 | `frameworks/core/components_ng/render/adapter/rosen_window.cpp:177-186` |
+| AC-5.3 | R-22 | TASK-3 | 代码评审 | `frameworks/core/common/window.h:279-283` |
+| AC-5.4 | R-22 | TASK-3 | 代码评审 | `frameworks/core/common/window.h:285-289` |
+| AC-5.5 | R-22 | TASK-3 | 代码评审 | `frameworks/core/common/window.h:291-296` |
+| AC-6.1 | R-23 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:166-173` |
+| AC-6.2 | R-24 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:187-194` |
+| AC-6.3 | R-25 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:176-185` |
+| AC-6.4 | R-26 | TASK-3 | 代码评审 | `global_pipeline_context_manager.cpp:197-204` |
 
 ## 规则定义
 
@@ -159,11 +159,11 @@
 | R-5 | 行为 | — | `CreateGlobalPipelineContext` 创建 `TaskExecutorImpl`，`InitPlatformThread(true)` 复用当前 event runner，`InitOtherThreads(threadModelImpl_)` 初始化其他线程。来源：`global_pipeline_context_manager.cpp:64-66`。 | — | — |
 | R-6 | 行为 | frontendType 非 DECLARATIVE_JS 且非 ETS_CARD | 调用 `taskExecutor->InitJsThread()` 初始化独立 JS 线程。DECLARATIVE_JS 和 ETS_CARD 复用 UI 线程跑 JS。来源：`global_pipeline_context_manager.cpp:67-69`。 | — | — |
 | R-7 | 行为 | — | `CreateGlobalPipelineContext` 使用 `std::make_shared<NG::RosenWindow>(rsWindow, taskExecutor, instanceId, true)` 创建 RosenWindow，第 4 参数 `isGlobalPipeline=true` 强制独立 RSUIDirector。来源：`global_pipeline_context_manager.cpp:83`。 | — | — |
-| R-8 | 边界 | isGlobalPipeline=true | RosenWindow 构造函数中 `isGlobalPipeline` 优先于 Rosen::Window 提供的 director：即使 rsWindow->GetRSUIDirector() 非空，也创建独立 RSUIDirector（`directorFromWindow_=false`）。来源：`rosen_window.cpp:125-128`。 | — | — |
+| R-8 | 边界 | isGlobalPipeline=true | RosenWindow 构造函数中 `isGlobalPipeline` 优先于 Rosen::Window 提供的 director：即使 rsWindow->GetRSUIDirector() 非空，也创建独立 RSUIDirector（`directorFromWindow_=false`）。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:125-128`。 | — | — |
 | R-9 | 行为 | — | PipelineContext 使用 `MakeRefPtr<NG::PipelineContext>(window, taskExecutor, assetManagerImpl, nullptr, frontend, instanceId)` 创建；第 4 参数（reflectionBridge）为 nullptr。来源：`global_pipeline_context_manager.cpp:84-85`。 | — | — |
 | R-10 | 行为 | — | 创建后通过 `AddGlobalPipelineContext` 存入 map。来源：`global_pipeline_context_manager.cpp:86`。 | — | — |
-| R-11 | 行为 | — | 创建 `WindowLifeCycle(name)` 并通过 `rsWindow->RegisterLifeCycleListener(windowLifeCycle)` 注册；Rosen::Window 销毁后回调 `AfterDestroyed()` 触发清理。来源：`global_pipeline_context_manager.cpp:88-89`。 | — | — |
-| R-12 | 行为 | — | `WindowLifeCycle::AfterDestroyed` 依次调用 `RemoveGlobalPipelineContext(name)`、`RemoveModalPageNode(name)`、`RemoveSessionId(name)`。来源：`global_pipeline_context_manager.cpp:28-33`。 | — | — |
+| R-11 | 行为 | — | 创建 `WindowLifeCycle(name)` 并通过 `rsWindow->RegisterLifeCycleListener(windowLifeCycle)` 注册；Rosen::Window 销毁后回调 `AfterDestroyed()` 触发清理。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:88-89`。 | — | — |
+| R-12 | 行为 | — | `WindowLifeCycle::AfterDestroyed` 依次调用 `RemoveGlobalPipelineContext(name)`、`RemoveModalPageNode(name)`、`RemoveSessionId(name)`；modal 挂载发生在 globalPipelineContext 空值保护之前（边界缺陷见 AC-3.2）。来源：`adapter/ohos/entrance/global_pipeline_context_manager.cpp:27-43`。 | — | AC-3.1、AC-3.2、AC-3.3 |
 | R-13 | 行为 | modalPageNode 非空 | `AfterDestroyed` 将 modalPageNode 从原父节点摘除，挂载到全局管线的 RootElement。来源：`global_pipeline_context_manager.cpp:33-39`。 | — | — |
 | R-14 | 行为 | globalPipelineContext 非空 | `AfterDestroyed` 调用 `globalPipelineContext->Destroy()` 和 `Reset()`。来源：`global_pipeline_context_manager.cpp:40-42`。 | — | — |
 | R-15 | 行为 | — | `ProcessModalPageNode(name, instanceId)` 获取 globalPipelineContext 和 pipelineContext（按 containerId）；任一为空则 LOGE 并返回。来源：`global_pipeline_context_manager.cpp:137-144`。 | — | — |
@@ -171,9 +171,9 @@
 | R-17 | 行为 | — | modalPageNode 挂载到 `pipelineContext->GetRootElement()`，调用 `RebuildRenderContextTree()` + `MarkDirtyNode(PROPERTY_UPDATE_MEASURE)` 触发重新布局。来源：`global_pipeline_context_manager.cpp:157-163`。 | — | — |
 | R-18 | 行为 | — | `RemoveGlobalPipelineContext` 从 map 中移除并返回 pipeline 指针（供 AfterDestroyed 后续 Destroy 使用）。来源：`global_pipeline_context_manager.cpp:106-115`。 | — | — |
 | R-19 | 异常 | globalOverlayManager 为空 / GetModalStackTop 为空 | CHECK_NULL_VOID 静默返回，不触发模态页面转移。来源：`global_pipeline_context_manager.cpp:146-149`。 | — | — |
-| R-20 | 行为 | — | 子窗口通过 `RegisterSubWindow(id)` 注册到父窗口的 `subWindowIds_` 集合；主窗口的 `SetRequestVsyncCallback` 回调遍历子窗口逐个 `pipeline->RequestFrame()`。来源：`rosen_window.cpp:168, 177-186`、`window.h:279-296`。 | — | — |
-| R-21 | 行为 | 多实例未启用 | `SetRequestVsyncCallback` 内部仅调用 `self->RequestFrame()`，不遍历子窗口。来源：`rosen_window.cpp:173-176`。 | — | — |
-| R-22 | 行为 | — | `subWindowIds_` 是 `std::set<int32_t>`，通过 `subWindowMutex_`（mutable mutex）保护。Register/Unregister/Get 均在锁内操作。来源：`window.h:279-296, 308-309`。 | — | — |
+| R-20 | 行为 | — | 子窗口通过 `RegisterSubWindow(id)` 注册到父窗口的 `subWindowIds_` 集合；主窗口的 `SetRequestVsyncCallback` 回调遍历子窗口逐个 `pipeline->RequestFrame()`。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:168, 177-186`、`frameworks/core/common/window.h:279-296`。 | — | — |
+| R-21 | 行为 | 多实例未启用 | `SetRequestVsyncCallback` 内部仅调用 `self->RequestFrame()`，不遍历子窗口。来源：`frameworks/core/components_ng/render/adapter/rosen_window.cpp:173-176`。 | — | — |
+| R-22 | 行为 | — | `subWindowIds_` 是 `std::set<int32_t>`，通过 `subWindowMutex_`（mutable mutex）保护。Register/Unregister/Get 均在锁内操作。来源：`frameworks/core/common/window.h:279-296, 308-309`。 | — | — |
 | R-23 | 异常 | name 已存在于 sessionIdMap_ | `RegisterSessionId` 记录 `LOGW` 并返回（不覆盖）。来源：`global_pipeline_context_manager.cpp:166-173`。 | — | — |
 | R-24 | 行为 | name 不在 sessionIdMap_ | `GetSessionId` 返回 0 并 LOGW。来源：`global_pipeline_context_manager.cpp:187-194`。 | — | — |
 | R-25 | 行为 | — | `GetUecNameBySessionId` 遍历 sessionIdMap_ 反查 name；不存在返回空字符串。来源：`global_pipeline_context_manager.cpp:176-185`。 | — | — |
@@ -183,14 +183,14 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
-|-------|----------|---------|---------------|
-| VM-1 | AC-1.1..1.4 | 代码评审 | `global_pipeline_context_manager.cpp:45-104` 直接对照 |
-| VM-2 | AC-2.1..2.5 | 集成测试 | 全局管线创建场景验证 |
-| VM-3 | AC-3.1..3.3 | 集成测试 | WindowLifeCycle::AfterDestroyed 清理链 |
-| VM-4 | AC-4.1..4.4 | 集成测试 | ProcessModalPageNode 模态页面转移 |
-| VM-5 | AC-5.1..5.5 | 集成测试 | 多实例子窗口 VSync 扇出 |
-| VM-6 | AC-6.1..6.4 | 代码评审 | `global_pipeline_context_manager.cpp:166-204` 直接对照 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
+|---|---|---|---|
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4 | 代码评审 | `global_pipeline_context_manager.cpp:45-104` 直接对照 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 | 集成测试 | 全局管线创建场景验证 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3 | 集成测试 | WindowLifeCycle::AfterDestroyed 清理链 |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4 | 集成测试 | ProcessModalPageNode 模态页面转移 |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3、AC-5.4、AC-5.5 | 集成测试 | 多实例子窗口 VSync 扇出 |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3、AC-6.4 | 代码评审 | `global_pipeline_context_manager.cpp:166-204` 直接对照 |
 
 ## API 变更分析
 
@@ -259,7 +259,7 @@
 ## 行为场景
 
 ```
-场景 1: 创建全局管线窗口 (AC-2.1..2.5, R-5..R-11)
+场景 1: 创建全局管线窗口 (AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5, R-5..R-11)
   Given 一个 Rosen::Window 已创建
   When CreateGlobalPipelineContext(name, rsWindow, frontendType, instanceId) 被调用
   Then 创建独立 TaskExecutor + AssetManager + Frontend
@@ -267,7 +267,7 @@
   And 创建 PipelineContext 存入 globalContextMap_
   And 注册 WindowLifeCycle 到 Rosen::Window
 
-场景 2: 全局管线窗口销毁清理 (AC-3.1..3.3, R-12..R-14)
+场景 2: 全局管线窗口销毁清理 (AC-3.1、AC-3.2、AC-3.3, R-12..R-14)
   Given 全局管线窗口已创建，WindowLifeCycle 已注册
   When Rosen::Window 被销毁，触发 AfterDestroyed()
   Then RemoveGlobalPipelineContext 从 map 移除 pipeline
@@ -275,7 +275,7 @@
   And RemoveSessionId 移除映射
   And globalPipelineContext->Destroy() 被调用
 
-场景 3: 模态页面从全局管线转移到实例管线 (AC-4.1..4.3, R-15..R-18)
+场景 3: 模态页面从全局管线转移到实例管线 (AC-4.1、AC-4.2、AC-4.3, R-15..R-18)
   Given 全局管线 OverlayManager 栈顶有一个模态页面
   When ProcessModalPageNode(name, instanceId) 被调用
   Then 模态页面从全局管线 OverlayManager 摘取
@@ -283,7 +283,7 @@
   And 挂载到实例管线 RootElement
   And RebuildRenderContextTree + MarkDirtyNode 触发重新布局
 
-场景 4: 子窗口 VSync 请求透传 (AC-5.1..5.2, R-20)
+场景 4: 子窗口 VSync 请求透传 (AC-5.1、AC-5.2, R-20)
   Given SystemProperties::GetMultiInstanceEnabled()==true
   And 子窗口已通过 RegisterSubWindow 注册到父窗口
   When 子窗口的 RSUIDirector 需要 VSync

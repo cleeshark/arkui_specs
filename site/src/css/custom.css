@@ -1043,6 +1043,33 @@
   font-weight: 800;
 }
 
+.trendToggle {
+  display: inline-flex;
+  margin-left: auto;
+  border: 1px solid var(--portal-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.trendToggle button {
+  border: none;
+  background: transparent;
+  color: var(--portal-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  padding: 2px 12px;
+  cursor: pointer;
+}
+
+.trendToggle button + button {
+  border-left: 1px solid var(--portal-border);
+}
+
+.trendToggle .trendToggleActive {
+  background: var(--ifm-color-primary);
+  color: #fff;
+}
+
 .dimensionBars {
   display: grid;
   gap: 14px;

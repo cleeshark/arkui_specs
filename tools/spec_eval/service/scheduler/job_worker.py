@@ -23,6 +23,7 @@ from ..store.repositories import (
     AttemptRepository,
     DependencySnapshotRepository,
     EventRepository,
+    FindingLedgerRepository,
     FunctionReportHeadRepository,
     ExecutorCallRepository,
     JobStatisticsRepository,
@@ -72,6 +73,7 @@ def build_runner(
                 refresh_targets=targets,
                 statistics=JobStatisticsRepository(store),
                 invocations=ExecutorCallRepository(store),
+                ledger=FindingLedgerRepository(store),
                 cancel=cancel,
                 runner=runner,
             )

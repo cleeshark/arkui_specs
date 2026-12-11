@@ -37,16 +37,16 @@
 | ace_engine | `frameworks/core/animation/animation.h` | Animation<T> 模板：Interpolator + ValueListenable<T> | 规格补录 |
 | ace_engine | `frameworks/core/components_ng/pattern/view_context/view_context_model_ng.cpp` | ViewContextModelNG：openAnimation/closeAnimation 隐式动画管理 | 规格补录 |
 | ace_engine | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp` | JSAnimation：`.animation()` 属性 JS 绑定入口 | 规格补录 |
-| interface/sdk-js | `api/@internal/component/ets/common.d.ts` | `.animation(AnimateParam)` 属性声明（`:21450`，@since 7） | 规格对照 |
+| interface/sdk-js | `api/@internal/component/ets/common.d.ts` | `.animation(AnimateParam)` 属性声明（`api/@internal/component/ets/common.d.ts:22816`，@since 7） | 规格对照 |
 | interface/sdk-js | `api/@internal/component/ets/enums.d.ts` | FillMode / PlayMode / FinishCallbackType 枚举 | 规格对照 |
 
 ### 调用链层级分析
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK API | `common.d.ts:21450` | `.animation(value: AnimateParam)` 属性声明 | 无修改（规格补录） |
-| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:620` | JSAnimation：解析 AnimateParam，调用 ViewContextModelNG::openAnimation | 无修改（规格补录） |
-| Model | `frameworks/core/components_ng/pattern/view_context/view_context_model_ng.cpp:52` | openAnimation：设置 ImplicitAnimationOption 到 ViewStackProcessor | 无修改（规格补录） |
+| SDK API | `api/@internal/component/ets/common.d.ts:22816` | `.animation(value: AnimateParam)` 属性声明 | 无修改（规格补录） |
+| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_context.cpp:657` | JSAnimation：解析 AnimateParam，调用 ViewContextModelNG::openAnimation | 无修改（规格补录） |
+| Model | `frameworks/core/components_ng/pattern/view_context/view_context_model_ng.cpp:53` | openAnimation：设置 ImplicitAnimationOption 到 ViewStackProcessor | 无修改（规格补录） |
 | Model | `frameworks/core/components_ng/pattern/view_context/view_context_model_ng.cpp:27` | closeAnimation：FlushImplicitAnimation，关闭隐式动画范围 | 无修改（规格补录） |
 | Property | `frameworks/core/animation/property_animation.h:28` | PropertyAnimation：Interpolator 子类，管理 Animatable 列表 | 无修改（规格补录） |
 | Property | `frameworks/core/animation/property_animation.cpp:55` | OnNormalizedTimestampChanged：归一化时间戳 → Calculate → TriggerFrame | 无修改（规格补录） |
@@ -71,8 +71,8 @@
 | 维度 | 设计结论 |
 |------|----------|
 | 隐式动画范围 | `.animation()` 在 ViewStackProcessor 上设置 ImplicitAnimationOption，后续同一组件的属性设置检测到此 option 后创建 PropertyAnimation 并附加到 Animator |
-| ArkTS 卡片时长限制 | API 26 前卡片动画最长 1000ms，API 26+ 调整为 2000ms（`js_view_context.cpp:637-639`，FORM_MAX_DURATION / DEFAULT_DURATION） |
-| 异步动画 | Rosen 后端启用时 option.SetAllowRunningAsynchronously(true)（`js_view_context.cpp:682-684`） |
+| ArkTS 卡片时长限制 | API 26 前卡片动画最长 1000ms，API 26+ 调整为 2000ms（`js_view_context.cpp:614-620`，FORM_MAX_DURATION / DEFAULT_DURATION） |
+| 异步动画 | Rosen 后端启用时 option.SetAllowRunningAsynchronously(true)（`js_view_context.cpp:719-721`） |
 
 ## 关键设计决策
 
@@ -81,7 +81,7 @@
 | ADR-1 | 属性动画如何与属性设置关联 | 隐式动画机制：`.animation()` 设置 ImplicitAnimationOption，后续属性 setter 检测到开放状态后创建 PropertyAnimation | 显式注册每个属性的动画 | 隐式机制让开发者只需在属性设置前声明 `.animation()`，大幅简化 API | AC-1.1, AC-1.2 |
 | ADR-2 | 可动画属性如何统一管理 | AnimatableType 枚举（35 种属性类型）+ Animatable 基类包装 | 每种属性独立实现动画接口 | 统一枚举便于遍历和管理，Animatable 基类提供 SetTimePoint/GetTimePoint 统一接口 | AC-2.1 |
 | ADR-3 | 插值运算如何支持多种类型 | PropertyAnimation::Next<T> 模板 + AnimatableArithmetic 运算模板（Plus/Minus/Multiply/Distance） | 为每种类型单独实现计算逻辑 | 模板化实现复用度高，新类型只需实现 AnimatableArithmetic 特化 | AC-3.1, AC-3.2 |
-| ADR-4 | `.animation()` 在首次构建时是否生成动画 | 不生成（`js_view_context.cpp:628-631` CheckTopNodeFirstBuilding 返回 true 时跳过） | 首次也生成动画 | 首次构建时属性是初始值，无动画意义，跳过避免无谓动画 | AC-1.4 |
+| ADR-4 | `.animation()` 在首次构建时是否生成动画 | 不生成（`js_view_context.cpp:665-668` CheckTopNodeFirstBuilding 返回 true 时跳过） | 首次也生成动画 | 首次构建时属性是初始值，无动画意义，跳过避免无谓动画 | AC-1.4 |
 | ADR-5 | 卡片动画时长限制如何处理 | API 26 前限 1000ms，API 26+ 限 2000ms，超限时截断 | 统一限制 | 不同 API 版本限制不同，通过 PlatformVersion 条件判断 | AC-5.1, AC-5.2 |
 
 ## 设计骨架
@@ -114,12 +114,12 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `.animation(value: AnimateParam): T` | Public | `@internal/component/ets/common.d.ts:21450` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `interface AnimateParam` | Public | `@internal/component/ets/common.d.ts:4301` | 无 | 同上 |
-| `enum FillMode { None, Forwards, Backwards, Both }` | Public | `@internal/component/ets/enums.d.ts:1149` | 无 | 同上 |
-| `enum PlayMode { Normal, Reverse, Alternate, AlternateReverse }` | Public | `@internal/component/ets/enums.d.ts:1215` | 无 | 同上 |
-| `enum FinishCallbackType { REMOVED=0, LOGICALLY=1 }` | Public | `@internal/component/ets/common.d.ts:4216` | 无 | 同上 |
-| `interface ExpectedFrameRateRange { min, max, expected }` | Public | `@internal/component/ets/common.d.ts:2635` | 无 | 同上 |
+| `.animation(value: AnimateParam): T` | Public | `api/@internal/component/ets/common.d.ts:22816` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `interface AnimateParam` | Public | `api/@internal/component/ets/common.d.ts:4214` | 无 | 同上 |
+| `enum FillMode { None, Forwards, Backwards, Both }` | Public | `api/@internal/component/ets/enums.d.ts:1188` | 无 | 同上 |
+| `enum PlayMode { Normal, Reverse, Alternate, AlternateReverse }` | Public | `api/@internal/component/ets/enums.d.ts:1253` | 无 | 同上 |
+| `enum FinishCallbackType { REMOVED=0, LOGICALLY=1 }` | Public | `api/@internal/component/ets/common.d.ts:4129` | 无 | 同上 |
+| `interface ExpectedFrameRateRange { min, max, expected }` | Public | `api/@internal/component/ets/common.d.ts:2546` | 无 | 同上 |
 
 ### 变更/废弃 API
 
@@ -149,17 +149,17 @@
 ```mermaid
 graph TB
     subgraph "API Layer"
-        SDK[".animation(AnimateParam)<br/>common.d.ts:21450 @since 7"]
+        SDK[".animation(AnimateParam)<br/>common.d.ts:22816 @since 7"]
         PARAM["AnimateParam<br/>duration/tempo/curve/delay<br/>iterations/playMode/onFinish<br/>finishCallbackType/expectedFrameRateRange"]
         ENUMS["FillMode / PlayMode<br/>FinishCallbackType<br/>ExpectedFrameRateRange"]
     end
 
     subgraph "Bridge Layer"
-        JSANIM["JSViewContext::JSAnimation<br/>js_view_context.cpp:620<br/>解析 AnimateParam → AnimationOption"]
+        JSANIM["JSViewContext::JSAnimation<br/>js_view_context.cpp:657<br/>解析 AnimateParam → AnimationOption"]
     end
 
     subgraph "Model Layer"
-        MODEL["ViewContextModelNG<br/>openAnimation(option) :52<br/>closeAnimation(option, needFlush) :27"]
+        MODEL["ViewContextModelNG<br/>openAnimation(option) :53<br/>closeAnimation(option, needFlush) :27"]
         VSP["ViewStackProcessor<br/>SetImplicitAnimationOption<br/>FlushImplicitAnimation"]
     end
 
@@ -242,7 +242,7 @@ sequenceDiagram
 **API 层类型 (TypeScript)**:
 
 ```typescript
-// AnimateParam (@since 7, common.d.ts:4301)
+// AnimateParam (@since 7)
 interface AnimateParam {
   duration?: number;           // ms, default 1000, [0, +∞)
   tempo?: number;              // 速度倍率, default 1.0, [0, +∞)
@@ -255,16 +255,16 @@ interface AnimateParam {
   expectedFrameRateRange?: ExpectedFrameRateRange;  // @since 11
 }
 
-// FillMode (@since 7, enums.d.ts:1149)
+// FillMode (@since 7, enums.d.ts:1188)
 enum FillMode { None = 0, Forwards = 1, Backwards = 2, Both = 3 }
 
-// PlayMode (@since 7, enums.d.ts:1215)
+// PlayMode (@since 7, enums.d.ts:1253)
 enum PlayMode { Normal, Reverse, Alternate, AlternateReverse }
 
-// FinishCallbackType (@since 11, common.d.ts:4216)
+// FinishCallbackType (@since 11)
 enum FinishCallbackType { REMOVED = 0, LOGICALLY = 1 }
 
-// ExpectedFrameRateRange (@since 11, common.d.ts:2635)
+// ExpectedFrameRateRange (@since 11)
 interface ExpectedFrameRateRange { min: number; max: number; expected: number }
 ```
 
@@ -340,21 +340,21 @@ stateDiagram-v2
 
 ### `.animation()` 隐式动画机制
 
-`.animation(AnimateParam)` 是属性动画的核心入口（`common.d.ts:21450`，@since 7）。
+`.animation(AnimateParam)` 是属性动画的核心入口（`api/@internal/component/ets/common.d.ts:22816`，@since 7）。
 
 **执行流程**:
 
-1. **JS Bridge 解析**（`js_view_context.cpp:620`）:
-   - 检查 `ViewStackModel::GetInstance()->CheckTopNodeFirstBuilding()`，若首次构建则跳过（`:628-631`）。
+1. **JS Bridge 解析**（`js_view_context.cpp:657`）:
+   - 检查 `ViewStackModel::GetInstance()->CheckTopNodeFirstBuilding()`，若首次构建则跳过（`:665-668`）。
    - 解析 AnimateParam 为 AnimationOption（通过 `CreateAnimation()`）。
-   - 处理 onFinish 回调（`:653-669`）。
-   - 卡片动画时长限制检查（`:637-679`）。
-   - Rosen 后端启用异步动画（`:682-684`）。
+   - 处理 onFinish 回调（`:690-706`）。
+   - 卡片动画时长限制检查（`:614-620` CreateAnimation 截断、`:674-684` 超限丢弃、`:710-716` 剩余时长截断）。
+   - Rosen 后端启用异步动画（`:719-721`）。
 
-2. **Model 层开启**（`view_context_model_ng.cpp:52`）:
-   - `ViewStackProcessor::SetImplicitAnimationOption(option)` 存储到 ViewStackProcessor（`:54`）。
-   - `ViewStackProcessor::FlushImplicitAnimation()` 刷新隐式动画（`:55`）。
-   - `PipelineContext::OpenFrontendAnimation(option, curve, onFinish)` 开启前端动画（`:62`）。
+2. **Model 层开启**（`view_context_model_ng.cpp:53`）:
+   - `ViewStackProcessor::SetImplicitAnimationOption(option)` 存储到 ViewStackProcessor（`:55`）。
+   - `ViewStackProcessor::FlushImplicitAnimation()` 刷新隐式动画（`:56`）。
+   - `PipelineContext::OpenFrontendAnimation(option, curve, onFinish)` 开启前端动画（`:63`）。
 
 3. **属性设置触发**:
    - 后续属性 setter 检测到 ViewStackProcessor 上的 ImplicitAnimationOption。
@@ -364,7 +364,7 @@ stateDiagram-v2
 4. **关闭动画**（`view_context_model_ng.cpp:27`）:
    - `ViewStackProcessor::SetImplicitAnimationOption(option)` 更新或清除。
    - `FlushImplicitAnimation()` 刷新并关闭隐式动画范围。
-   - `PipelineContext::CloseFrontendAnimation()` 关闭前端动画（`:46`）。
+   - `PipelineContext::CloseFrontendAnimation()` 关闭前端动画（`:47`）。
 
 ### PropertyAnimation 插值器
 

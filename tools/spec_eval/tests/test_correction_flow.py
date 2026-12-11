@@ -9,6 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from spec_eval.kernel.errors import (
+    DEFECT_KEYS_DEGRADED_PUBLISH_CODES,
+    OBSERVATION_POST_CORRECTION_WARNING_CODES,
     TypedError,
     compute_confidence,
     is_post_correction_warning,
@@ -19,6 +21,7 @@ from spec_eval.kernel.machine_contract import (
 )
 from spec_eval.kernel.normalize import (
     NormalizationResult,
+    normalize_aggregation_evidence_rows,
     rederive_aggregation_finding_ids,
 )
 from spec_eval.kernel.schema_gen import build_envelope_schema
@@ -26,12 +29,15 @@ from spec_eval.service.executors import contract as C
 from spec_eval.service.pipeline.correction import (
     apply_deterministic_correction,
     apply_json_patch,
+    coerce_allowed_value_shapes,
+    evidence_catalog_map,
     is_deterministic_error,
     is_fatal_error,
     is_model_correction_error,
     resolve_typed_error_json_path,
     resolve_typed_error_json_paths,
     typed_error_json_path,
+    uncovered_correction_paths,
     validate_patch_evidence_refs,
     validate_patch_scope,
     validate_patch_values,
@@ -419,6 +425,150 @@ class CorrectionFlowTest(unittest.TestCase):
         )
         self.assertTrue(changes)
 
+    def test_missing_observation_defect_fields_are_backfilled_without_model(self) -> None:
+        # issue #97: SERVICE_NORMALIZATION promises a silent deterministic fix,
+        # but the handler could only canonicalize existing values, so missing
+        # defect fields were folded into the single model Correction turn and
+        # 15 jobs died CORRECTION_INVALID_TERMINAL.  Backfill them instead.
+        document = {
+            "observations": [
+                {
+                    "observation_id": "OBS-1",
+                    "local_outcome": "CONFLICT",
+                    "criterion_ids": ["CORRECTNESS-SOURCE-SUPPORT"],
+                    "defect_key": None,
+                    "primary_criterion_id": None,
+                },
+                {
+                    "observation_id": "OBS-2",
+                    "local_outcome": "MISSING",
+                    "criterion_ids": ["SPEC-TRACEABILITY"],
+                    "defect_key": "   ",
+                    "primary_criterion_id": "SPEC-TRACEABILITY",
+                },
+            ],
+        }
+        errors = [
+            TypedError(
+                "DEFECT_KEYS_INVALID",
+                "observation.observations[0].defect_key",
+                entity_type="observation", entity_id="OBS-1",
+                expected="snake_case defect key for adverse outcome",
+            ),
+            TypedError(
+                "DEFECT_KEYS_INVALID",
+                "observation.observations[0].primary_criterion_id",
+                entity_type="defect", entity_id="",
+                expected="primary criterion for adverse outcome",
+            ),
+            TypedError(
+                "DEFECT_KEYS_INVALID",
+                "observation.observations[1].defect_key",
+                entity_type="observation", entity_id="OBS-2",
+                expected="snake_case defect key for adverse outcome",
+            ),
+        ]
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, errors
+        )
+        self.assertFalse(unresolved)
+        self.assertEqual(
+            corrected["observations"][0]["defect_key"],
+            "unresolved-observation-obs-1",
+        )
+        self.assertEqual(
+            corrected["observations"][0]["primary_criterion_id"],
+            "CORRECTNESS-SOURCE-SUPPORT",
+        )
+        self.assertEqual(
+            corrected["observations"][1]["defect_key"],
+            "unresolved-observation-obs-2",
+        )
+        # A backfilled key must not be reshipped as the reserved prefix.
+        self.assertFalse(
+            corrected["observations"][0]["defect_key"].startswith("service.")
+        )
+        self.assertEqual(len(changes), 3)
+
+    def test_missing_primary_backfill_requires_declared_criteria(self) -> None:
+        document = {
+            "observations": [{
+                "observation_id": "OBS-1",
+                "local_outcome": "CONFLICT",
+                "criterion_ids": [],
+                "defect_key": "conflict.no-criteria-declared",
+                "primary_criterion_id": None,
+            }],
+        }
+        error = TypedError(
+            "DEFECT_KEYS_INVALID",
+            "observation.observations[0].primary_criterion_id",
+            entity_type="defect", entity_id="conflict.no-criteria-declared",
+            expected="primary criterion for adverse outcome",
+        )
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, [error]
+        )
+        self.assertEqual(unresolved, [error])
+        self.assertEqual(changes, [])
+        self.assertIsNone(corrected["observations"][0]["primary_criterion_id"])
+
+    def test_malformed_defect_key_stays_with_model_correction(self) -> None:
+        # A non-empty key the model wrote is never replaced by the synthetic
+        # backfill: canonicalize when possible, otherwise leave it to the
+        # bounded Correction turn.
+        document = {
+            "observations": [{
+                "observation_id": "OBS-1",
+                "local_outcome": "CONFLICT",
+                "criterion_ids": ["SPEC-TRACEABILITY"],
+                "defect_key": "Spec Claims Conflict",
+                "primary_criterion_id": "SPEC-TRACEABILITY",
+            }],
+        }
+        error = TypedError(
+            "DEFECT_KEYS_INVALID",
+            "observation.observations[0].defect_key",
+            entity_type="observation", entity_id="OBS-1",
+            expected="snake_case defect key for adverse outcome",
+        )
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, [error]
+        )
+        self.assertEqual(unresolved, [error])
+        self.assertEqual(changes, [])
+        self.assertEqual(
+            corrected["observations"][0]["defect_key"], "Spec Claims Conflict"
+        )
+
+    def test_uncovered_correction_paths_reports_missed_targets(self) -> None:
+        document = {
+            "observations": [
+                {"observation_id": "OBS-1", "defect_key": None},
+                {"observation_id": "OBS-2", "check_ids": ["claim_source_support"]},
+            ],
+        }
+        errors = [{
+            "code": "DEFECT_KEYS_INVALID",
+            "path": "observation.observations[0].defect_key",
+            "entity_type": "observation", "entity_id": "OBS-1",
+        }]
+        unrelated = [{
+            "op": "replace",
+            "path": "/observations/1/check_ids/-",
+            "value": json.dumps("claim_source_consistent"),
+        }]
+        self.assertEqual(
+            uncovered_correction_paths(document, errors, unrelated),
+            ["/observations/0/defect_key"],
+        )
+        covering = [{
+            "op": "replace",
+            "path": "/observations/0/defect_key",
+            "value": json.dumps("fixed.defect"),
+        }]
+        self.assertEqual(uncovered_correction_paths(document, errors, covering), [])
+
     def test_json_patch_decodes_transport_values(self) -> None:
         result = apply_json_patch(
             {"claim_reviews": [{"defect_keys": []}]},
@@ -460,7 +610,10 @@ class CorrectionFlowTest(unittest.TestCase):
                     "CORRECTNESS-SOURCE-SUPPORT"
                 ])}],
                 allowed_values_by_path={
-                    path: ["CORRECTNESS-SOURCE-SUPPORT"]
+                    path: {
+                        "field_type": "list",
+                        "values": ["CORRECTNESS-SOURCE-SUPPORT"],
+                    },
                 },
             ),
             [],
@@ -471,10 +624,150 @@ class CorrectionFlowTest(unittest.TestCase):
                     "SPEC-CROSS-DOC-CONSISTENCY"
                 ])}],
                 allowed_values_by_path={
-                    path: ["CORRECTNESS-SOURCE-SUPPORT"]
+                    path: {
+                        "field_type": "list",
+                        "values": ["CORRECTNESS-SOURCE-SUPPORT"],
+                    },
                 },
             )
         )
+
+    def test_patch_values_accept_scalar_contract_fields(self) -> None:
+        # issue #100: the ownership primary is a scalar field; the old
+        # array-shaped constraint deadlocked the channel because no patch
+        # value could satisfy both the value check and the field schema.
+        path = "/defect_ownership/26/primary_criterion_id"
+        allowed = {
+            path: {
+                "field_type": "scalar",
+                "values": ["SPEC-RULE-COMPLETENESS", "SPEC-TRACEABILITY"],
+            },
+        }
+        # The exact double-encoded transport value from job 61584665: one
+        # JSON decode yields the bare id string.
+        self.assertEqual(
+            validate_patch_values(
+                [{"path": path, "value": '"SPEC-RULE-COMPLETENESS"'}],
+                allowed_values_by_path=allowed,
+            ),
+            [],
+        )
+        self.assertEqual(
+            validate_patch_values(
+                [{"path": path, "value": json.dumps("SPEC-TRACEABILITY")}],
+                allowed_values_by_path=allowed,
+            ),
+            [],
+        )
+        self.assertEqual(
+            validate_patch_values(
+                [{"path": path, "value": json.dumps(["SPEC-TRACEABILITY"])}],
+                allowed_values_by_path=allowed,
+            ),
+            [],
+        )
+        self.assertTrue(validate_patch_values(
+            [{"path": path, "value": json.dumps([
+                "SPEC-TRACEABILITY", "SPEC-RULE-COMPLETENESS",
+            ])}],
+            allowed_values_by_path=allowed,
+        ))
+        self.assertTrue(validate_patch_values(
+            [{"path": path, "value": json.dumps("SPEC-SCOPE-BOUNDARY")}],
+            allowed_values_by_path=allowed,
+        ))
+
+    def test_coerce_allowed_value_shapes_unwraps_scalar_arrays(self) -> None:
+        document = {"defect_ownership": [
+            {"defect_key": "k1", "primary_criterion_id": ["SPEC-TRACEABILITY"]},
+            {"defect_key": "k2", "primary_criterion_id": "SPEC-RULE-COMPLETENESS"},
+        ]}
+        changes = coerce_allowed_value_shapes(
+            document,
+            {"/defect_ownership/0/primary_criterion_id": {
+                "field_type": "scalar", "values": ["SPEC-TRACEABILITY"],
+            }},
+        )
+        self.assertEqual(changes, [
+            "/defect_ownership/0/primary_criterion_id: unwrapped "
+            "single-element array",
+        ])
+        self.assertEqual(
+            document["defect_ownership"][0]["primary_criterion_id"],
+            "SPEC-TRACEABILITY",
+        )
+        self.assertEqual(
+            document["defect_ownership"][1]["primary_criterion_id"],
+            "SPEC-RULE-COMPLETENESS",
+        )
+
+    def test_defect_primary_missing_is_backfilled_from_owned_findings(self) -> None:
+        # issue #100 (job 61584665): the ownership primary is derivable from
+        # the criterion that owns the defect's findings when that ownership is
+        # unambiguous; ambiguous or unowned defects stay with the model turn.
+        document = {
+            "criterion_results": [
+                {"criterion_id": "SPEC-RULE-COMPLETENESS", "findings": [
+                    {"finding_id": "SEM-c1758fa3c48b37dadc2aabee"},
+                ]},
+                {"criterion_id": "SPEC-TRACEABILITY", "findings": [
+                    {"finding_id": "SEM-080a405a20e08bb73d2be989"},
+                    {"finding_id": "SEM-shared00000000000000002"},
+                ]},
+                {"criterion_id": "DESIGN-DECISION-QUALITY", "findings": [
+                    {"finding_id": "SEM-shared00000000000000001"},
+                ]},
+            ],
+            "defect_ownership": [
+                {"defect_key": "feat-04.animatemode-storage-path-conflict",
+                 "primary_criterion_id": None,
+                 "finding_ids": ["SEM-c1758fa3c48b37dadc2aabee"]},
+                {"defect_key": "feat-05.missing.api-version-runtime-gate",
+                 "primary_criterion_id": None,
+                 "finding_ids": ["SEM-080a405a20e08bb73d2be989"]},
+                {"defect_key": "feat-06.ambiguous-owner",
+                 "primary_criterion_id": None,
+                 "finding_ids": ["SEM-shared00000000000000001",
+                                 "SEM-shared00000000000000002"]},
+            ],
+        }
+        errors = [
+            TypedError(
+                "DEFECT_PRIMARY_MISSING",
+                "aggregation.defect_ownership[0].primary_criterion_id",
+                entity_type="defect",
+                entity_id="feat-04.animatemode-storage-path-conflict",
+            ),
+            TypedError(
+                "DEFECT_PRIMARY_MISSING",
+                "aggregation.defect_ownership[1].primary_criterion_id",
+                entity_type="defect",
+                entity_id="feat-05.missing.api-version-runtime-gate",
+            ),
+            TypedError(
+                "DEFECT_PRIMARY_MISSING",
+                "aggregation.defect_ownership[2].primary_criterion_id",
+                entity_type="defect",
+                entity_id="feat-06.ambiguous-owner",
+            ),
+        ]
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, errors
+        )
+        self.assertEqual(
+            corrected["defect_ownership"][0]["primary_criterion_id"],
+            "SPEC-RULE-COMPLETENESS",
+        )
+        self.assertEqual(
+            corrected["defect_ownership"][1]["primary_criterion_id"],
+            "SPEC-TRACEABILITY",
+        )
+        self.assertIsNone(
+            corrected["defect_ownership"][2]["primary_criterion_id"]
+        )
+        self.assertEqual(len(changes), 2)
+        self.assertEqual(len(unresolved), 1)
+        self.assertEqual(unresolved[0].entity_id, "feat-06.ambiguous-owner")
 
     def test_rederive_aggregation_finding_ids(self) -> None:
         """Job 61cfc52 (04-05-04): the correction added findings with
@@ -1579,6 +1872,1412 @@ class CorrectionRoutingDegradeTest(unittest.TestCase):
         # The service error reached the model turn (it was not terminal first).
         self.assertIn("correct", executor.calls)
         self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+
+    def test_missing_defect_fields_backfill_completes_without_model_turn(self) -> None:
+        # issue #97 job 086ebbf4: the candidate reported both missing defect
+        # fields, the old flow spent the single Correction turn on half of
+        # them and terminated.  The deterministic backfill must now complete
+        # the work item without any executor call.
+        document = {
+            "observations": [{
+                "observation_id": "OBS-1",
+                "local_outcome": "CONFLICT",
+                "criterion_ids": ["CORRECTNESS-SOURCE-SUPPORT"],
+                "defect_key": None,
+                "primary_criterion_id": None,
+            }],
+        }
+        errors = [
+            {
+                "code": "DEFECT_KEYS_INVALID",
+                "path": "observation.observations[0].defect_key",
+                "entity_type": "observation", "entity_id": "OBS-1",
+                "expected": "snake_case defect key for adverse outcome",
+                "repairability": "SERVICE_NORMALIZATION",
+            },
+            {
+                "code": "DEFECT_KEYS_INVALID",
+                "path": "observation.observations[0].primary_criterion_id",
+                "entity_type": "defect",
+                "expected": "primary criterion for adverse outcome",
+                "repairability": "SERVICE_NORMALIZATION",
+            },
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _observation_work(run_dir)
+            self._seed_candidate(
+                run_dir, "Feat-01.json", document, errors,
+                work_item_id=work.work_item_id,
+            )
+            events = _Events()
+            executor = _FlowExecutor()
+            published: list[dict] = []
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=executor, jobs=SimpleNamespace(), events=events,
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "Feat-01.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda doc: [] if all(
+                    isinstance(doc["observations"][0].get(field), str)
+                    and doc["observations"][0][field]
+                    for field in ("defect_key", "primary_criterion_id")
+                ) else [TypedError.from_dict(error) for error in errors],
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: published.append(d) or True,
+                fingerprint="fp", stage_event="work_item_completed",
+            )
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertEqual(executor.calls, [])
+        self.assertEqual(
+            published[0]["observations"][0]["defect_key"],
+            "unresolved-observation-obs-1",
+        )
+        self.assertEqual(
+            published[0]["observations"][0]["primary_criterion_id"],
+            "CORRECTNESS-SOURCE-SUPPORT",
+        )
+        self.assertIn(
+            "candidate_deterministic_repaired", events.types()
+        )
+
+    def test_defect_field_residual_degrades_instead_of_terminating(self) -> None:
+        # issue #97: when even the deterministic backfill cannot derive the
+        # fields (adverse observation with no criterion_ids) and the model
+        # turn ignores the listed path, the observation must publish degraded
+        # instead of dying CORRECTION_INVALID_TERMINAL.  Only the extended
+        # observation allowlist enables that; the un-extended set still fails.
+        document = {
+            "observations": [{
+                "observation_id": "OBS-1",
+                "local_outcome": "CONFLICT",
+                "criterion_ids": [],
+                "defect_key": "conflict.no-criteria-declared",
+                "primary_criterion_id": None,
+            }],
+        }
+        errors = [{
+            "code": "DEFECT_KEYS_INVALID",
+            "path": "observation.observations[0].primary_criterion_id",
+            "entity_type": "defect",
+            "entity_id": "conflict.no-criteria-declared",
+            "expected": "primary criterion for adverse outcome",
+            "repairability": "SERVICE_NORMALIZATION",
+        }]
+
+        def run_once(degraded_publish_codes):
+            with tempfile.TemporaryDirectory() as tmp:
+                run_dir = Path(tmp)
+                work = _observation_work(run_dir)
+                self._seed_candidate(
+                    run_dir, "Feat-01.json", document, errors,
+                    work_item_id=work.work_item_id,
+                )
+                events = _Events()
+                executor = _FlowExecutor(patches=[])
+                published: list[dict] = []
+                flow = JudgmentFlow(
+                    ctx=SimpleNamespace(
+                        run_dir=run_dir, job_id="job", run_id="run-1",
+                    ),
+                    executor=executor,
+                    jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                    events=events,
+                )
+                outcome = flow.run(
+                    work=work,
+                    output_path=run_dir / "Feat-01.json",
+                    template={},
+                    normalize=lambda payload: NormalizationResult(document=payload),
+                    validate=lambda _document: [
+                        TypedError.from_dict(error) for error in errors
+                    ],
+                    base_contract=work.prompt_extras,
+                    on_publish=lambda d: published.append(d) or True,
+                    fingerprint="fp", stage_event="work_item_completed",
+                    allow_degraded_publish=True,
+                    degraded_publish_codes=degraded_publish_codes,
+                )
+                return outcome, events, published, executor
+
+        outcome, events, published, executor = run_once(
+            OBSERVATION_POST_CORRECTION_WARNING_CODES
+            | DEFECT_KEYS_DEGRADED_PUBLISH_CODES
+        )
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertTrue(published)
+        # The model turn ignored the listed defect path: record the gap...
+        self.assertIn("correct", executor.calls)
+        self.assertIn("correction_paths_uncovered", events.types())
+        self.assertEqual(
+            events.rows[
+                [t for t, _ in events.rows].index("correction_paths_uncovered")
+            ][1]["uncovered_paths"],
+            ["/observations/0/primary_criterion_id"],
+        )
+        # ...then still publish degraded.
+        self.assertIn("correction_completed_degraded", events.types())
+
+        terminal_outcome, terminal_events, terminal_published, _ = run_once(
+            OBSERVATION_POST_CORRECTION_WARNING_CODES
+        )
+        self.assertEqual(terminal_outcome.status, C.STATUS_FAILED)
+        self.assertFalse(terminal_published)
+        self.assertNotIn(
+            "correction_completed_degraded", terminal_events.types()
+        )
+
+    def test_claim_evidence_residual_publishes_and_reaches_sidecar(self) -> None:
+        # issue #98: a completed claim whose non-NV outcome carries no evidence
+        # after the bounded Correction turn publishes with the MAJOR deduction
+        # and reaches the post-correction-warnings sidecar that the skill
+        # preflight downgrades on — instead of dying CORRECTION_INVALID_TERMINAL.
+        document = {
+            "claim_reviews": [{
+                "claim_id": "Feat-01/AC-1",
+                "local_outcome": "SUPPORTED",
+                "evidence_ids": [],
+                "unit_reviews": [],
+            }],
+            "observations": [{
+                "observation_id": "OBS-1",
+                "local_outcome": "SUPPORTED",
+                "criterion_ids": ["CORRECTNESS-SOURCE-SUPPORT"],
+                "claim_ids": ["Feat-01/AC-1"],
+                "evidence": [],
+            }],
+        }
+        residual = {
+            "code": "EVIDENCE_REQUIRED_MISSING",
+            "path": "observation.claim_reviews[0].evidence_ids",
+            "entity_type": "claim",
+            "entity_id": "Feat-01/AC-1",
+            "expected": "evidence for this outcome",
+            "repairability": "MODEL_CORRECTION",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _observation_work(run_dir)
+            self._seed_candidate(
+                run_dir, "Feat-01.json", document, [residual],
+                work_item_id=work.work_item_id,
+            )
+            events = _Events()
+            executor = _FlowExecutor(patches=[])
+            published: list[dict] = []
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=executor,
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=events,
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "Feat-01.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda doc: [] if doc["claim_reviews"][0]["evidence_ids"] else [
+                    TypedError.from_dict(residual)
+                ],
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: published.append(d) or True,
+                fingerprint="fp", stage_event="work_item_completed",
+                allow_degraded_publish=True,
+                degraded_publish_codes=(
+                    OBSERVATION_POST_CORRECTION_WARNING_CODES
+                    | DEFECT_KEYS_DEGRADED_PUBLISH_CODES
+                ),
+                on_post_correction_warnings=lambda errors: (
+                    record_post_correction_warnings(
+                        run_dir, work.work_item_id, errors
+                    )
+                ),
+            )
+            records = load_post_correction_warning_records(run_dir)
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertTrue(published)
+        self.assertEqual(executor.calls, ["correct"])
+        self.assertIn("correction_completed_with_warnings", events.types())
+        self.assertIn(
+            "EVIDENCE_REQUIRED_MISSING",
+            [record["error"]["code"] for record in records],
+        )
+
+    def test_malformed_evidence_rows_are_stripped_as_a_group(self) -> None:
+        # issue #99: correction-fabricated evidence rows (no evidence_id, no
+        # content_hash) must be stripped deterministically — including two in
+        # the same array, where descending-order removal avoids index shifts.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "FUNCTION-FEAT-DECOMPOSITION",
+                "evidence": [
+                    {"evidence_id": "EV-1", "type": "spec_location",
+                     "path": "specs/a.md", "content_hash": "sha256:" + "0" * 64},
+                    {"type": "spec_location", "path": "specs/b.md",
+                     "content_hash": None, "description": "fabricated"},
+                    {"evidence_id": "EV-2", "type": "review_record",
+                     "path": "dir", "content_hash": None},
+                    {"type": "design_location", "path": "specs/c.md",
+                     "content_hash": None},
+                ],
+            }],
+        }
+        errors = [
+            TypedError(
+                "EVIDENCE_ROW_INVALID",
+                "aggregation.criterion_results[FUNCTION-FEAT-DECOMPOSITION]"
+                ".evidence[1]",
+                entity_type="evidence", expected="row",
+            ),
+            TypedError(
+                "EVIDENCE_ROW_INVALID",
+                "aggregation.criterion_results[FUNCTION-FEAT-DECOMPOSITION]"
+                ".evidence[3]",
+                entity_type="evidence", expected="row",
+            ),
+        ]
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, errors
+        )
+        self.assertFalse(unresolved)
+        self.assertEqual(len(changes), 2)
+        evidence = corrected["criterion_results"][0]["evidence"]
+        self.assertEqual(
+            [row.get("evidence_id") for row in evidence], ["EV-1", "EV-2"],
+        )
+
+    def test_empty_allowlist_menu_offers_required_types(self) -> None:
+        # issue #99: a Criterion with an empty allowlist mapping received an
+        # empty correction menu and fabricated raw evidence rows the final
+        # schema rejected.  The menu must offer catalog rows of the required
+        # types instead.
+        context = {
+            "criteria": [{
+                "criterion_id": "FUNCTION-FEAT-DECOMPOSITION",
+                "evidence_ids": [],
+                "evidence_ids_by_type": {},
+                "required_evidence_types": [
+                    "registry_entry", "spec_location", "source_citation",
+                ],
+            }],
+            "evidence_catalog": {
+                "EV-s1": {"evidence_id": "EV-s1", "type": "spec_location"},
+                "EV-s2": {"evidence_id": "EV-s2", "type": "spec_location"},
+                "EV-c1": {"evidence_id": "EV-c1", "type": "source_citation"},
+                "EV-t1": {"evidence_id": "EV-t1", "type": "test_evidence"},
+            },
+            "observations": {}, "claims": {}, "units": {},
+        }
+        projected = build_aggregation_correction_context(
+            context,
+            {"criterion_results": [
+                {"criterion_id": "FUNCTION-FEAT-DECOMPOSITION"},
+            ]},
+            [{
+                "code": "EVIDENCE_REQUIRED_MISSING",
+                "entity_type": "criterion",
+                "entity_id": "FUNCTION-FEAT-DECOMPOSITION",
+                "path": "aggregation.criterion_results["
+                        "FUNCTION-FEAT-DECOMPOSITION].evidence",
+            }],
+        )
+        self.assertEqual(
+            set(projected["evidence_catalog"]),
+            {"EV-s1", "EV-s2", "EV-c1"},
+        )
+
+    def test_non_empty_allowlist_menu_stays_scoped(self) -> None:
+        context = {
+            "criteria": [{
+                "criterion_id": "SPEC-TRACEABILITY",
+                "evidence_ids": ["EV-t1"],
+                "evidence_ids_by_type": {"test_evidence": ["EV-t1"]},
+                "required_evidence_types": ["spec_location", "test_evidence"],
+            }],
+            "evidence_catalog": {
+                "EV-s1": {"evidence_id": "EV-s1", "type": "spec_location"},
+                "EV-t1": {"evidence_id": "EV-t1", "type": "test_evidence"},
+            },
+            "observations": {}, "claims": {}, "units": {},
+        }
+        projected = build_aggregation_correction_context(
+            context,
+            {"criterion_results": [{"criterion_id": "SPEC-TRACEABILITY"}]},
+            [{
+                "code": "EVIDENCE_TYPE_MISSING",
+                "entity_type": "criterion",
+                "entity_id": "SPEC-TRACEABILITY",
+                "path": "aggregation.criterion_results[SPEC-TRACEABILITY].evidence",
+            }],
+        )
+        self.assertEqual(set(projected["evidence_catalog"]), {"EV-t1"})
+
+    def test_malformed_evidence_rows_stripped_then_degrade_publish(self) -> None:
+        # issue #99 (job cad1bb43): a criterion whose only evidence rows are
+        # malformed gets them stripped deterministically; the emptied
+        # criterion falls to EVIDENCE_REQUIRED_MISSING, the model turn cannot
+        # fix it, and the residual publishes with the MAJOR deduction instead
+        # of dying at assemble_semantic_result.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "FUNCTION-FEAT-DECOMPOSITION",
+                "evidence": [{
+                    "type": "spec_location", "path": "specs/a.md",
+                    "content_hash": None, "description": "fabricated",
+                }],
+            }],
+        }
+        row_error = {
+            "code": "EVIDENCE_ROW_INVALID",
+            "path": "aggregation.criterion_results[FUNCTION-FEAT-DECOMPOSITION]"
+                    ".evidence[0]",
+            "entity_type": "evidence",
+            "expected": "row",
+            "repairability": "SERVICE_NORMALIZATION",
+        }
+        empty_error = {
+            "code": "EVIDENCE_REQUIRED_MISSING",
+            "path": "aggregation.criterion_results[FUNCTION-FEAT-DECOMPOSITION]"
+                    ".evidence",
+            "entity_type": "criterion",
+            "entity_id": "FUNCTION-FEAT-DECOMPOSITION",
+            "expected": "at least one evidence item",
+            "repairability": "MODEL_CORRECTION",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _aggregation_work(run_dir)
+            self._seed_candidate(
+                run_dir, "aggregation.json", document, [row_error],
+                work_item_id=work.work_item_id,
+            )
+            events = _Events()
+            executor = _FlowExecutor(patches=[])
+            published: list[dict] = []
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=executor,
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=events,
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "aggregation.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda doc: [] if doc["criterion_results"][0]["evidence"] else [
+                    TypedError.from_dict(empty_error)
+                ],
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: published.append(d) or True,
+                fingerprint="fp", stage_event="aggregation_completed",
+                allow_degraded_publish=True,
+                on_post_correction_warnings=lambda errors: (
+                    record_post_correction_warnings(
+                        run_dir, work.work_item_id, errors
+                    )
+                ),
+            )
+            records = load_post_correction_warning_records(run_dir)
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertEqual(executor.calls, ["correct"])
+        self.assertEqual(published[0]["criterion_results"][0]["evidence"], [])
+        self.assertIn("candidate_deterministic_repaired", events.types())
+        self.assertIn("correction_completed_with_warnings", events.types())
+        self.assertIn(
+            "EVIDENCE_REQUIRED_MISSING",
+            [record["error"]["code"] for record in records],
+        )
+
+    def test_defect_primary_backfill_rescues_aggregation_correction(self) -> None:
+        # issue #100 (job 61584665): an unambiguous ownership primary is
+        # backfilled deterministically; an ambiguous one is folded into the
+        # model turn with a shape-aware (scalar) value menu, the model patch
+        # fixes it, and the contradiction residual publishes with the MINOR
+        # deduction instead of dying in the patch-value deadlock.
+        document = {
+            "criterion_results": [
+                {"criterion_id": "SPEC-RULE-COMPLETENESS", "findings": [
+                    {"finding_id": "SEM-c1758fa3c48b37dadc2aabee"},
+                ]},
+                {"criterion_id": "SPEC-TRACEABILITY", "findings": [
+                    {"finding_id": "SEM-080a405a20e08bb73d2be989"},
+                    {"finding_id": "SEM-shared00000000000000002"},
+                ]},
+                {"criterion_id": "DESIGN-DECISION-QUALITY", "findings": [
+                    {"finding_id": "SEM-shared00000000000000001"},
+                ]},
+            ],
+            "defect_ownership": [
+                {"defect_key": "feat-04.animatemode-storage-path-conflict",
+                 "primary_criterion_id": None,
+                 "finding_ids": ["SEM-c1758fa3c48b37dadc2aabee"]},
+                {"defect_key": "feat-06.ambiguous-owner",
+                 "primary_criterion_id": None,
+                 "finding_ids": ["SEM-shared00000000000000001",
+                                 "SEM-shared00000000000000002"]},
+            ],
+            "contradiction_bases": [{
+                "criterion_id": "CONTRADICTED-X",
+                "primary_defect_key": "feat-01.adr1-capi-modifier-stale",
+            }],
+        }
+        primary_error = {
+            "code": "DEFECT_PRIMARY_MISSING",
+            "path": "aggregation.defect_ownership[0].primary_criterion_id",
+            "entity_type": "defect",
+            "entity_id": "feat-04.animatemode-storage-path-conflict",
+            "expected": "primary criterion for the owned findings",
+            "repairability": "SERVICE_NORMALIZATION",
+        }
+        ambiguous_error = {
+            "code": "DEFECT_PRIMARY_MISSING",
+            "path": "aggregation.defect_ownership[1].primary_criterion_id",
+            "entity_type": "defect",
+            "entity_id": "feat-06.ambiguous-owner",
+            "expected": "primary criterion for the owned findings",
+            "repairability": "SERVICE_NORMALIZATION",
+        }
+        contradiction_error = {
+            "code": "CONTRADICTION_BASIS_INVALID",
+            "path": "aggregation.contradiction_bases[0].primary_defect_key",
+            "entity_type": "defect",
+            "entity_id": "feat-01.adr1-capi-modifier-stale",
+            "expected": "basis defects must cover every CONTRADICTED Criterion",
+            "repairability": "MODEL_CORRECTION",
+        }
+        captured_menus: list[dict] = []
+
+        class _MenuCapturingExecutor:
+            def __init__(self) -> None:
+                self.calls: list[str] = []
+
+            def execute(self, work, emit, cancel=None):
+                mode = work.prompt_extras.get("mode", "observe")
+                self.calls.append(mode)
+                if mode == "correct":
+                    captured_menus.append(
+                        work.prompt_extras.get("correction_contract", {}).get(
+                            "allowed_values_by_path", {}
+                        )
+                    )
+                    return C.ExecutionResult(
+                        status=C.STATUS_COMPLETED,
+                        observation={"patches": [{
+                            "op": "replace",
+                            "path": "/defect_ownership/1/primary_criterion_id",
+                            "value": json.dumps("SPEC-TRACEABILITY"),
+                        }]},
+                    )
+                raise AssertionError("observe should be pre-seeded")
+
+        def _validate(doc):
+            errors = [TypedError.from_dict(contradiction_error)]
+            for index, row in enumerate(doc["defect_ownership"]):
+                if not row["primary_criterion_id"]:
+                    errors.append(TypedError.from_dict(
+                        primary_error if index == 0 else ambiguous_error
+                    ))
+            return errors
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _aggregation_work(run_dir)
+            from dataclasses import replace as _replace
+            work = _replace(work, prompt_extras={
+                **work.prompt_extras,
+                "machine_contract": {
+                    "valid_criterion_ids": [
+                        "SPEC-RULE-COMPLETENESS", "SPEC-TRACEABILITY",
+                    ],
+                },
+            })
+            self._seed_candidate(
+                run_dir, "aggregation.json", document,
+                [primary_error, ambiguous_error, contradiction_error],
+                work_item_id=work.work_item_id,
+            )
+            events = _Events()
+            executor = _MenuCapturingExecutor()
+            published: list[dict] = []
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=executor,
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=events,
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "aggregation.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=_validate,
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: published.append(d) or True,
+                fingerprint="fp", stage_event="aggregation_completed",
+                allow_degraded_publish=True,
+                on_post_correction_warnings=lambda errors: (
+                    record_post_correction_warnings(
+                        run_dir, work.work_item_id, errors
+                    )
+                ),
+            )
+            records = load_post_correction_warning_records(run_dir)
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertEqual(executor.calls, ["correct"])
+        self.assertEqual(
+            published[0]["defect_ownership"][0]["primary_criterion_id"],
+            "SPEC-RULE-COMPLETENESS",
+        )
+        self.assertEqual(
+            published[0]["defect_ownership"][1]["primary_criterion_id"],
+            "SPEC-TRACEABILITY",
+        )
+        self.assertEqual(
+            captured_menus[0]["/defect_ownership/1/primary_criterion_id"][
+                "field_type"
+            ],
+            "scalar",
+        )
+        self.assertIn("candidate_deterministic_repaired", events.types())
+        self.assertIn("correction_completed_with_warnings", events.types())
+        # CONTRADICTION_BASIS_INVALID is downgraded unconditionally by the
+        # skill preflight's marker policy, so it never enters the kernel
+        # sidecar; the warning stays visible in the completion event.
+        warning_event = next(
+            payload for event_type, payload in events.rows
+            if event_type == "correction_completed_with_warnings"
+        )
+        self.assertIn(
+            "CONTRADICTION_BASIS_INVALID",
+            [warning["code"] for warning in warning_event["warnings"]],
+        )
+
+    def test_defect_keys_required_binds_from_sole_owning_observation(self) -> None:
+        # issue #101: DEFECT_KEYS_REQUIRED shares the DEFECT_KEY_UNDEFINED
+        # binding — fill the adverse claim's ownership when exactly one
+        # observation-defined key covers it; ambiguous or unbacked claims
+        # stay with the bounded model turn.
+        error = TypedError(
+            "DEFECT_KEYS_REQUIRED",
+            "observation.claim_reviews[0].defect_keys",
+            entity_type="claim", entity_id="Feat-02/NFR-346",
+        )
+        unambiguous = {
+            "claim_reviews": [{
+                "claim_id": "Feat-02/NFR-346",
+                "local_outcome": "CONFLICT",
+                "defect_keys": [],
+            }],
+            "observations": [{
+                "claim_ids": ["Feat-02/NFR-346"],
+                "local_outcome": "CONFLICT",
+                "defect_key": "dumpinfo-missing-state-fields",
+            }],
+        }
+        corrected, changes, unresolved = apply_deterministic_correction(
+            unambiguous, [error]
+        )
+        self.assertFalse(unresolved)
+        self.assertEqual(
+            corrected["claim_reviews"][0]["defect_keys"],
+            ["dumpinfo-missing-state-fields"],
+        )
+        self.assertTrue(changes)
+        unbacked = {
+            "claim_reviews": [unambiguous["claim_reviews"][0]],
+            "observations": [{
+                "claim_ids": ["Feat-02/AC-1"],
+                "local_outcome": "SUPPORTED",
+                "defect_key": None,
+            }],
+        }
+        corrected2, changes2, unresolved2 = apply_deterministic_correction(
+            unbacked, [error]
+        )
+        self.assertEqual(unresolved2, [error])
+        self.assertEqual(changes2, [])
+        self.assertEqual(corrected2["claim_reviews"][0]["defect_keys"], [])
+
+    def test_cleared_adverse_claim_publishes_degraded_with_sidecar(self) -> None:
+        # issue #101 (job 4635516e): after the bounded turn fails to
+        # establish ownership for a CONFLICT claim, the residual publishes
+        # degraded (MAJOR) and reaches the post-correction-warnings sidecar
+        # that the skill preflight downgrades on — instead of dying at the
+        # aggregation preflight after the whole run completed.
+        document = {
+            "claim_reviews": [{
+                "claim_id": "Feat-02/NFR-346",
+                "local_outcome": "CONFLICT",
+                "defect_keys": [],
+                "unit_reviews": [],
+            }],
+            "observations": [],
+        }
+        residual = {
+            "code": "DEFECT_KEYS_REQUIRED",
+            "path": "observation.claim_reviews[0].defect_keys",
+            "entity_type": "claim",
+            "entity_id": "Feat-02/NFR-346",
+            "expected": "defect keys for conflict or missing claims",
+            "repairability": "SERVICE_NORMALIZATION",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _observation_work(run_dir, feat_id="feature:Feat-02")
+            self._seed_candidate(
+                run_dir, "Feat-02.json", document, [residual],
+                work_item_id=work.work_item_id,
+            )
+            events = _Events()
+            executor = _FlowExecutor(patches=[])
+            published: list[dict] = []
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=executor,
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=events,
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "Feat-02.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda doc: (
+                    [] if doc["claim_reviews"][0]["defect_keys"] else [
+                        TypedError.from_dict(residual)
+                    ]
+                ),
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: published.append(d) or True,
+                fingerprint="fp", stage_event="work_item_completed",
+                allow_degraded_publish=True,
+                degraded_publish_codes=(
+                    OBSERVATION_POST_CORRECTION_WARNING_CODES
+                    | DEFECT_KEYS_DEGRADED_PUBLISH_CODES
+                ),
+                on_post_correction_warnings=lambda errors: (
+                    record_post_correction_warnings(
+                        run_dir, work.work_item_id, errors
+                    )
+                ),
+            )
+            records = load_post_correction_warning_records(run_dir)
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertEqual(executor.calls, ["correct"])
+        self.assertEqual(published[0]["claim_reviews"][0]["defect_keys"], [])
+        self.assertIn("correction_completed_with_warnings", events.types())
+        self.assertIn(
+            "DEFECT_KEYS_REQUIRED",
+            [record["error"]["code"] for record in records],
+        )
+
+    def test_unrecorded_post_correction_residual_now_reaches_sidecar(self) -> None:
+        # issue #103 (jobs 81792106/deb7a6a5): post-correction residuals in
+        # unregistered MODEL_CORRECTION codes (evidence cardinality, check
+        # coverage) used to be dropped from the blocking set WITHOUT any
+        # sidecar record, so the preflight rejected the published document
+        # with no tolerance path.  Every dropped residual must be recorded.
+        document = {
+            "claim_reviews": [],
+            "observations": [{
+                "observation_id": "OBS-1",
+                "local_outcome": "CONFLICT",
+                "criterion_ids": ["CORRECTNESS-SOURCE-SUPPORT"],
+                "check_ids": [],
+                "claim_ids": ["Feat-01/AC-1"],
+                "evidence": [],
+            }],
+        }
+        residual = {
+            "code": "EVIDENCE_CARDINALITY_VIOLATED",
+            "path": "observation.observations[0].evidence",
+            "entity_type": "observation", "entity_id": "OBS-1",
+            "expected": ">= 1 evidence items for CONFLICT", "actual": "0",
+            "repairability": "MODEL_CORRECTION",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _observation_work(run_dir)
+            self._seed_candidate(
+                run_dir, "Feat-01.json", document, [residual],
+                work_item_id=work.work_item_id,
+            )
+            events = _Events()
+            executor = _FlowExecutor(patches=[])
+            published: list[dict] = []
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=executor,
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=events,
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "Feat-01.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda doc: (
+                    [] if doc["observations"][0]["evidence"] else [
+                        TypedError.from_dict(residual)
+                    ]
+                ),
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: published.append(d) or True,
+                fingerprint="fp", stage_event="work_item_completed",
+                allow_degraded_publish=True,
+                degraded_publish_codes=(
+                    OBSERVATION_POST_CORRECTION_WARNING_CODES
+                    | DEFECT_KEYS_DEGRADED_PUBLISH_CODES
+                ),
+                on_post_correction_warnings=lambda errors: (
+                    record_post_correction_warnings(
+                        run_dir, work.work_item_id, errors
+                    )
+                ),
+            )
+            records = load_post_correction_warning_records(run_dir)
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertEqual(executor.calls, ["correct"])
+        self.assertIn("correction_completed_with_warnings", events.types())
+        self.assertIn(
+            "EVIDENCE_CARDINALITY_VIOLATED",
+            [record["error"]["code"] for record in records],
+        )
+
+    def test_correction_menu_rows_match_published_format(self) -> None:
+        # issue #112 (job c3f7b3db): the model copies the menu row format
+        # verbatim, so the menu must already match the published property
+        # whitelist — catalog-only provenance fields must not be offered.
+        context = {
+            "criteria": [{
+                "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+                "evidence_ids": [],
+                "evidence_ids_by_type": {},
+                "required_evidence_types": ["source_citation"],
+            }],
+            "evidence_catalog": {
+                "EV-c1": {
+                    "evidence_id": "EV-c1", "type": "source_citation",
+                    "path": "frameworks/x.ts", "source_revision": "rev",
+                    "content_hash": "sha256:" + "0" * 64,
+                    "description": "menu row",
+                    "source_work_item_id": "feature:Feat-01",
+                    "source_evidence_id": "e18",
+                },
+            },
+            "observations": {}, "claims": {}, "units": {},
+        }
+        projected = build_aggregation_correction_context(
+            context,
+            {"criterion_results": [{"criterion_id": "CORRECTNESS-SDK-CONTRACT"}]},
+            [{
+                "code": "EVIDENCE_REQUIRED_MISSING",
+                "entity_type": "criterion",
+                "entity_id": "CORRECTNESS-SDK-CONTRACT",
+                "path": "aggregation.criterion_results["
+                        "CORRECTNESS-SDK-CONTRACT].evidence",
+            }],
+        )
+        menu_row = projected["evidence_catalog"]["EV-c1"]
+        self.assertNotIn("source_work_item_id", menu_row)
+        self.assertNotIn("source_evidence_id", menu_row)
+        self.assertIn("content_hash", menu_row)
+        self.assertIn("description", menu_row)
+
+    def test_type_deficient_allowlist_menu_offers_required_types(self) -> None:
+        # issue #104 (job 99131e31): a Criterion whose allowlist carries only
+        # a wrong-type row received a menu with no legal citation and cleared
+        # its evidence, leaving dangling finding references for the final
+        # gate.  The menu must offer compliant-type catalog rows and reflect
+        # them in the projected allowlist.
+        context = {
+            "criteria": [{
+                "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+                "evidence_ids": ["EV-wrong"],
+                "evidence_ids_by_type": {"design_location": ["EV-wrong"]},
+                "required_evidence_types": [
+                    "sdk_declaration", "source_citation",
+                ],
+            }],
+            "evidence_catalog": {
+                "EV-wrong": {"evidence_id": "EV-wrong", "type": "design_location"},
+                "EV-c1": {"evidence_id": "EV-c1", "type": "source_citation"},
+                "EV-c2": {"evidence_id": "EV-c2", "type": "source_citation"},
+                "EV-d1": {"evidence_id": "EV-d1", "type": "design_location"},
+            },
+            "observations": {}, "claims": {}, "units": {},
+        }
+        projected = build_aggregation_correction_context(
+            context,
+            {"criterion_results": [{"criterion_id": "CORRECTNESS-SDK-CONTRACT"}]},
+            [{
+                "code": "EVIDENCE_TYPE_MISSING",
+                "entity_type": "criterion",
+                "entity_id": "CORRECTNESS-SDK-CONTRACT",
+                "path": "aggregation.criterion_results["
+                        "CORRECTNESS-SDK-CONTRACT].evidence",
+            }],
+        )
+        self.assertEqual(
+            set(projected["evidence_catalog"]),
+            {"EV-wrong", "EV-c1", "EV-c2"},
+        )
+        row = projected["criteria"][0]
+        self.assertIn("EV-c1", row["evidence_ids"])
+        self.assertIn("EV-c1", row["evidence_ids_by_type"]["source_citation"])
+
+    def test_compliant_allowlist_menu_stays_scoped(self) -> None:
+        # A Criterion already citing a required-type row keeps its scoped
+        # menu: the type-deficit supply must not over-offer.
+        context = {
+            "criteria": [{
+                "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+                "evidence_ids": ["EV-c1"],
+                "evidence_ids_by_type": {"source_citation": ["EV-c1"]},
+                "required_evidence_types": [
+                    "sdk_declaration", "source_citation",
+                ],
+            }],
+            "evidence_catalog": {
+                "EV-c1": {"evidence_id": "EV-c1", "type": "source_citation"},
+                "EV-c2": {"evidence_id": "EV-c2", "type": "source_citation"},
+            },
+            "observations": {}, "claims": {}, "units": {},
+        }
+        projected = build_aggregation_correction_context(
+            context,
+            {"criterion_results": [{"criterion_id": "CORRECTNESS-SDK-CONTRACT"}]},
+            [{
+                "code": "EVIDENCE_TYPE_MISSING",
+                "entity_type": "criterion",
+                "entity_id": "CORRECTNESS-SDK-CONTRACT",
+                "path": "aggregation.criterion_results["
+                        "CORRECTNESS-SDK-CONTRACT].evidence",
+            }],
+        )
+        self.assertEqual(set(projected["evidence_catalog"]), {"EV-c1"})
+
+    def test_cleared_criterion_evidence_reconciles_dangling_finding_refs(self) -> None:
+        # issue #104 (job 99131e31): a correction clearing a Criterion's
+        # evidence left the finding's evidence_ids dangling; the kernel treats
+        # that as a non-blocking warning while the assemble gate treats it as
+        # hard.  The post-patch reconciliation must strip the dangling refs
+        # and record the service-warning note so the skill tolerance chain
+        # engages, with the emptied criterion degrading via its registered
+        # residual.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+                "conclusion": "PARTIALLY_SUPPORTED",
+                "evidence": [{
+                    "evidence_id": "EV-wrong", "type": "design_location",
+                    "path": "specs/a.md", "content_hash": "sha256:" + "0" * 64,
+                }],
+                "findings": [{
+                    "finding_id": "SEM-80a2cb26ffea5e0468affcf6",
+                    "message": "SDK 契约与源码声明存在偏差，需补齐声明。",
+                    "recommendation": "对照冻结源码补齐 sdk_declaration 引用。",
+                    "severity": "Major",
+                    "evidence_ids": ["EV-wrong"],
+                }],
+                "claim_ids": [],
+            }],
+        }
+        type_error = {
+            "code": "EVIDENCE_TYPE_MISSING",
+            "path": "aggregation.criterion_results[CORRECTNESS-SDK-CONTRACT].evidence",
+            "entity_type": "criterion",
+            "entity_id": "CORRECTNESS-SDK-CONTRACT",
+            "expected": "at least one evidence of type ['sdk_declaration', 'source_citation']",
+            "repairability": "MODEL_CORRECTION",
+        }
+        empty_error = {
+            "code": "EVIDENCE_REQUIRED_MISSING",
+            "path": "aggregation.criterion_results[CORRECTNESS-SDK-CONTRACT].evidence",
+            "entity_type": "criterion",
+            "entity_id": "CORRECTNESS-SDK-CONTRACT",
+            "expected": "at least one evidence item for PARTIALLY_SUPPORTED",
+            "repairability": "MODEL_CORRECTION",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _aggregation_work(run_dir)
+            self._seed_candidate(
+                run_dir, "aggregation.json", document, [type_error],
+                work_item_id=work.work_item_id,
+            )
+            events = _Events()
+            executor = _FlowExecutor(patches=[{
+                "op": "replace",
+                "path": "/criterion_results/0/evidence",
+                "value": json.dumps([]),
+            }])
+            published: list[dict] = []
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=executor,
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=events,
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "aggregation.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda doc: (
+                    [] if doc["criterion_results"][0]["evidence"] else [
+                        TypedError.from_dict(empty_error)
+                    ]
+                ),
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: published.append(d) or True,
+                fingerprint="fp", stage_event="aggregation_completed",
+                allow_degraded_publish=True,
+                on_post_correction_warnings=lambda errors: (
+                    record_post_correction_warnings(
+                        run_dir, work.work_item_id, errors
+                    )
+                ),
+            )
+            records = load_post_correction_warning_records(run_dir)
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertEqual(executor.calls, ["correct"])
+        criterion = published[0]["criterion_results"][0]
+        self.assertEqual(criterion["evidence"], [])
+        self.assertEqual(criterion["findings"][0]["evidence_ids"], [])
+        notes = published[0].get("notes") or []
+        self.assertTrue(
+            any(n.startswith("service-warning:FINDING_EVIDENCE_UNKNOWN:")
+                for n in notes)
+        )
+        self.assertIn("correction_finding_evidence_reconciled", events.types())
+        self.assertIn("correction_completed_with_warnings", events.types())
+        self.assertIn(
+            "EVIDENCE_REQUIRED_MISSING",
+            [record["error"]["code"] for record in records],
+        )
+
+    def test_malformed_appended_finding_drops_and_degrades(self) -> None:
+        # issue #105 (job d18dea46): a correction appending a finding without
+        # the schema fields (conclusion/recommendation/criterion_id) used to
+        # reach assemble and hard-fail.  The reconciliation backfills the
+        # derivable identity fields and drops the row whose model-owned
+        # semantics cannot be invented; the FINDING_CARDINALITY residual then
+        # degrades on the aggregation stage's unrestricted post-correction
+        # policy, and the skill's own cardinality markers already downgrade
+        # the matching final-gate errors.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "COMPATIBILITY-API-VERSION",
+                "conclusion": "PARTIALLY_SUPPORTED",
+                "findings": [],
+                "claim_ids": [],
+            }],
+        }
+        cardinality_error = {
+            "code": "FINDING_CARDINALITY_VIOLATED",
+            "path": "aggregation.criterion_results["
+                    "COMPATIBILITY-API-VERSION].findings",
+            "entity_type": "criterion",
+            "entity_id": "COMPATIBILITY-API-VERSION",
+            "expected": "at least one finding for PARTIALLY_SUPPORTED",
+            "repairability": "MODEL_CORRECTION",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _aggregation_work(run_dir)
+            self._seed_candidate(
+                run_dir, "aggregation.json", document, [cardinality_error],
+                work_item_id=work.work_item_id,
+            )
+            events = _Events()
+            executor = _FlowExecutor(patches=[{
+                "op": "replace",
+                "path": "/criterion_results/0/findings",
+                "value": json.dumps([{
+                    "severity": "Major",
+                    "message": "Tabs 容器实现路径差异导致部分支持。",
+                    "evidence_ids": [],
+                }]),
+            }])
+            published: list[dict] = []
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=executor,
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=events,
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "aggregation.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda doc: (
+                    [] if doc["criterion_results"][0]["findings"] else [
+                        TypedError.from_dict(cardinality_error)
+                    ]
+                ),
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: published.append(d) or True,
+                fingerprint="fp", stage_event="aggregation_completed",
+                allow_degraded_publish=True,
+                on_post_correction_warnings=lambda errors: (
+                    record_post_correction_warnings(
+                        run_dir, work.work_item_id, errors
+                    )
+                ),
+            )
+            records = load_post_correction_warning_records(run_dir)
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        self.assertEqual(executor.calls, ["correct"])
+        criterion = published[0]["criterion_results"][0]
+        self.assertEqual(criterion["findings"], [])
+        self.assertIn("correction_finding_schema_reconciled", events.types())
+        self.assertIn("correction_completed_with_warnings", events.types())
+        # FINDING_CARDINALITY_VIOLATED rides the skill's marker downgrade
+        # (FINDING_CARDINALITY_WARNING_MARKERS), not the sidecar — the
+        # warning stays visible in the completion event.
+        warning_event = next(
+            payload for event_type, payload in events.rows
+            if event_type == "correction_completed_with_warnings"
+        )
+        self.assertIn(
+            "FINDING_CARDINALITY_VIOLATED",
+            [warning["code"] for warning in warning_event["warnings"]],
+        )
+
+    def test_finding_contract_disclosed_for_cardinality_errors(self) -> None:
+        # issue #105: the correction turn was asked to "add one finding" with
+        # no field definition anywhere in its context; the contract must
+        # disclose the finding schema.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "COMPATIBILITY-API-VERSION",
+                "findings": [],
+            }],
+        }
+        error = {
+            "code": "FINDING_CARDINALITY_VIOLATED",
+            "path": "aggregation.criterion_results["
+                    "COMPATIBILITY-API-VERSION].findings",
+            "entity_type": "criterion",
+            "entity_id": "COMPATIBILITY-API-VERSION",
+            "repairability": "MODEL_CORRECTION",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _aggregation_work(run_dir)
+            self._seed_candidate(
+                run_dir, "aggregation.json", document, [error],
+                work_item_id=work.work_item_id,
+            )
+            captured: list[dict] = []
+
+            class _CaptureExecutor:
+                def execute(self, work_, emit, cancel=None):
+                    if work_.prompt_extras.get("mode") == "correct":
+                        captured.append(work_.prompt_extras.get(
+                            "correction_contract", {}
+                        ))
+                        return C.ExecutionResult(
+                            status=C.STATUS_COMPLETED,
+                            observation={"patches": []},
+                        )
+                    raise AssertionError("observe should be pre-seeded")
+
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=_CaptureExecutor(),
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=_Events(),
+            )
+            flow.run(
+                work=work,
+                output_path=run_dir / "aggregation.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda _doc: [TypedError.from_dict(error)],
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: True,
+                fingerprint="fp", stage_event="aggregation_completed",
+            )
+        rules = " ".join(captured[0].get("value_rules", []))
+        self.assertIn("recommendation", rules)
+        self.assertIn("conclusion", rules)
+        self.assertIn("severity", rules)
+
+    def test_conclusion_forbidden_paths_expose_conclusion_field(self) -> None:
+        # issue #106: the validator path targets the Criterion row; the
+        # bounded turn repairs the conclusion field.
+        document = {"criterion_results": [
+            {"criterion_id": "FUNCTION-FEAT-COVERAGE"},
+            {"criterion_id": "DESIGN-FEAT-RUNTIME-COVERAGE"},
+        ]}
+        error = TypedError(
+            "MAPPING_CONCLUSION_FORBIDDEN",
+            "aggregation.criterion_results[FUNCTION-FEAT-COVERAGE]",
+            entity_type="criterion", entity_id="FUNCTION-FEAT-COVERAGE",
+        )
+        paths = resolve_typed_error_json_paths(document, error)
+        self.assertEqual(paths, [
+            "/criterion_results/0",
+            "/criterion_results/0/conclusion",
+        ])
+        patch = [{"op": "replace", "path": paths[1], "value": "PARTIALLY_SUPPORTED"}]
+        self.assertEqual(
+            validate_patch_scope(patch, allowed_paths=paths, immutable_paths=[]),
+            [],
+        )
+
+    def test_conclusion_contract_disclosed_for_mapping_errors(self) -> None:
+        # issue #106: the aggregation policy and the criterion's outcome
+        # counts must be disclosed when a conclusion violation reaches the
+        # bounded turn.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "FUNCTION-FEAT-COVERAGE",
+                "conclusion": "SUPPORTED",
+            }],
+        }
+        error = {
+            "code": "MAPPING_CONCLUSION_FORBIDDEN",
+            "path": "aggregation.criterion_results[FUNCTION-FEAT-COVERAGE]",
+            "entity_type": "criterion",
+            "entity_id": "FUNCTION-FEAT-COVERAGE",
+            "expected": "conclusion not in forbidden_conclusions "
+                        "['SUPPORTED', 'NOT_APPLICABLE']",
+            "actual": "SUPPORTED",
+            "repairability": "MODEL_CORRECTION",
+        }
+        captured: list[dict] = []
+
+        class _CaptureExecutor:
+            def execute(self, work, emit, cancel=None):
+                if work.prompt_extras.get("mode") == "correct":
+                    captured.append(work.prompt_extras.get(
+                        "correction_contract", {}
+                    ))
+                    return C.ExecutionResult(
+                        status=C.STATUS_COMPLETED,
+                        observation={"patches": [{
+                            "op": "replace",
+                            "path": "/criterion_results/0/conclusion",
+                            "value": json.dumps("PARTIALLY_SUPPORTED"),
+                        }]},
+                    )
+                raise AssertionError("observe should be pre-seeded")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            work = _aggregation_work(run_dir)
+            self._seed_candidate(
+                run_dir, "aggregation.json", document, [error],
+                work_item_id=work.work_item_id,
+            )
+            flow = JudgmentFlow(
+                ctx=SimpleNamespace(run_dir=run_dir, job_id="job", run_id="run-1"),
+                executor=_CaptureExecutor(),
+                jobs=SimpleNamespace(transition_status=lambda *a, **k: None),
+                events=_Events(),
+            )
+            outcome = flow.run(
+                work=work,
+                output_path=run_dir / "aggregation.json",
+                template={},
+                normalize=lambda payload: NormalizationResult(document=payload),
+                validate=lambda doc: (
+                    [] if doc["criterion_results"][0]["conclusion"]
+                    == "PARTIALLY_SUPPORTED" else [TypedError.from_dict(error)]
+                ),
+                base_contract=work.prompt_extras,
+                on_publish=lambda d: True,
+                fingerprint="fp", stage_event="aggregation_completed",
+            )
+        self.assertEqual(outcome.status, C.STATUS_COMPLETED)
+        rules = " ".join(captured[0].get("value_rules", []))
+        self.assertIn("NOT_VERIFIABLE", rules)
+        self.assertIn("SUPPORTED and NOT_APPLICABLE are forbidden", rules)
+        self.assertIn(
+            "/criterion_results/0/conclusion",
+            captured[0].get("allowed_paths", []),
+        )
+
+    def test_evidence_row_backfilled_from_catalog_before_strip(self) -> None:
+        # issue #108 (job 2e235c60): a correction transcribing an 8-row
+        # evidence array dropped one hex char from an existing row's
+        # content_hash.  The row's evidence_id exists in the canonical
+        # catalog with the correct hash — repair it losslessly instead of
+        # stripping, so the findings citing it never dangle.
+        good_hash = "sha256:" + "0" * 64
+        broken_hash = "sha256:" + "0" * 63
+        document = {
+            "criterion_results": [{
+                "criterion_id": "DESIGN-VERIFICATION-PLAN",
+                "evidence": [
+                    {"evidence_id": "EV-1", "type": "spec_location",
+                     "path": "specs/a.md", "content_hash": good_hash},
+                    {"evidence_id": "EV-2", "type": "spec_location",
+                     "path": "specs/b.md", "content_hash": broken_hash},
+                ],
+                "findings": [{
+                    "finding_id": "SEM-1",
+                    "evidence_ids": ["EV-2"],
+                }],
+            }],
+        }
+        catalog = evidence_catalog_map([
+            {"evidence_id": "EV-1", "type": "spec_location",
+             "path": "specs/a.md", "content_hash": good_hash},
+            {"evidence_id": "EV-2", "type": "spec_location",
+             "path": "specs/b.md", "content_hash": good_hash},
+        ])
+        error = TypedError(
+            "EVIDENCE_ROW_INVALID",
+            "aggregation.criterion_results[DESIGN-VERIFICATION-PLAN].evidence[1]",
+            entity_type="evidence", entity_id="EV-2",
+            expected="sha256 content hash", actual=broken_hash,
+        )
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, [error], evidence_catalog=catalog,
+        )
+        self.assertFalse(unresolved)
+        self.assertEqual(len(changes), 1)
+        self.assertIn("repaired from catalog", changes[0])
+        evidence = corrected["criterion_results"][0]["evidence"]
+        self.assertEqual(
+            [e["evidence_id"] for e in evidence], ["EV-1", "EV-2"]
+        )
+        self.assertEqual(evidence[1]["content_hash"], good_hash)
+        # The finding's citation stays intact — no dangling reconciliation.
+        self.assertEqual(
+            corrected["criterion_results"][0]["findings"][0]["evidence_ids"],
+            ["EV-2"],
+        )
+
+    def test_uncataloged_evidence_row_strip_reconciles_findings(self) -> None:
+        # The strip fallback must reconcile findings immediately (issue #108):
+        # the #104 reconciliation ran before the strip and could not see the
+        # dangling reference the strip creates.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "DESIGN-VERIFICATION-PLAN",
+                "evidence": [
+                    {"evidence_id": "EV-1", "type": "spec_location",
+                     "path": "specs/a.md", "content_hash": "sha256:" + "0" * 64},
+                    {"evidence_id": "EV-orphan", "type": "spec_location",
+                     "path": "specs/x.md", "content_hash": "sha256:" + "0" * 63},
+                ],
+                "findings": [{
+                    "finding_id": "SEM-2",
+                    "evidence_ids": ["EV-orphan"],
+                }],
+            }],
+        }
+        error = TypedError(
+            "EVIDENCE_ROW_INVALID",
+            "aggregation.criterion_results[DESIGN-VERIFICATION-PLAN].evidence[1]",
+            entity_type="evidence", entity_id="EV-orphan",
+            expected="sha256 content hash", actual="broken",
+        )
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, [error], evidence_catalog=evidence_catalog_map([]),
+        )
+        self.assertFalse(unresolved)
+        evidence = corrected["criterion_results"][0]["evidence"]
+        self.assertEqual([e["evidence_id"] for e in evidence], ["EV-1"])
+        finding = corrected["criterion_results"][0]["findings"][0]
+        self.assertEqual(finding["evidence_ids"], [])
+        self.assertTrue(any("dangling" in c for c in changes))
+        notes = corrected.get("notes") or []
+        self.assertTrue(
+            any(n.startswith("service-warning:FINDING_EVIDENCE_UNKNOWN:")
+                for n in notes)
+        )
+
+    def test_observation_outcome_enum_canonicalized_or_folded(self) -> None:
+        # issue #111: invented enum values that normalize to a legal
+        # local_outcome are fixed deterministically; semantic inventions
+        # (e.g. "PARTIAL") stay with the bounded Correction turn.
+        document = {
+            "observations": [
+                {"observation_id": "OBS-1", "local_outcome": "supported",
+                 "breadth": "FEAT_CORE"},
+                {"observation_id": "OBS-2", "local_outcome": "PARTIAL",
+                 "breadth": "feat_core"},
+            ],
+        }
+        errors = [
+            TypedError(
+                "OBSERVATION_OUTCOME_INVALID",
+                "observation.observations[0].local_outcome",
+                entity_type="observation", entity_id="OBS-1",
+                actual="supported",
+            ),
+            TypedError(
+                "OBSERVATION_OUTCOME_INVALID",
+                "observation.observations[0].breadth",
+                entity_type="observation", entity_id="OBS-1",
+                actual="FEAT_CORE",
+            ),
+            TypedError(
+                "OBSERVATION_OUTCOME_INVALID",
+                "observation.observations[1].local_outcome",
+                entity_type="observation", entity_id="OBS-2",
+                actual="PARTIAL",
+            ),
+        ]
+        corrected, changes, unresolved = apply_deterministic_correction(
+            document, errors
+        )
+        self.assertEqual(
+            corrected["observations"][0]["local_outcome"], "SUPPORTED"
+        )
+        self.assertEqual(corrected["observations"][0]["breadth"], "feat_core")
+        # "PARTIAL" is a semantic invention: unresolved for the model turn.
+        self.assertEqual(len(unresolved), 1)
+        self.assertEqual(unresolved[0].entity_id, "OBS-2")
+        self.assertEqual(
+            corrected["observations"][1]["local_outcome"], "PARTIAL"
+        )
+        self.assertEqual(len(changes), 2)
+
+    def test_appended_evidence_rows_trimmed_to_schema_whitelist(self) -> None:
+        # issue #112 (job c3f7b3db): a correction row copied verbatim from
+        # the evidence catalog carries the provenance fields
+        # (source_work_item_id / source_evidence_id); the trim must strip
+        # them losslessly and stay idempotent for conforming rows.
+        document = {
+            "criterion_results": [{
+                "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+                "evidence": [
+                    {
+                        "evidence_id": "EV-1", "type": "source_citation",
+                        "path": "frameworks/x.ts", "source_revision": "rev",
+                        "content_hash": "sha256:" + "0" * 64,
+                        "description": "hosted",
+                        "source_work_item_id": "feature:Feat-01",
+                        "source_evidence_id": "e1",
+                    },
+                ],
+                "findings": [],
+            }],
+        }
+        changes = normalize_aggregation_evidence_rows(document)
+        row = document["criterion_results"][0]["evidence"][0]
+        self.assertEqual(
+            sorted(row.keys()),
+            ["content_hash", "description", "evidence_id", "path",
+             "source_revision", "type"],
+        )
+        self.assertEqual(len(changes), 1)
+        self.assertIn("source_work_item_id", changes[0])
+        # Idempotent: conforming rows produce no changes.
+        self.assertEqual(normalize_aggregation_evidence_rows(document), [])
 
     def test_residual_non_hard_error_degrades_only_for_final_report(self) -> None:
         # A non-HARD service error the deterministic repair cannot resolve and

@@ -25,7 +25,7 @@ from .aggregation_context import criteria_by_id, criterion_evidence_catalog, tab
 from .errors import FATAL_INPUT, MODEL_CORRECTION, TypedError
 from .evidence_paths import EvidencePathError, FrozenEvidencePathResolver
 
-SEM_FINDING_ID_RE = re.compile(r"^SEM-[0-9a-f]{24}$")
+SEM_FINDING_ID_RE = re.compile(K.SEM_FINDING_ID_PATTERN)
 
 DEFECT_KEY = re.compile(K.DEFECT_KEY_PATTERN)
 SEMANTIC_FINDING_IDENTITY_VERSION = 1
@@ -45,10 +45,7 @@ FINDING_SEVERITY_TO_PUBLISHED = {
     "MAJOR": "Major",
     "MINOR": "Minor",
 }
-PUBLISHED_EVIDENCE_FIELDS = {
-    "evidence_id", "type", "path", "line_start", "line_end",
-    "source_revision", "content_hash", "claim_id", "description",
-}
+PUBLISHED_EVIDENCE_FIELDS = K.EVIDENCE_FIELDS
 
 
 def _normalize_defect_key(raw: Any) -> str | None:
@@ -256,8 +253,161 @@ def _unique_strings(value: Any) -> list[str]:
     return list(dict.fromkeys(_strings(value)))
 
 
+def normalize_aggregation_evidence_rows(document: dict[str, Any]) -> list[str]:
+    """Trim Criterion evidence rows to the published property whitelist.
+
+    The aggregation normalizer materializes evidence rows through the
+    ``PUBLISHED_EVIDENCE_FIELDS`` filter, but a correction patch that appends
+    or rewrites rows inserts them verbatim (issue #112, job c3f7b3db): a row
+    copied from the correction context's evidence catalog carries the
+    catalog-only provenance fields (``source_work_item_id`` /
+    ``source_evidence_id``) that the final semantic schema rejects with
+    ``additionalProperties``.  Trimming is lossless — the dropped fields are
+    pure provenance — and idempotent for already-conforming rows.
+    """
+    changes: list[str] = []
+    for result in _rows(document.get("criterion_results")):
+        criterion_id = result.get("criterion_id")
+        for evidence_index, row in enumerate(_rows(result.get("evidence"))):
+            extra = sorted(set(row) - K.EVIDENCE_FIELDS)
+            if not extra:
+                continue
+            result["evidence"][evidence_index] = {
+                key: value for key, value in row.items()
+                if key in K.EVIDENCE_FIELDS
+            }
+            changes.append(
+                f"criterion_results[{criterion_id}].evidence[{evidence_index}]: "
+                f"trimmed non-schema fields {extra}"
+            )
+    return changes
+
+
+def strip_dangling_finding_evidence(document: dict[str, Any]) -> list[str]:
+    """Drop finding evidence references outside the Criterion's own evidence.
+
+    The aggregation normalizer closes this relation at first normalization
+    and records the service-warning note the skill preflight's tolerance
+    chain keys on (``recovered_finding_ids`` skips the hard "not present in
+    Criterion evidence" / evidence-backed checks for recovered findings).
+    Correction patches that clear or shrink a Criterion's evidence re-create
+    the dangling references on the published-candidate path, where the
+    normalizer does not run (issue #104, job 99131e31).  Mirrors the
+    normalizer's recovery-note payload exactly.
+    """
+    changes: list[str] = []
+    recovered: list[dict[str, Any]] = []
+    for result in _rows(document.get("criterion_results")):
+        criterion_id = result.get("criterion_id")
+        evidence_ids = {
+            evidence.get("evidence_id")
+            for evidence in _rows(result.get("evidence"))
+            if isinstance(evidence.get("evidence_id"), str)
+        }
+        for finding in _rows(result.get("findings")):
+            finding_id = finding.get("finding_id")
+            refs = _strings(finding.get("evidence_ids"))
+            kept = [ref for ref in refs if ref in evidence_ids]
+            dropped = sorted(set(refs) - set(kept))
+            if not dropped:
+                continue
+            finding["evidence_ids"] = kept
+            recovered.append({
+                "finding_id": finding_id if isinstance(finding_id, str) else "",
+                "criterion_id": criterion_id if isinstance(criterion_id, str) else "",
+                "removed_evidence_ids": dropped,
+            })
+            changes.append(
+                f"criterion_results[{criterion_id}].findings: stripped dangling "
+                f"evidence references {dropped}"
+            )
+    if recovered:
+        notes = document.get("notes")
+        if not isinstance(notes, list):
+            notes = []
+            document["notes"] = notes
+        notes.append(
+            FINDING_EVIDENCE_WARNING_PREFIX
+            + json.dumps(
+                {"findings": recovered},
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+        )
+    return changes
+
+
+def reconcile_aggregation_findings(document: dict[str, Any]) -> list[str]:
+    """Bring correction-appended findings to the published finding shape.
+
+    The correction contract does not carry the finding schema, so a bounded
+    turn asked to fix FINDING_CARDINALITY_VIOLATED can append a row missing
+    the fields the final semantic schema requires (issue #105, job
+    d18dea46).  Mirrors :func:`normalize_aggregation`'s published-finding
+    construction on the patch path:
+
+    - ``criterion_id`` / ``conclusion`` are derived from the owning
+      Criterion row (the validator requires both to match it anyway);
+    - ``severity`` is canonicalized through
+      :data:`FINDING_SEVERITY_TO_PUBLISHED`;
+    - ``message`` / ``recommendation`` are model-owned semantics with a
+      non-empty schema minimum the service cannot invent — a finding
+      lacking either is dropped, leaving the documented FINDING_CARDINALITY
+      residual (downgraded after the bounded turn) instead of a
+      schema-invalid row that kills the assemble gate.
+    """
+    changes: list[str] = []
+    for result in _rows(document.get("criterion_results")):
+        criterion_id = result.get("criterion_id")
+        if not isinstance(criterion_id, str) or not criterion_id:
+            continue
+        conclusion = result.get("conclusion")
+        survivors: list[dict[str, Any]] = []
+        for finding_index, finding in enumerate(_rows(result.get("findings"))):
+            label = (
+                f"criterion_results[{criterion_id}].findings[{finding_index}]"
+            )
+            if finding.get("criterion_id") != criterion_id:
+                finding["criterion_id"] = criterion_id
+                changes.append(f"{label}.criterion_id set to owning criterion")
+            if finding.get("conclusion") != conclusion:
+                finding["conclusion"] = conclusion
+                changes.append(
+                    f"{label}.conclusion set to the criterion conclusion"
+                )
+            severity = finding.get("severity")
+            canonical_severity = FINDING_SEVERITY_TO_PUBLISHED.get(
+                str(severity).upper() if isinstance(severity, str) else "",
+                severity,
+            )
+            if canonical_severity != severity:
+                finding["severity"] = canonical_severity
+                changes.append(f"{label}.severity canonicalized")
+            message = finding.get("message")
+            recommendation = finding.get("recommendation")
+            if (
+                not isinstance(message, str) or not message.strip()
+                or not isinstance(recommendation, str)
+                or not recommendation.strip()
+            ):
+                changes.append(
+                    f"{label}: dropped — missing model-owned message or "
+                    "recommendation the service cannot invent"
+                )
+                continue
+            survivors.append(finding)
+        if survivors is not None and len(survivors) != len(
+            result.get("findings") or []
+        ):
+            result["findings"] = survivors
+    return changes
+
+
 def project_observation_derived_fields(
     document: dict[str, Any],
+    *,
+    required_checks: list[str] | None = None,
 ) -> dict[str, Any]:
     """Rebuild service-owned Observation fields after a bounded correction.
 
@@ -265,6 +415,14 @@ def project_observation_derived_fields(
     an Observation mapping, Claim Criterion mappings and progress lists must
     be projected again instead of retaining values derived from the invalid
     pre-correction candidate.
+
+    Correction-appended observation rows are also normalized here (issue
+    #103): the model is told the service owns derived fields, so appended
+    rows may omit ``observation_id`` and ``evidence`` — the projector
+    assigns the next free OBS-N id, materializes the evidence array from the
+    row's ``evidence_refs`` against the document's hosted evidence rows, and
+    (when ``required_checks`` is supplied) drops check ids outside the work
+    item's registered checks.
     """
     projected = copy.deepcopy(document)
     observations = _rows(projected.get("observations"))
@@ -272,6 +430,9 @@ def project_observation_derived_fields(
     for observation in observations:
         criterion_ids = _unique_strings(observation.get("criterion_ids"))
         check_ids = _unique_strings(observation.get("check_ids"))
+        if required_checks is not None:
+            registered = set(required_checks)
+            check_ids = [c for c in check_ids if c in registered]
         claim_ids = _unique_strings(observation.get("claim_ids"))
         observation["criterion_ids"] = criterion_ids
         observation["check_ids"] = check_ids
@@ -289,6 +450,41 @@ def project_observation_derived_fields(
             for criterion_id in criterion_ids:
                 if criterion_id not in mapped:
                     mapped.append(criterion_id)
+
+    # Fill observation ids the correction turn left to the service, without
+    # colliding with the ids the model already assigned.
+    taken = {
+        observation.get("observation_id") for observation in observations
+        if isinstance(observation.get("observation_id"), str)
+        and observation["observation_id"]
+    }
+    next_sequence = 1
+    for observation in observations:
+        current = observation.get("observation_id")
+        if isinstance(current, str) and current:
+            continue
+        while f"OBS-{next_sequence}" in taken:
+            next_sequence += 1
+        observation["observation_id"] = f"OBS-{next_sequence}"
+        taken.add(f"OBS-{next_sequence}")
+
+    # Materialize evidence arrays for appended rows that only carry
+    # ``evidence_refs``: reference the rows already hosted by the document
+    # (issue #103).  Unresolvable references cannot be materialized and are
+    # left for the validator to report.
+    hosted: dict[str, dict[str, Any]] = {}
+    for observation in observations:
+        for evidence in _rows(observation.get("evidence")):
+            evidence_id = evidence.get("evidence_id")
+            if isinstance(evidence_id, str) and evidence_id:
+                hosted.setdefault(evidence_id, evidence)
+    for observation in observations:
+        refs = _strings(observation.get("evidence_refs"))
+        if not refs or _rows(observation.get("evidence")):
+            continue
+        materialized = [hosted[ref] for ref in refs if ref in hosted]
+        if materialized:
+            observation["evidence"] = copy.deepcopy(materialized)
 
     claim_reviews = _rows(projected.get("claim_reviews"))
     for claim in claim_reviews:
@@ -651,11 +847,13 @@ def normalize_observation(
     #    references; claim-only references attach to the first observation so
     #    the published invariant (claim evidence defined by observations) holds
     observations: list[dict[str, Any]] = []
+    observation_refs: list[list[str]] = []
     for obs_index, entry in enumerate(_rows(judgment.get("observations"))):
         evidence_refs = _deduplicated_strings(
             entry.get("evidence_refs"),
             f"observations[{obs_index}].evidence_refs",
         )
+        observation_refs.append(evidence_refs)
         evidence_rows = [
             evidence_by_key[key]
             for key in evidence_refs
@@ -705,7 +903,13 @@ def normalize_observation(
     # and carries no claim→criterion mapping.  Keeping it would trigger
     # OBSERVATION_CLAIM_IDS_EMPTY at validation and is not model-repairable.
     pre_filter = len(observations)
-    observations = [obs for obs in observations if obs["claim_ids"]]
+    survivors = [
+        (obs, refs)
+        for obs, refs in zip(observations, observation_refs)
+        if obs["claim_ids"]
+    ]
+    observations = [obs for obs, _refs in survivors]
+    observation_refs = [refs for _obs, refs in survivors]
     if len(observations) < pre_filter:
         dropped = pre_filter - len(observations)
         changes.append(
@@ -719,10 +923,13 @@ def normalize_observation(
         claim_referenced_keys.extend(_strings(row.get("evidence_refs")))
         for unit in _rows(row.get("unit_reviews")):
             claim_referenced_keys.extend(_strings(unit.get("evidence_refs")))
+    # Only surviving observations count as evidence hosts (issue #98, job
+    # 17a7dab3): a dropped empty-claim_ids observation no longer hosts its
+    # rows, so keys it carried are re-attached below when a claim cites them.
     obs_referenced_keys: set[str] = {
         key
-        for entry in _rows(judgment.get("observations"))
-        for key in _strings(entry.get("evidence_refs"))
+        for refs in observation_refs
+        for key in refs
     }
     if observations:
         for key in declaration_order:
@@ -1433,6 +1640,16 @@ def normalize_aggregation(
                 f"{raw_pdk!r} -> {norm_pdk!r}"
             )
 
+    # 0.2.1 history disposition (design D5): transport-only passthrough. The
+    # rows ride the validated aggregation document for the service-side
+    # validator, the publish sidecar and the projector's ledger merge; the
+    # frozen semantic-result shape (assemble_semantic_result) never copies it.
+    history_dispositions = [
+        copy.deepcopy(row)
+        for row in (judgment.get("history_dispositions") or [])
+        if isinstance(row, dict)
+    ]
+
     raw_notes = judgment.get("notes")
     notes = [
         copy.deepcopy(note)
@@ -1486,6 +1703,7 @@ def normalize_aggregation(
         "defect_ownership": defect_ownership,
         "outcome_policy_bases": outcome_policy_bases,
         "criterion_results": criterion_results,
+        "history_dispositions": history_dispositions,
         "notes": notes,
     })
     if fatal:
@@ -1494,12 +1712,17 @@ def normalize_aggregation(
             evidence_catalog=inherited_catalog,
         )
     if errors:
+        # Non-fatal normalization errors must not starve the kernel gate
+        # (issue #106, job af50dc4e): one evidence-reference typo used to
+        # discard the document, so the first-pass typed validation never ran
+        # and unrelated violations (e.g. conclusions forbidden by the
+        # mapping constraints) reached the assemble gate unseen.  Return the
+        # deterministic document alongside the errors so the flow's first
+        # pass collects the complete violation set; the raw payload remains
+        # the correction patch base and this document is still never
+        # published directly from here.
         return NormalizationResult(
-            # A duplicate-key pass keeps this deterministic recovery document
-            # only for collecting the other validation errors that must share
-            # the one Correction turn.  The raw payload remains the actual
-            # patch base and this document is never published here.
-            document=published if duplicate_occurrences else None,
+            document=published,
             changes=changes, errors=errors,
             evidence_catalog=inherited_catalog,
         )

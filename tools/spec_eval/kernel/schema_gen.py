@@ -230,6 +230,19 @@ def _aggregation_defs() -> dict:
         "required": list(K.POLICY_BASIS_FIELDS),
         "additionalProperties": False,
     }
+    history_disposition = {
+        "type": "object",
+        "properties": {
+            "finding_ref": {
+                **_non_empty_string(), "pattern": K.SEM_FINDING_ID_PATTERN,
+            },
+            "disposition": _enum(*K.HISTORY_DISPOSITION_ACTIONS),
+            "basis": _non_empty_string(),
+            "evidence_ids": {"type": "array", "items": _non_empty_string()},
+        },
+        "required": list(K.HISTORY_DISPOSITION_FIELDS),
+        "additionalProperties": False,
+    }
     payload = {
         "type": ["object", "null"],
         "properties": {
@@ -248,6 +261,10 @@ def _aggregation_defs() -> dict:
             "criterion_results": {
                 "type": "array", "items": {"$ref": "#/$defs/criterionJudgment"},
             },
+            "history_dispositions": {
+                "type": ["array", "null"],
+                "items": {"$ref": "#/$defs/historyDisposition"},
+            },
             "notes": {"type": "array", "items": {"type": "string"}},
         },
         "required": list(K.AGGREGATION_JUDGMENT_FIELDS),
@@ -259,6 +276,7 @@ def _aggregation_defs() -> dict:
         "defectOwnership": ownership,
         "contradictionBasis": contradiction,
         "policyBasis": policy,
+        "historyDisposition": history_disposition,
         "aggregationPayload": payload,
     }
 

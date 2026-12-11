@@ -43,22 +43,22 @@
 
 ### US-1: GetInspectorTree JSON 创建与 ParamConfig 过滤
 
-- As a SA 工具开发者
-- I want GetInspectorTree 根据 ParamConfig 配置过滤节点属性，生成完整 Inspector JSON 树并在 1500ms 超时内返回
-- So that SA 工具可按需获取组件树结构信息，控制输出精度和范围
+**作为** SA 工具开发者
+**我想要** GetInspectorTree 根据 ParamConfig 配置过滤节点属性，生成完整 Inspector JSON 树并在 1500ms 超时内返回
+**以便** SA 工具可按需获取组件树结构信息，控制输出精度和范围
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
 | AC-1.1 | WHEN GetInspectorTree(config) 被调用 THEN Reset webTaskNums_（atomic counter for Web subtree count），Create jsonValue_（InspectorJsonValue, isRoot_=true），调用 inspectorFunction_(false, config)。来源：`ui_session_manager_ohos.cpp:939-955` | 正常 |
-| AC-1.2 | WHEN inspectorFunction_ 回调在 UI 线程执行 THEN PipelineContext::PostSyncTaskTimeout(1500ms) 触发 SimplifiedInspector::DumpSimplifyTreeWithParamConfig 生成过滤后的 Inspector JSON 树。来源：`pipeline_context.cpp:7510` | 正常 |
+| AC-1.2 | WHEN inspectorFunction_ 回调在 UI 线程执行 THEN PipelineContext::PostSyncTaskTimeout(1500ms) 触发 SimplifiedInspector::DumpSimplifyTreeWithParamConfig 生成过滤后的 Inspector JSON 树。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:7510` | 正常 |
 | AC-1.3 | WHEN ParamConfig 7 字段中任一字段为 true THEN InspectorTree 输出包含对应节点属性；全部为 false 时仅输出节点层级结构。来源：`param_config.h:22-31` | 正常 |
-| AC-1.4 | WHEN PostSyncTaskTimeout 1500ms 超时 THEN InspectorTree 查询返回部分结果或空 JSON，SA 侧收到超时通知。来源：`pipeline_context.cpp:7510` | 边界 |
+| AC-1.4 | WHEN PostSyncTaskTimeout 1500ms 超时 THEN InspectorTree 查询返回部分结果或空 JSON，SA 侧收到超时通知。来源：`frameworks/core/pipeline_ng/pipeline_context.cpp:7510` | 边界 |
 
 ### US-2: GetVisibleInspectorTree 轻量裁剪版
 
-- As a SA 工具开发者
-- I want GetVisibleInspectorTree 仅返回当前可见节点（裁剪不可见和超出视口区域的节点），不涉及 Web 子树异步合并
-- So that 快速获取当前可见 UI 结构，减少数据量
+**作为** SA 工具开发者
+**我想要** GetVisibleInspectorTree 仅返回当前可见节点（裁剪不可见和超出视口区域的节点），不涉及 Web 子树异步合并
+**以便** 快速获取当前可见 UI 结构，减少数据量
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -68,9 +68,9 @@
 
 ### US-3: Web 子树聚合与 AddValueForTree
 
-- As a 框架维护者
-- I want webTaskNums_ atomic 计数器控制异步 Web 子树合并时机，所有 Web 子树合并完成后才发送最终 ReportInspectorTreeValue
-- So that InspectorTree 输出包含完整的 Web 组件子树信息，不出现缺失或顺序不一致
+**作为** 框架维护者
+**我想要** webTaskNums_ atomic 计数器控制异步 Web 子树合并时机，所有 Web 子树合并完成后才发送最终 ReportInspectorTreeValue
+**以便** InspectorTree 输出包含完整的 Web 组件子树信息，不出现缺失或顺序不一致
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -81,9 +81,9 @@
 
 ### US-4: InspectorJsonValue cJSON 所有权与 27 方法
 
-- As a 框架开发者
-- I want InspectorJsonValue 通过 isRoot_ 标志控制 cJSON 对象所有权：root 对象析构释放整棵树，child 引用析构不释放
-- So that cJSON 内存管理清晰，避免 double-free 或泄漏
+**作为** 框架开发者
+**我想要** InspectorJsonValue 通过 isRoot_ 标志控制 cJSON 对象所有权：root 对象析构释放整棵树，child 引用析构不释放
+**以便** cJSON 内存管理清晰，避免 double-free 或泄漏
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -95,7 +95,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 / R-5 | TASK-SKELETON-2 | 集成测试 | 代码审查 |
 | AC-1.2 | R-1 / R-7 | TASK-SKELETON-2 | 集成测试：PostSyncTaskTimeout 1500ms | 代码审查 |
@@ -129,14 +129,14 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
-| VM-1 | AC-1.1 / R-1 / R-5 | 集成测试 | GetInspectorTree 流程对照 |
+| VM-1 | AC-1.1 / R-1 / R-5、AC-1.4 | 集成测试 | GetInspectorTree 流程对照 |
 | VM-2 | AC-1.2 / R-1 / R-7 | 集成测试 | PostSyncTaskTimeout 1500ms 超时验证 |
 | VM-3 | AC-1.3 / R-5 | 集成测试 | ParamConfig 字段过滤对照 |
-| VM-4 | AC-2.1..2.3 / R-2 | 集成测试 | GetVisibleInspectorTree rect culling 验证 |
-| VM-5 | AC-3.1..3.4 / R-2 / R-3 / R-4 | 集成测试 | webTaskNums_ 聚合 + AddValueForTree 合入 |
-| VM-6 | AC-4.1..4.5 / R-6 / R-8 | 单元测试 | InspectorJsonValue isRoot_ 所有权 + 27 方法 |
+| VM-4 | AC-2.1、AC-2.2、AC-2.3 / R-2 | 集成测试 | GetVisibleInspectorTree rect culling 验证 |
+| VM-5 | AC-3.1、AC-3.2、AC-3.3、AC-3.4 / R-2 / R-3 / R-4 | 集成测试 | webTaskNums_ 聚合 + AddValueForTree 合入 |
+| VM-6 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5 / R-6 / R-8 | 单元测试 | InspectorJsonValue isRoot_ 所有权 + 27 方法 |
 
 ## API 变更分析
 
@@ -288,7 +288,7 @@ context-queries:
   - repo: "openharmony/ace_engine"
     query: "InspectorJsonUtil 5 静态工厂方法 (ui_session_json_util.h)"
   - repo: "openharmony/ace_engine"
-    query: "PipelineContext::GetInspectorTree + SimplifiedInspector 树生成 + 1500ms 超时 (pipeline_context.cpp:7510)"
+    query: "PipelineContext::GetInspectorTree + SimplifiedInspector 树生成 + 1500ms 超时 (frameworks/core/pipeline_ng/pipeline_context.cpp:7510)"
   - repo: "openharmony/ace_engine"
     query: "ReportInspectorTreeValue 单包上报 + 分包接口预留 (ui_session_manager_ohos.cpp:939-1030)"
 ```

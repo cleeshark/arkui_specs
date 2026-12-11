@@ -20,13 +20,15 @@
 ## 输入文档
 
 - 源码路径：`frameworks/core/components_ng/render/` + `frameworks/core/components_ng/render/adapter/`
-- 设计文档：`02-cross-platform/02-render-backend-adapter/01-rosen-render-backend-adapter/design.md`
+- 设计文档：`02-cross-platform/02-render-backend-frameworks/core/components_ng/render/adapter/01-rosen-render-backend-frameworks/core/components_ng/render/adapter/design.md`
 
 ## 用户故事
 
 ### US-1: RenderContext 抽象基类与三层可插拔架构
 
-作为一个 ACE 引擎开发者，我希望 RenderContext 基类通过 300+ 虚方法（默认 no-op）定义完整的渲染属性接口，工厂通过编译宏+运行时标志选择后端实现，使新渲染后端只需覆盖关心的方法即可插入。
+**作为** ACE 引擎开发者
+**我想要** RenderContext 基类通过 300+ 虚方法（默认 no-op）定义完整的渲染属性接口，工厂通过编译宏+运行时标志选择后端实现
+**以便** 新渲染后端只需覆盖关心的方法即可插入
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -39,7 +41,9 @@
 
 ### US-2: RSNode 创建与节点类型映射
 
-作为一个 ACE 引擎开发者，我希望 RosenRenderContext 在 InitContext 中根据 ContextType 创建对应 RSNode 子类，使 NG 组件树的渲染节点映射能根据节点用途动态选择。
+**作为** ACE 引擎开发者
+**我想要** RosenRenderContext 在 InitContext 中根据 ContextType 创建对应 RSNode 子类
+**以便** NG 组件树的渲染节点映射能根据节点用途动态选择
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -53,7 +57,9 @@
 
 ### US-3: Drawing API 编译时替换层
 
-作为一个 ACE 引擎开发者，我希望 drawing.h/drawing_forward.h/drawing_mock.h 通过 203 type alias（97+22+84）在编译时将 RS* 类型映射到 Rosen::Drawing 或 Testing 假类，使渲染层代码无需修改即可在不同编译配置下切换后端。
+**作为** ACE 引擎开发者
+**我想要** drawing.h/drawing_forward.h/drawing_mock.h 通过 203 type alias（97+22+84）在编译时将 RS* 类型映射到 Rosen::Drawing 或 Testing 假类
+**以便** 渲染层代码无需修改即可在不同编译配置下切换后端
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -65,7 +71,9 @@
 
 ### US-4: 混合子列表与延迟销毁
 
-作为一个 ACE 引擎开发者，我希望 RosenMixedRenderChildList 管理 FrameNodeChild 和 PureRenderChild 的混合子列表，DetachedRsNodeManager 管理脱离管线 RSNode 的延迟销毁。
+**作为** ACE 引擎开发者
+**我想要** RosenMixedRenderChildList 管理 FrameNodeChild 和 PureRenderChild 的混合子列表，DetachedRsNodeManager 管理脱离管线 RSNode 的延迟销毁
+**以便** 混合渲染层级正确且脱离管线的 RSNode 安全销毁
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -78,7 +86,9 @@
 
 ### US-5: RenderSurface 双路径工厂
 
-作为一个 ACE 引擎开发者，我希望 RenderSurface 工厂根据平台和后端类型选择 OHOS Native Surface 或跨平台 SurfaceImpl，使不同平台能使用各自最优的 Surface 实现。
+**作为** ACE 引擎开发者
+**我想要** RenderSurface 工厂根据平台和后端类型选择 OHOS Native Surface 或跨平台 SurfaceImpl
+**以便** 不同平台能使用各自最优的 Surface 实现
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -89,7 +99,9 @@
 
 ### US-6: 空操作 Stub 层
 
-作为一个 ACE 引擎开发者，我希望 fake_animation_utils.cpp 和 fake_modifier_adapter.cpp 在 ENABLE_ROSEN_BACKEND 未定义时提供空操作 stub，确保框架无后端时编译链接不失败。
+**作为** ACE 引擎开发者
+**我想要** fake_animation_utils.cpp 和 fake_modifier_adapter.cpp 在 ENABLE_ROSEN_BACKEND 未定义时提供空操作 stub
+**以便** 框架无后端时编译链接不失败
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -100,14 +112,14 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
-|----|----------|-----------|----------|------|
-| AC-1.1~1.6 | R-1~6 | TASK-F01-01 | 单测+编译检查 | render_context.h, render_context_creator.cpp |
-| AC-2.1~2.7 | R-7~13 | TASK-F01-02 | 单测 | rosen_render_context.cpp |
-| AC-3.1~3.5 | R-14~18 | TASK-F01-03 | 编译检查 | drawing.h, drawing_forward.h, drawing_mock.h |
-| AC-4.1~4.6 | R-19~24 | TASK-F01-04 | 单测+集成测试 | rosen_mixed_render_child_list.h, detached_rs_node_manager.h |
-| AC-5.1~5.4 | R-25~28 | TASK-F01-05 | 编译检查 | render_surface_creator.cpp |
-| AC-6.1~6.4 | R-29~32 | TASK-F01-06 | 编译检查 | fake_animation_utils.cpp, fake_modifier_adapter.cpp |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
+|--------|----------|-----------|----------|------|
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 | R-1, R-2, R-3, R-4, R-5, R-6 | TASK-F01-01 | 单测+编译检查 | `frameworks/core/components_ng/render/render_context.h:196-208`（ContextType 枚举）；`frameworks/core/components_ng/render/render_context_creator.cpp`（双层工厂） |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7 | R-7, R-8, R-9, R-10, R-11, R-12, R-13 | TASK-F01-02 | 单测 | `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp`（InitContext/CreateNodeByType） |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5 | R-14, R-15, R-16, R-17, R-18 | TASK-F01-03 | 编译检查 | `frameworks/core/components_ng/render/drawing.h`（104 行 using RS alias）；`frameworks/core/components_ng/render/drawing_forward.h`（22 个轻量 alias）；`frameworks/core/components_ng/render/drawing_mock.h:62`（`using RSCanvas = Testing::TestingCanvas`） |
+| AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6 | R-19, R-20, R-21, R-22, R-23, R-24 | TASK-F01-04 | 单测+集成测试 | `frameworks/core/components_ng/render/adapter/rosen_mixed_render_child_list.h`；`frameworks/core/components_ng/render/detached_rs_node_manager.h`；`frameworks/core/components_ng/render/adapter/detached_rs_node_manager.cpp` |
+| AC-5.1, AC-5.2, AC-5.3, AC-5.4 | R-25, R-26, R-27, R-28 | TASK-F01-05 | 编译检查 | `frameworks/core/components_ng/render/render_surface_creator.cpp:16-30`（条件编译工厂）；`frameworks/core/components_ng/render/adapter/rosen_render_surface.h`；`frameworks/core/components_ng/render/adapter/render_surface_impl.h` |
+| AC-6.1, AC-6.2, AC-6.3, AC-6.4 | R-29, R-30, R-31, R-32 | TASK-F01-06 | 编译检查 | `frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:24-60,125-138`；`frameworks/core/components_ng/render/adapter/fake_modifier_adapter.cpp:20`；`frameworks/core/components_ng/render/BUILD.gn:34-36,78-84`（宏选择源文件列表） |
 
 ## 规则定义
 
@@ -150,12 +162,12 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~1.6 RenderContext 抽象 | 单测+编译检查 | no-op 默认（300+ 虚方法）、双层工厂、type alias 替换 |
-| VM-2 | AC-2.1~2.7 RSNode 类型映射 | 单测 | 10 种 ContextType 对应 RSNode 子类 |
-| VM-3 | AC-3.1~3.5 Drawing 替换层 | 编译检查 | alias 数量、Testing/真实映射 |
-| VM-4 | AC-4.1~4.6 混合子列表+延迟销毁 | 单测+集成测试 | 子列表有序组装、弱引用失效、PreFreeze |
-| VM-5 | AC-5.1~5.4 Surface 双路径 | 编译检查 | OHOS/Preview/Texture 工厂选择 |
-| VM-6 | AC-6.1~6.4 空操作 Stub | 编译检查 | 宏守卫、空操作行为 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 | 单测+编译检查 | no-op 默认（300+ 虚方法）、双层工厂、type alias 替换。断言：`frameworks/core/components_ng/render/render_context.h:196-208` ContextType 枚举含 CANVAS/HARDWARE_TEXTURE 等类型；`frameworks/core/components_ng/render/render_context_creator.cpp` 按 `ENABLE_ROSEN_BACKEND`+`GetRosenBackendEnabled()` 双层选择。 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7 | 单测 | 10 种 ContextType 对应 RSNode 子类。断言：`frameworks/core/components_ng/render/adapter/rosen_render_context.cpp` 的 InitContext/CreateNodeByType 分支与枚举一一对应。 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5 | 编译检查 | alias 数量、Testing/真实映射。断言：drawing.h 计 104 行 `using RS`（97 唯一+7 重复）、drawing_forward.h 22、drawing_mock.h 84（`frameworks/core/components_ng/render/drawing_mock.h:62` RSCanvas→TestingCanvas）。 |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6 | 单测+集成测试 | 子列表有序组装、弱引用失效、PreFreeze。断言：`frameworks/core/components_ng/render/adapter/rosen_mixed_render_child_list.h` 双类型管理；`frameworks/core/components_ng/render/adapter/detached_rs_node_manager.cpp` PreFreeze 冲刷。 |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3, AC-5.4 | 编译检查 | OHOS/Preview/Texture 工厂选择。断言：`frameworks/core/components_ng/render/render_surface_creator.cpp:16-30` 条件编译包含 RosenRenderSurface/RenderTextureImpl/RenderSurfaceImpl 三路径。 |
+| VM-6 | AC-6.1, AC-6.2, AC-6.3, AC-6.4 | 编译检查 | 宏守卫、空操作行为。断言：`frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:32-40` CloseImplicitAnimation 返回 false、`:125-138` StartAnimation 返回 nullptr；`frameworks/core/components_ng/render/adapter/fake_modifier_adapter.cpp:20` RemoveModifier 空操作；`render/BUILD.gn:34-36`（fake 源列表）与 `:78-84`（rosen 源列表）按宏切换。 |
 
 ## API 变更分析
 
@@ -208,7 +220,7 @@ N/A，框架内部适配层，无 SDK API 变更。
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
 | No-op 默认层 | RenderContext 基类无纯虚方法，300+ 方法为默认空操作（实际约 364 个） | AC-1.1 |
-| 编译时替换 | Drawing API 通过 type alias 在编译时替换，运行时零开销 | AC-3.1~3.5 |
+| 编译时替换 | Drawing API 通过 type alias 在编译时替换，运行时零开销 | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5 |
 | 单后端现状 | 当前只有 Rosen 一个后端，架构预留三层可插拔但无第二后端 | AC-1.2, AC-1.3 |
 | 基类 RS 耦合 | CanvasImage::DrawToRSCanvas 方法名含 RS 前缀，基类接口已与 Rosen 耦合 | AC-1.1 |
 | 双层工厂 | 编译宏+运行时标志双层选择机制 | AC-1.2, AC-1.3 |

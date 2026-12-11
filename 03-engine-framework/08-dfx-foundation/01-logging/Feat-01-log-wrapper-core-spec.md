@@ -22,7 +22,7 @@
 | 类型 | 内容 | 说明 |
 |------|------|------|
 | ADDED | AceLogTag 子域枚举与 HiLog domain 映射规格 | log_wrapper.h:149-256 定义 105 个枚举值（0-103 + 255），每个 tag 映射为 tag + ACE_DOMAIN 的 HiLog 子域 |
-| ADDED | LogWrapper 跨平台接口规格 | log_wrapper.h:273-298, log_wrapper.cpp:25-62 定义 JudgeLevel / SetLogLevel / GetBriefFileName / PrintLog 等接口 |
+| ADDED | LogWrapper 跨平台接口规格 | log_wrapper.h:273-298, frameworks/base/log/log_wrapper.cpp:25-62 定义 JudgeLevel / SetLogLevel / GetBriefFileName / PrintLog 等接口 |
 | ADDED | OHOS HiLog 适配后端规格 | adapter/ohos/osal/log_wrapper.cpp 定义 g_DOMAIN_CONTENTS_MAP(102 条)、CallbackLogger 实现、LogBacktrace |
 | ADDED | 编译期宏展开链规格 | log_wrapper.h:36-118 定义 LOGD-LOGF / TAG_LOGD-TAG_LOGF / APP_LOGD-APP_LOGF / PRINT_LOG / PRINT_APP_LOG 宏链 |
 | ADDED | CallbackLogger crash 上下文生命周期规格 | log_wrapper.h:300-311, adapter/ohos/osal/log_wrapper.cpp:189-228 RAII 式 crash 对象注册/清除 |
@@ -40,9 +40,9 @@
 
 ### US-1: AceLogTag 子域映射 HiLog
 
-- As a 框架日志消费者
-- I want 每个组件日志使用独立的 AceLogTag 子域号，映射为 `tag + ACE_DOMAIN` 的 HiLog 域 ID
-- So that 运维和开发人员可通过 `hilog -D <tag_string>` 精确过滤单个组件的日志
+**作为** 框架日志消费者
+**我想要** 每个组件日志使用独立的 AceLogTag 子域号，映射为 `tag + ACE_DOMAIN` 的 HiLog 域 ID
+**以便** 运维和开发人员可通过 `hilog -D <tag_string>` 精确过滤单个组件的日志
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -53,9 +53,9 @@
 
 ### US-2: 编译期宏展开链
 
-- As a 框架开发者
-- I want LOGD/LOGI/LOGW/LOGE/LOGF 宏按固定链路展开为 HiLog 调用或跨平台 fallback
-- So that 业务代码使用统一宏接口，编译期自动选择后端
+**作为** 框架开发者
+**我想要** LOGD/LOGI/LOGW/LOGE/LOGF 宏按固定链路展开为 HiLog 调用或跨平台 fallback
+**以便** 业务代码使用统一宏接口，编译期自动选择后端
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -67,22 +67,22 @@
 
 ### US-3: 日志级别判断
 
-- As a 框架维护者
-- I want LogWrapper::JudgeLevel 对 DEBUG 级别实施额外运行时门控，其余级别仅比较 level_ 阈值
-- So that DEBUG 日志在非调试构建中被抑制，INFO 以上日志受全局 level_ 控制
+**作为** 框架维护者
+**我想要** LogWrapper::JudgeLevel 对 DEBUG 级别实施额外运行时门控，其余级别仅比较 level_ 阈值
+**以便** DEBUG 日志在非调试构建中被抑制，INFO 以上日志受全局 level_ 控制
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-3.1 | WHEN JudgeLevel(LogLevel::DEBUG) 被调用 THEN 返回 SystemProperties::GetDebugEnabled() 的值，不检查 level_。来源：`log_wrapper.cpp:27-28` | 正常 |
-| AC-3.2 | WHEN JudgeLevel(LogLevel::INFO) 被调用（level_ 为默认值 DEBUG=0） THEN 因 level_(0) <= INFO(1) 返回 true。来源：`log_wrapper.cpp:30` | 正常 |
-| AC-3.3 | WHEN SetLogLevel(LogLevel::ERROR) 后调用 JudgeLevel(LogLevel::WARN) THEN 因 level_(3) <= WARN(2) 为 false，返回 false。来源：`log_wrapper.cpp:30,33-36` | 正常 |
+| AC-3.1 | WHEN JudgeLevel(LogLevel::DEBUG) 被调用 THEN 返回 SystemProperties::GetDebugEnabled() 的值，不检查 level_。来源：`frameworks/base/log/log_wrapper.cpp:27-28` | 正常 |
+| AC-3.2 | WHEN JudgeLevel(LogLevel::INFO) 被调用（level_ 为默认值 DEBUG=0） THEN 因 level_(0) <= INFO(1) 返回 true。来源：`frameworks/base/log/log_wrapper.cpp:30` | 正常 |
+| AC-3.3 | WHEN SetLogLevel(LogLevel::ERROR) 后调用 JudgeLevel(LogLevel::WARN) THEN 因 level_(3) <= WARN(2) 为 false，返回 false。来源：`frameworks/base/log/log_wrapper.cpp:30,33-36` | 正常 |
 | AC-3.4 | WHEN LogWrapper::level_ 未被显式设置 THEN 初始值为 LogLevel::DEBUG（即 0）。来源：`adapter/ohos/osal/log_wrapper.cpp:147` | 边界 |
 
 ### US-4: APP_LOG 与 TAG_LOG 域分离
 
-- As a JS 应用日志消费者
-- I want APP_LOGD-APP_LOGF 使用 APP_DOMAIN(0xC0D0) 和 LOG_APP 类型，与框架 TAG_LOG* 的 ACE_DOMAIN(0xD003900) 和 LOG_CORE 类型完全分离
-- So that JS 应用日志可通过独立域过滤，不与框架日志混淆
+**作为** JS 应用日志消费者
+**我想要** APP_LOGD-APP_LOGF 使用 APP_DOMAIN(0xC0D0) 和 LOG_APP 类型，与框架 TAG_LOG* 的 ACE_DOMAIN(0xD003900) 和 LOG_CORE 类型完全分离
+**以便** JS 应用日志可通过独立域过滤，不与框架日志混淆
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -93,9 +93,9 @@
 
 ### US-5: CallbackLogger crash 上下文生命周期
 
-- As a 崩溃分析工程师
-- I want LOG_CALLBACK 宏在回调执行期间通过 DFX_SetCrashObj 注册 crash 上下文，回调结束后自动清除
-- So that 崩溃发生时 crash 报告能包含最后执行的回调信息
+**作为** 崩溃分析工程师
+**我想要** LOG_CALLBACK 宏在回调执行期间通过 DFX_SetCrashObj 注册 crash 上下文，回调结束后自动清除
+**以便** 崩溃发生时 crash 报告能包含最后执行的回调信息
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -106,21 +106,21 @@
 
 ### US-6: GetBriefFileName 路径截取
 
-- As a 框架开发者
-- I want PrintLog 自动将完整文件路径截取为纯文件名，避免日志中出现过长的路径前缀
-- So that 日志可读性高且不泄露完整构建路径
+**作为** 框架开发者
+**我想要** PrintLog 自动将完整文件路径截取为纯文件名，避免日志中出现过长的路径前缀
+**以便** 日志可读性高且不泄露完整构建路径
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
-| AC-6.1 | WHEN GetBriefFileName("/path/to/file.cpp") 被调用 THEN 使用 strrchr(name, '/') 查找最后一个分隔符，返回 "file.cpp"。来源：`log_wrapper.cpp:43-48` | 正常 |
-| AC-6.2 | WHEN GetBriefFileName("file.cpp") 被调用（无路径分隔符） THEN strrchr 返回 nullptr，直接返回原始 name 指针 "file.cpp"。来源：`log_wrapper.cpp:46-47` | 正常 |
-| AC-6.3 | WHEN GetSeparatorCharacter() 被调用 THEN 返回 '/'（`adapter/ohos/osal/log_wrapper.cpp:149-152`）。GetBriefFileName 中 separator 为 static 变量，仅初始化一次。来源：`adapter/ohos/osal/log_wrapper.cpp:149-152`, `log_wrapper.cpp:45` | 正常 |
+| AC-6.1 | WHEN GetBriefFileName("/path/to/file.cpp") 被调用 THEN 使用 strrchr(name, '/') 查找最后一个分隔符，返回 "file.cpp"。来源：`frameworks/base/log/log_wrapper.cpp:43-48` | 正常 |
+| AC-6.2 | WHEN GetBriefFileName("file.cpp") 被调用（无路径分隔符） THEN strrchr 返回 nullptr，直接返回原始 name 指针 "file.cpp"。来源：`frameworks/base/log/log_wrapper.cpp:46-47` | 正常 |
+| AC-6.3 | WHEN GetSeparatorCharacter() 被调用 THEN 返回 '/'（`adapter/ohos/osal/log_wrapper.cpp:149-152`）。GetBriefFileName 中 separator 为 static 变量，仅初始化一次。来源：`adapter/ohos/osal/log_wrapper.cpp:149-152`, `frameworks/base/log/log_wrapper.cpp:45` | 正常 |
 
 ### US-7: LOGF_ABORT 致命中止
 
-- As a 框架开发者
-- I want LOGF_ABORT 宏在输出 FATAL 日志后立即调用 abort() 终止进程
-- So that 不可恢复的编程错误能被立即发现并阻止继续执行
+**作为** 框架开发者
+**我想要** LOGF_ABORT 宏在输出 FATAL 日志后立即调用 abort() 终止进程
+**以便** 不可恢复的编程错误能被立即发现并阻止继续执行
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -129,7 +129,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-01 | 代码评审 | 代码审查 |
 | AC-1.2 | R-1 / R-2 | TASK-01 | 代码评审 + hilog 域过滤验证 | 代码审查 |
@@ -185,18 +185,18 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
 | VM-1 | AC-1.1 / R-1 | 代码评审 | log_wrapper.h:149-256 枚举定义对照 |
 | VM-2 | AC-1.2 / R-1 / R-2 | hilog 输出验证 | hilog -D AceText 过滤 C03913 域 |
 | VM-3 | AC-1.3 / R-2 | 代码评审 + 条目统计 | adapter/ohos/osal/log_wrapper.cpp:42-145（102 条） |
 | VM-4 | AC-1.4 / R-12 | 代码评审 | g_DOMAIN_CONTENTS_MAP 缺失 ACE_INDICATOR/ACE_IMAGE_GENERATION |
-| VM-5 | AC-2.1..2.5 / R-3..R-7 | 宏展开验证 + 编译变体验证 | 预处理器输出对照 |
-| VM-6 | AC-3.1..3.4 / R-8..R-10 | 单元测试 | test/unittest/core/base/log_wrapper_test.cpp（JudgeLevel / SetLogLevel） |
-| VM-7 | AC-4.1..4.4 / R-11 | 代码评审 + hilog 输出验证 | APP_LOG* vs TAG_LOG* 域/类型/tag 对照 |
-| VM-8 | AC-5.1..5.4 / R-13..R-15 | 代码评审 | CallbackLogger 构造/析构 + dlsym 路径 |
-| VM-9 | AC-6.1..6.3 / R-16 / R-17 | 单元测试 | test/unittest/core/base/log_wrapper_test.cpp（GetBriefFileName） |
-| VM-10 | AC-7.1..7.2 / R-18 | 代码评审 | LOGF_ABORT 宏展开对照 |
+| VM-5 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 / R-3..R-7 | 宏展开验证 + 编译变体验证 | 预处理器输出对照 |
+| VM-6 | AC-3.1、AC-3.2、AC-3.3、AC-3.4 / R-8..R-10 | 单元测试 | test/unittest/core/base/log_wrapper_test.cpp（JudgeLevel / SetLogLevel） |
+| VM-7 | AC-4.1、AC-4.2、AC-4.3、AC-4.4 / R-11 | 代码评审 + hilog 输出验证 | APP_LOG* vs TAG_LOG* 域/类型/tag 对照 |
+| VM-8 | AC-5.1、AC-5.2、AC-5.3、AC-5.4 / R-13..R-15 | 代码评审 | CallbackLogger 构造/析构 + dlsym 路径 |
+| VM-9 | AC-6.1、AC-6.2、AC-6.3 / R-16 / R-17 | 单元测试 | test/unittest/core/base/log_wrapper_test.cpp（GetBriefFileName） |
+| VM-10 | AC-7.1、AC-7.2 / R-18 | 代码评审 | LOGF_ABORT 宏展开对照 |
 
 ## API 变更分析
 
@@ -304,15 +304,15 @@ context-queries:
   - repo: "openharmony/ace_engine"
     query: "CallbackLogger 类声明 (log_wrapper.h:302-311)"
   - repo: "openharmony/ace_engine"
-    query: "JudgeLevel 实现：DEBUG 门控 + level_ 比较 (log_wrapper.cpp:25-31)"
+    query: "JudgeLevel 实现：DEBUG 门控 + level_ 比较 (frameworks/base/log/log_wrapper.cpp:25-31)"
   - repo: "openharmony/ace_engine"
-    query: "SetLogLevel / GetLogLevel 实现 (log_wrapper.cpp:33-41)"
+    query: "SetLogLevel / GetLogLevel 实现 (frameworks/base/log/log_wrapper.cpp:33-41)"
   - repo: "openharmony/ace_engine"
-    query: "GetBriefFileName 实现：strrchr 路径截取 (log_wrapper.cpp:43-48)"
+    query: "GetBriefFileName 实现：strrchr 路径截取 (frameworks/base/log/log_wrapper.cpp:43-48)"
   - repo: "openharmony/ace_engine"
-    query: "StripFormatString / ReplaceFormatString 实现 (log_wrapper.cpp:50-62)"
+    query: "StripFormatString / ReplaceFormatString 实现 (frameworks/base/log/log_wrapper.cpp:50-62)"
   - repo: "openharmony/ace_engine"
-    query: "非 USE_HILOG 下 PrintLog(va_list) 转发实现 (log_wrapper.cpp:64-72)"
+    query: "非 USE_HILOG 下 PrintLog(va_list) 转发实现 (frameworks/base/log/log_wrapper.cpp:64-72)"
   - repo: "openharmony/ace_engine"
     query: "g_DOMAIN_CONTENTS_MAP 定义，102 条映射 (adapter/ohos/osal/log_wrapper.cpp:42-145)"
   - repo: "openharmony/ace_engine"

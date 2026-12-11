@@ -50,9 +50,9 @@
 
 ### US-1: Page translate 单次翻译模式
 
-- As a SA 翻译工具开发者
-- I want GetPageTranslateText 单次获取页面翻译文本，requestId 关联回调，FinishPageTranslateTextRequest 单次标记完成
-- So that SA 翻译工具可单次请求页面翻译文本并在完成后标记结束
+**作为** SA 翻译工具开发者
+**我想要** GetPageTranslateText 单次获取页面翻译文本，requestId 关联回调，FinishPageTranslateTextRequest 单次标记完成
+**以便** SA 翻译工具可单次请求页面翻译文本并在完成后标记结束
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -62,9 +62,9 @@
 
 ### US-2: Page translate 连续翻译模式
 
-- As a SA 翻译工具开发者
-- I want StartPageTranslateText 启动连续翻译模式，回调持续触发直到 EndPageTranslateText
-- So that SA 翻译工具可连续接收页面翻译文本，支持实时翻译场景
+**作为** SA 翻译工具开发者
+**我想要** StartPageTranslateText 启动连续翻译模式，回调持续触发直到 EndPageTranslateText
+**以便** SA 翻译工具可连续接收页面翻译文本，支持实时翻译场景
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -74,9 +74,9 @@
 
 ### US-3: RegisterPageTranslateTextCallback 并发门控
 
-- As a 框架并发安全维护者
-- I want RegisterPageTranslateTextCallback 使用 mutex 占位模式保护回调注册（ADR-3），同一时间仅一个翻译回调有效
-- So that 防止多个 SA 进程同时注册翻译回调导致回调竞态和结果混乱
+**作为** 框架并发安全维护者
+**我想要** RegisterPageTranslateTextCallback 使用 mutex 占位模式保护回调注册（ADR-3），同一时间仅一个翻译回调有效
+**以便** 防止多个 SA 进程同时注册翻译回调导致回调竞态和结果混乱
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -86,9 +86,9 @@
 
 ### US-4: HandlePageTranslateCallbackTimeout 超时清理与 requestId 过期
 
-- As a 框架可靠性维护者
-- I want HandlePageTranslateCallbackTimeout 通过 requestId staleness 检查丢弃过期翻译结果，超时触发回调清理
-- So that 翻译请求超时后不会回调过期结果至 SA 进程，防止陈旧翻译数据干扰
+**作为** 框架可靠性维护者
+**我想要** HandlePageTranslateCallbackTimeout 通过 requestId staleness 检查丢弃过期翻译结果，超时触发回调清理
+**以便** 翻译请求超时后不会回调过期结果至 SA 进程，防止陈旧翻译数据干扰
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -98,9 +98,9 @@
 
 ### US-5: PostPageTranslateResultWatchdogTask 结果看门狗
 
-- As a 框架可靠性维护者
-- I want PostPageTranslateResultWatchdogTask 定时检查翻译结果回写状态，超时触发回调清理
-- So that 翻译结果回写超时后自动清理 requestId 和回调，防止翻译请求永久挂起
+**作为** 框架可靠性维护者
+**我想要** PostPageTranslateResultWatchdogTask 定时检查翻译结果回写状态，超时触发回调清理
+**以便** 翻译结果回写超时后自动清理 requestId 和回调，防止翻译请求永久挂起
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -110,9 +110,9 @@
 
 ### US-6: SendPageTranslateResult 翻译结果回写
 
-- As a SA 翻译工具开发者
-- I want SendPageTranslateResult 回写翻译结果时 CancelWatchdog 取消看门狗并 Finish 请求
-- So that 翻译结果回写成功后看门狗不再触发超时清理，请求正常标记完成
+**作为** SA 翻译工具开发者
+**我想要** SendPageTranslateResult 回写翻译结果时 CancelWatchdog 取消看门狗并 Finish 请求
+**以便** 翻译结果回写成功后看门狗不再触发超时清理，请求正常标记完成
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -121,9 +121,9 @@
 
 ### US-7: ResetPageTranslateText per-node 或全量清理
 
-- As a SA 翻译工具开发者
-- I want ResetPageTranslateText 支持 per-node 单节点翻译重置或全量页面翻译重置
-- So that SA 翻译工具可选择重置单个节点的翻译状态或重置整个页面的翻译状态
+**作为** SA 翻译工具开发者
+**我想要** ResetPageTranslateText 支持 per-node 单节点翻译重置或全量页面翻译重置
+**以便** SA 翻译工具可选择重置单个节点的翻译状态或重置整个页面的翻译状态
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -134,9 +134,9 @@
 
 > 本 US 与 Feat-04 US-4（命令下发与同步请求保护）定义相同，完整 AC/规则/接口规格见 Feat-04。以下仅列出要点引用。
 
-- As a 框架并发安全维护者
-- I want GetCurrentAbilityLanguageInfo 通过 SyncRequestGuard RAII CAS atomic_bool 保证同一时间仅一个语言查询请求执行
-- So that 防止多个 SA 进程同时发起同步语言查询导致 Pipeline 竞态
+**作为** 框架并发安全维护者
+**我想要** GetCurrentAbilityLanguageInfo 通过 SyncRequestGuard RAII CAS atomic_bool 保证同一时间仅一个语言查询请求执行
+**以便** 防止多个 SA 进程同时发起同步语言查询导致 Pipeline 竞态
 
 | AC编号 | 验收标准 | 类型 | Feat-04 引用 |
 |--------|---------|------|-------------|
@@ -146,9 +146,9 @@
 
 ### US-9: 翻译会话死亡清理与 per-instance 路由
 
-- As a 框架可靠性维护者
-- I want SA 进程死亡时清理 translateManagerMap_ 中对应翻译会话，translateManagerMap_ per-instance 路由翻译回调
-- So that 翻译会话不会因 SA 进程死亡而永久挂起，per-instance 路由保证翻译结果回写至正确的 UiContent 实例
+**作为** 框架可靠性维护者
+**我想要** SA 进程死亡时清理 translateManagerMap_ 中对应翻译会话，translateManagerMap_ per-instance 路由翻译回调
+**以便** 翻译会话不会因 SA 进程死亡而永久挂起，per-instance 路由保证翻译结果回写至正确的 UiContent 实例
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -157,7 +157,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-SKELETON-5 | 集成测试 | 代码审查 |
 | AC-1.2 | R-6 | TASK-SKELETON-5 | 集成测试 | 代码审查 |
@@ -212,11 +212,11 @@
 | VM-3 | AC-1.3 / AC-4.1 / AC-6.2 / R-4 | 集成测试 | requestId staleness 过期检查丢弃 |
 | VM-4 | AC-2.1 / R-2 | 集成测试 | StartPageTranslateText 连续翻译持续回调 |
 | VM-5 | AC-2.3 / AC-7.1 / AC-7.2 / R-7 / R-8 | 集成测试 | End 会话停止 vs Reset 文本恢复 |
-| VM-6 | AC-3.1 / AC-3.2 / R-3 | 集成测试 | RegisterPageTranslateTextCallback mutex 占位并发门控 |
-| VM-7 | AC-4.1..4.3 / R-4 | 集成测试 | HandlePageTranslateCallbackTimeout 超时清理 + requestId 过期 |
+| VM-6 | AC-3.1 / AC-3.2 / R-3、AC-3.3 | 集成测试 | RegisterPageTranslateTextCallback mutex 占位并发门控 |
+| VM-7 | AC-4.1、AC-4.2、AC-4.3 / R-4 | 集成测试 | HandlePageTranslateCallbackTimeout 超时清理 + requestId 过期 |
 | VM-8 | AC-5.1 / AC-5.2 / R-5 | 集成测试 | PostPageTranslateResultWatchdogTask 看门狗超时清理 |
 | VM-9 | AC-5.3 / AC-6.1 / R-9 | 集成测试 | SendPageTranslateResult + CancelWatchdog + Finish 三步回写 |
-| VM-10 | AC-8.1..8.3 / R-10 / R-11 | 单元测试 | SyncRequestGuard CAS + LAST_UNFINISH |
+| VM-10 | AC-8.1、AC-8.2、AC-8.3 / R-10 / R-11 | 单元测试 | SyncRequestGuard CAS + LAST_UNFINISH |
 | VM-11 | AC-9.1 / R-12 | 集成测试 | 翻译会话死亡清理 OnRemoteDied |
 | VM-12 | AC-9.2 / R-13 | 代码评审 | translateManagerMap_ per-instance 路由 |
 | VM-13 | R-14 | 代码评审 | PageTranslateNode ArkWeb 集成路径 |

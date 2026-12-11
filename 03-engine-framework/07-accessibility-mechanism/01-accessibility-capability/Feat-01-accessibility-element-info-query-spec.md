@@ -37,7 +37,7 @@
 **我想要** 按 elementId 查询 ArkUI 组件树元素信息,
 **以便** 朗读组件内容、状态与位置
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-1.1 | WHEN SA 以合法 elementId 与 `PREFETCH_RECURSIVE_CHILDREN` 模式查询 THEN 返回该节点自身及可见子树的 ElementInfo 列表 | 正常 |
 | AC-1.2 | WHEN elementId 为 -1 THEN 以根节点的 accessibilityId 作为查询起点 | 边界 |
@@ -52,7 +52,7 @@
 **我想要** 通过 NDK Provider 回调自行填充并按需提供元素信息,
 **以便** 读屏能朗读自绘内容
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-2.1 | WHEN 应用自绘组件注册的 7 个 Provider 回调全部非空 THEN 注册成功 | 正常 |
 | AC-2.2 | WHEN 注册回调表中任一回调为 null THEN 注册失败并返回错误码 | 异常 |
@@ -66,7 +66,7 @@
 **我想要** 组件提供的 role/文本/状态有稳定的取值优先级,
 **以便** 获得可预测的朗读结果
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-3.1 | WHEN 节点设置了 customProperty.role 或 accessibilityRole THEN componentType 取该 role 值 | 正常 |
 | AC-3.2 | WHEN 节点未设置任何 role THEN componentType 回退为 `node->GetTag()` | 边界 |
@@ -81,7 +81,7 @@
 **我想要** 元素坐标是屏幕绝对坐标,
 **以便** 准确定位与触达
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-4.1 | WHEN 查询可见节点坐标 THEN 返回屏幕绝对坐标（含窗口偏移、祖先 transform 累加、scale/rotate 后的轴对齐外包矩形） | 正常 |
 | AC-4.2 | WHEN 节点不可见 THEN 不为其设置 Rect | 边界 |
@@ -93,7 +93,7 @@
 **我想要** 元素提供其支持的动作集合,
 **以便** 提供可执行的交互操作
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-5.1 | WHEN 节点 Enabled 且满足 clickable/longClickable/focusable THEN 返回对应的 CLICK/LONG_CLICK/FOCUS 动作 | 正常 |
 | AC-5.2 | WHEN 节点 disabled（非 Enabled）THEN 其动作集为空 | 边界 |
@@ -101,30 +101,30 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1 | R-1, R-3 | TASK-1 | 单测（SearchElementInfoByAccessibilityIdNG） | js_accessibility_manager.cpp:7040 |
-| AC-1.2 | R-2 | TASK-1 | 单测 | js_accessibility_manager.cpp:7058 |
-| AC-1.3 | R-3 | TASK-1 | 单测（mode 位判定） | js_accessibility_manager.cpp:2476 |
-| AC-1.4 | R-4 | TASK-1 | 单测 | js_accessibility_manager.cpp:1006 |
-| AC-1.5 | R-4 | TASK-1 | 单测 | js_accessibility_manager.cpp:999 |
-| AC-1.6 | R-1 | TASK-1 | 单测（线程切换） | js_accessibility_manager.cpp:6231, 10143 |
+| AC-1.1 | R-1, R-3 | TASK-1 | 单测（SearchElementInfoByAccessibilityIdNG） | adapter/ohos/osal/js_accessibility_manager.cpp:7040 |
+| AC-1.2 | R-2 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:7058 |
+| AC-1.3 | R-3 | TASK-1 | 单测（mode 位判定） | adapter/ohos/osal/js_accessibility_manager.cpp:2476 |
+| AC-1.4 | R-4 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:1006 |
+| AC-1.5 | R-4 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:999 |
+| AC-1.6 | R-1 | TASK-1 | 单测（线程切换） | adapter/ohos/osal/js_accessibility_manager.cpp:6231, 10143 |
 | AC-2.1 | R-5 | TASK-1 | 单测 | native_interface_accessibility_provider.cpp:25-69 |
 | AC-2.2 | R-6 | TASK-1 | 单测 | native_interface_accessibility_provider.cpp:123 |
 | AC-2.3 | R-7 | TASK-1 | 单测 | native_interface_accessibility_impl.cpp:92 |
 | AC-2.4 | R-8 | TASK-1 | 单测 | native_interface_accessibility.cpp:807 |
 | AC-2.5 | R-5 | TASK-1 | 单测 | native_interface_accessibility_provider.cpp:159 |
-| AC-3.1 | R-9 | TASK-1 | 单测 | js_accessibility_manager.cpp:1568 |
-| AC-3.2 | R-9 | TASK-1 | 单测 | js_accessibility_manager.cpp:2095 |
+| AC-3.1 | R-9 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:1568 |
+| AC-3.2 | R-9 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:2095 |
 | AC-3.3 | R-10 | TASK-1 | 单测 | accessibility_property_utils.cpp:147 |
 | AC-3.4 | R-10 | TASK-1 | 单测 | accessibility_property.cpp:450 |
 | AC-3.5 | R-11 | TASK-1 | 单测 | accessibility_property.cpp:918 |
-| AC-3.6 | R-12 | TASK-1 | 单测 | js_accessibility_manager.cpp:1642 |
-| AC-4.1 | R-13 | TASK-1 | 单测 | js_accessibility_manager.cpp:2011, 1939 |
-| AC-4.2 | R-13 | TASK-1 | 单测 | js_accessibility_manager.cpp:2022 |
-| AC-4.3 | R-13 | TASK-1 | 单测 | js_accessibility_manager.cpp:2026 |
-| AC-5.1 | R-14 | TASK-1 | 单测 | js_accessibility_manager.cpp:1354, 1719 |
-| AC-5.2 | R-14 | TASK-1 | 单测 | js_accessibility_manager.cpp:1719 |
+| AC-3.6 | R-12 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:1642 |
+| AC-4.1 | R-13 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:2011, 1939 |
+| AC-4.2 | R-13 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:2022 |
+| AC-4.3 | R-13 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:2026 |
+| AC-5.1 | R-14 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:1354, 1719 |
+| AC-5.2 | R-14 | TASK-1 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:1719 |
 | AC-5.3 | R-14 | TASK-1 | 单测 | accessibility_property.cpp:216 |
 
 ## 规则定义
@@ -150,11 +150,11 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.x（SA 查询链路） | 单元测试：`test/unittest/core/accessibility/js_accessibility_manager_*.cpp` | 查询返回范围、mode 预取、节点过滤、线程切换 |
-| VM-2 | AC-2.x（NDK Provider） | 单元测试：`test/unittest/core/accessibility/` 下 Provider 相关用例 | 回调注册校验、WithInstance 优先、Custom 节点约束 |
-| VM-3 | AC-3.x（字段优先级） | 单元测试：`accessibility_property` 与 element_info_osal 用例 | role/文本/状态/user 覆盖优先级 |
-| VM-4 | AC-4.x（坐标） | 单元测试：含 transform/scale/rotate 的坐标用例 | 屏幕坐标正确性、不可见不设 Rect |
-| VM-5 | AC-5.x（动作集） | 单元测试：`GetSupportAction` / `UpdateSupportAction` 用例 | 动作推导、disabled 空集、组件特异性动作 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5、AC-1.6 | 单元测试：`test/unittest/core/accessibility/js_accessibility_manager_*.cpp` | 查询返回范围、mode 预取、节点过滤、线程切换（SA 查询链路） |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 | 单元测试：`test/unittest/core/accessibility/` 下 Provider 相关用例 | 回调注册校验、WithInstance 优先、Custom 节点约束（NDK Provider） |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5、AC-3.6 | 单元测试：`accessibility_property` 与 element_info_osal 用例 | role/文本/状态/user 覆盖优先级（字段优先级） |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3 | 单元测试：含 transform/scale/rotate 的坐标用例 | 屏幕坐标正确性、不可见不设 Rect |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3 | 单元测试：`GetSupportAction` / `UpdateSupportAction` 用例 | 动作推导、disabled 空集、组件特异性动作（动作集） |
 | VM-6 | 规则 R-4/R-11（过滤） | 单元测试 + HoverTest 集成 | level 四值语义、internal/active 过滤 |
 
 ## API 变更分析
@@ -191,7 +191,7 @@
 | 返回值 | `int32_t` — 0 成功，非 0 失败 |
 | 开放范围 | Public (NDK, @since13) |
 | 错误码 | ARKUI_ACCESSIBILITY_NATIVE_RESULT_* |
-| 关联 AC | AC-2.1, AC-2.2 |
+| 关联AC | AC-2.1, AC-2.2 |
 
 **参数约束**
 
@@ -229,7 +229,7 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | 单次 elementId 查询响应在 UI 线程一帧内完成（不阻塞渲染） | trace `ArkUIAccessibilitySearchElementInfoById` | js_accessibility_manager.cpp:6231 |
+| 性能 | 单次 elementId 查询响应在 UI 线程一帧内完成（不阻塞渲染） | trace `ArkUIAccessibilitySearchElementInfoById` | adapter/ohos/osal/js_accessibility_manager.cpp:6231 |
 | 可靠性 | Provider 回调未注册时返回 NOT_REGISTERED(-10001)，不崩溃 | 单测 | native_interface_accessibility_provider.cpp |
 | 自动化维测 | HiDumper 可 dump 指定窗口/节点 ElementInfo | hidumper | adapter/ohos/osal/accessibility/accessibility_hidumper_osal.* |
 | 可测试性 | 各层可独立单测（property/osal/provider） | 单测 | test/unittest/core/accessibility/ |

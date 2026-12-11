@@ -41,7 +41,10 @@ from spec_eval.kernel.errors import (
 )
 from spec_eval.kernel.normalize import (
     NormalizationResult,
+    normalize_aggregation_evidence_rows,
     rederive_aggregation_finding_ids,
+    reconcile_aggregation_findings,
+    strip_dangling_finding_evidence,
 )
 from spec_eval.service.domain import states as S
 from spec_eval.service.executors import contract as C
@@ -51,12 +54,15 @@ from spec_eval.service.pipeline.result_payload import (
     correct_prompt_contract,
 )
 from spec_eval.service.pipeline.correction import (
+    evidence_catalog_map,
     apply_deterministic_correction,
     apply_json_patch,
+    coerce_allowed_value_shapes,
     is_deterministic_error,
     is_fatal_error,
     is_model_correction_error,
     resolve_typed_error_json_paths,
+    uncovered_correction_paths,
     validate_patch_evidence_refs,
     validate_patch_scope,
     validate_patch_values,
@@ -230,6 +236,21 @@ def _guard_correction_regression(
     return corrected
 
 
+def _executor_call_identity(desc: dict) -> str:
+    """The ``executor_calls.executor`` identity for one executor descriptor.
+
+    Base agents record their executor type (``codex-cli``/``claude-cli``) as
+    before. Executor instances (``claude:zai`` — several CLIs of one type with
+    separate settings files) record ``<type>:<label>`` so the auto-scheduler's
+    per-executor daily quota can bucket each instance independently.
+    """
+    from spec_eval.service.settings import split_agent_instance
+
+    type_name = str(desc.get("type", "unknown"))
+    _base, label = split_agent_instance(str(desc.get("agent_id") or ""))
+    return f"{type_name}:{label}" if label else type_name
+
+
 class JudgmentFlow:
     """Drives observe -> normalize -> typed validate -> (one) correct."""
 
@@ -320,7 +341,7 @@ class JudgmentFlow:
                 run_id=self.ctx.run_id,
                 work_item_id=work.work_item_id,
                 attempt_type=attempt_type,
-                executor=self.executor.describe().get("type", "unknown"),
+                executor=_executor_call_identity(self.executor.describe()),
                 status=result.status,
                 duration_ms=max(0, int(round((time.monotonic() - started) * 1000))),
                 usage=usage,
@@ -474,31 +495,20 @@ class JudgmentFlow:
 
             def downgrade_warnings(errors: list[TypedError]) -> list[TypedError]:
                 for error in errors:
-                    # Once the single model Correction turn has completed,
-                    # any remaining MODEL_CORRECTION issue is a report-quality
-                    # warning.  Keep its original code so aggregation can
-                    # apply the registered confidence deduction.  Fatal and
-                    # service-owned structural errors remain blocking.
-                    registered_warning = (
-                        is_post_correction_warning(error)
-                        and (
-                            degraded_publish_codes is None
-                            or error.code in degraded_publish_codes
+                    # Every residual this downgrade removes from the blocking
+                    # set must be recorded: the skill preflight tolerates only
+                    # sidecar-recorded errors, so an unrecorded drop silently
+                    # publishes a document the preflight is guaranteed to
+                    # reject (issue #103, jobs 81792106/deb7a6a5 — cardinality
+                    # and check-coverage residuals were dropped unseen).
+                    if is_post_correction_warning(error) or is_model_correction_error(error):
+                        identity = (
+                            error.code, error.path,
+                            error.entity_type, error.entity_id,
                         )
-                    )
-                    unrestricted_final_warning = (
-                        degraded_publish_codes is None
-                        and is_model_correction_error(error)
-                    )
-                    if not (registered_warning or unrestricted_final_warning):
-                        continue
-                    identity = (
-                        error.code, error.path,
-                        error.entity_type, error.entity_id,
-                    )
-                    if identity not in downgraded_identities:
-                        downgraded_identities.add(identity)
-                        downgraded.append(error)
+                        if identity not in downgraded_identities:
+                            downgraded_identities.add(identity)
+                            downgraded.append(error)
                 return [
                     error for error in errors
                     if not (
@@ -522,6 +532,9 @@ class JudgmentFlow:
                 return document, typed
             corrected, changes, _unresolved = apply_deterministic_correction(
                 document, deterministic,
+                evidence_catalog=evidence_catalog_map(
+                    breakpoint_data.get("evidence_catalog")
+                ),
             )
             if not changes:
                 record_downgraded()
@@ -716,6 +729,9 @@ class JudgmentFlow:
                     working_candidate_kind = CANDIDATE_PUBLISHED_DOCUMENT
             corrected_document, changes, _unresolved = apply_deterministic_correction(
                 repair_base, deterministic_dicts,
+                evidence_catalog=evidence_catalog_map(
+                    breakpoint_data.get("evidence_catalog")
+                ),
             )
             corrected_document = projected(corrected_document)
 
@@ -957,11 +973,78 @@ class JudgmentFlow:
                 if violations:
                     raise ValueError("; ".join(violations))
                 corrected_payload = apply_json_patch(candidate_document, patches)
+                # Scalar contract fields patched with a one-element array are
+                # normalized to the scalar before revalidation (issue #100).
+                coerced = coerce_allowed_value_shapes(
+                    corrected_payload,
+                    correction_contract.get("allowed_values_by_path", {}),
+                )
+                if coerced:
+                    self.events.append(
+                        self.ctx.job_id, "correction_value_shapes_coerced", {
+                            "work_item_id": work.work_item_id,
+                            "changes": coerced,
+                        },
+                    )
                 # Deterministic bookkeeping: the model can neither compute nor
                 # guess canonical SEM finding ids, so re-derive any invented
                 # ones before validation/publish (issue #89 follow-up).
                 if "criterion_results" in corrected_payload:
                     rederive_aggregation_finding_ids(corrected_payload)
+                    # issue #105 (job d18dea46): correction-appended findings
+                    # may lack the schema fields the final semantic schema
+                    # requires.  Backfill the derivable identity fields and
+                    # drop rows whose model-owned fields the service cannot
+                    # invent, before the dangling-reference strip below.
+                    reconciled = reconcile_aggregation_findings(corrected_payload)
+                    if reconciled:
+                        self.events.append(
+                            self.ctx.job_id, "correction_finding_schema_reconciled", {
+                                "work_item_id": work.work_item_id,
+                                "changes": reconciled,
+                            },
+                        )
+                    # issue #112 (job c3f7b3db): a correction row copied from
+                    # the evidence catalog carries catalog-only provenance
+                    # fields the final semantic schema rejects with
+                    # additionalProperties.  Trim rows to the published
+                    # property whitelist — lossless, provenance-only.
+                    trimmed = normalize_aggregation_evidence_rows(corrected_payload)
+                    if trimmed:
+                        self.events.append(
+                            self.ctx.job_id, "correction_evidence_rows_normalized", {
+                                "work_item_id": work.work_item_id,
+                                "changes": trimmed,
+                            },
+                        )
+                    # issue #104 (job 99131e31): a correction that clears or
+                    # shrinks a Criterion's evidence leaves the findings'
+                    # evidence_ids dangling; the aggregation normalizer's
+                    # drop+note reconciliation does not run on the published
+                    # path.  Strip the dangling refs and record the
+                    # service-warning note the skill preflight's tolerance
+                    # chain (recovered_finding_ids) keys on.
+                    reconciled = strip_dangling_finding_evidence(corrected_payload)
+                    if reconciled:
+                        self.events.append(
+                            self.ctx.job_id, "correction_finding_evidence_reconciled", {
+                                "work_item_id": work.work_item_id,
+                                "changes": reconciled,
+                            },
+                        )
+                # issue #97: record when the bounded turn ignored part of the
+                # listed error set.  The patch set is still applied and the
+                # revalidation below decides the outcome.
+                uncovered = uncovered_correction_paths(
+                    candidate_document, model_dicts, patches,
+                )
+                if uncovered:
+                    self.events.append(
+                        self.ctx.job_id, "correction_paths_uncovered", {
+                            "work_item_id": work.work_item_id,
+                            "uncovered_paths": uncovered,
+                        },
+                    )
                 corrected_candidate_for_failure = corrected_payload
             except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
                 return self._fail(
@@ -1182,6 +1265,18 @@ class JudgmentFlow:
         allowed_paths = [
             path for paths in paths_by_error for path in paths
         ]
+        # A claim-level conflict key the observations never defined cannot be
+        # repaired by clearing: the preflight requires CONFLICT/MISSING claims
+        # to keep non-empty defect_keys (issue #101).  Expose the append
+        # target so the bounded turn can define the key via a new
+        # CONFLICT/MISSING observation instead.
+        claim_defect_gap = any(
+            error.get("code") in {"DEFECT_KEY_UNDEFINED", "DEFECT_KEYS_REQUIRED"}
+            and ".claim_reviews[" in str(error.get("path", ""))
+            for error in typed_errors
+        )
+        if claim_defect_gap:
+            allowed_paths.append("/observations/-")
         valid_criterion_ids = tuple(
             base_contract.get("machine_contract", {}).get(
                 "valid_criterion_ids", ()
@@ -1190,14 +1285,127 @@ class JudgmentFlow:
         allowed_values_by_path = {}
         if valid_criterion_ids:
             for error, paths in zip(typed_errors, paths_by_error):
-                if error.get("code") == "CRITERION_UNKNOWN":
+                if error.get("code") in {
+                    "CRITERION_UNKNOWN", "DEFECT_PRIMARY_MISSING",
+                }:
                     for path in paths:
-                        allowed_values_by_path[path] = list(valid_criterion_ids)
+                        # Shape-aware menu (issue #100): the ownership primary
+                        # is a scalar field — an array-shaped constraint here
+                        # deadlocked the correction channel, since no patch
+                        # value could satisfy both the value check and the
+                        # field schema.
+                        allowed_values_by_path[path] = {
+                            "field_type": (
+                                "scalar"
+                                if path.endswith("/primary_criterion_id")
+                                else "list"
+                            ),
+                            "values": list(valid_criterion_ids),
+                        }
+        value_rules = [
+            "Encode every patch value as a JSON string (the JSON encoding of "
+            "the actual value).",
+            "For paths marked field_type=scalar, the decoded value must be "
+            "one of values as a JSON string; a one-element array is also "
+            "accepted and normalized to the scalar.",
+            "For paths marked field_type=list, the decoded value must be a "
+            "JSON array whose every element is in values.",
+        ]
+        if any(
+            error.get("code") == "FINDING_CARDINALITY_VIOLATED"
+            or str(path).endswith("/findings")
+            for error in typed_errors
+            for path in [str(error.get("path", ""))]
+        ):
+            value_rules.append(
+                "A Finding row requires exactly these fields: severity "
+                "(Info/Minor/Major/Critical), message (non-empty, evidence-"
+                "specific), conclusion (must equal the owning Criterion's "
+                "conclusion), recommendation (non-empty remediation), and "
+                "evidence_ids citing the Criterion allowlist. The service "
+                "derives criterion_id and the canonical finding_id."
+            )
+        if any(
+            str(path).endswith("/evidence") for path in allowed_paths
+        ):
+            value_rules.append(
+                "criterion_results[].findings[].evidence_ids must stay within "
+                "the Criterion's own evidence rows; when you clear or shrink a "
+                "Criterion's evidence, the service strips dangling finding "
+                "references and records the quality warning."
+            )
+            value_rules.append(
+                "Prefer appending single evidence rows over rewriting whole "
+                "evidence arrays; when transcribing existing rows, copy "
+                "content_hash verbatim from the correction context catalog — "
+                "the service repairs tampered rows from the catalog or strips "
+                "them."
+            )
+        if any(
+            error.get("code") in {
+                "MAPPING_CONCLUSION_FORBIDDEN",
+                "MAPPING_NV_REQUIRED",
+                "NOT_APPLICABLE_FORBIDDEN",
+            }
+            for error in typed_errors
+        ):
+            value_rules.append(
+                "Criterion conclusions must aggregate their mapped unit "
+                "outcomes: when mapped units include CONFLICT or MISSING "
+                "rows, SUPPORTED and NOT_APPLICABLE are forbidden (use "
+                "PARTIALLY_SUPPORTED/CONTRADICTED/MISSING per the rubric); "
+                "when mapped units include NOT_VERIFIABLE but no adverse "
+                "rows, conclude NOT_VERIFIABLE; NOT_APPLICABLE requires no "
+                "applicable mapped unit. The criterion's constraints "
+                "(outcome_counts, adverse/unverifiable/applicable refs) in "
+                "the correction context carry the exact counts."
+            )
+        if any(
+            error.get("code") == "CONTRADICTION_BASIS_INVALID"
+            for error in typed_errors
+        ):
+            value_rules.append(
+                "contradiction_bases[].primary_defect_key must reference a "
+                "defect key that has an ownership row in the candidate."
+            )
+        if claim_defect_gap:
+            value_rules.append(
+                "A CONFLICT/MISSING claim must keep non-empty defect_keys: "
+                "map the claim to an observation-defined key, or append one "
+                "CONFLICT/MISSING observation whose defect_key defines the "
+                "cited key (with criterion_ids/check_ids/claim_ids/"
+                "evidence_refs/fact). Never clear the defect_keys of an "
+                "adverse claim."
+            )
+            registered_checks = list(
+                work.work_item.get("required_checks") or []
+            )
+            if registered_checks:
+                value_rules.append(
+                    "Appended observations must use registered check_ids "
+                    "only: " + ", ".join(registered_checks) + "."
+                )
+        if any(
+            str(path) == "/observations"
+            or str(path).endswith("/observations/-")
+            for path in allowed_paths
+        ):
+            # issue #111: "a valid local_outcome" without the value domain is
+            # how an invented "PARTIAL" was born — disclose both enums.
+            value_rules.append(
+                "Appended observations must use local_outcome exactly one of "
+                "SUPPORTED / CONFLICT / MISSING / NOT_APPLICABLE / "
+                "NOT_VERIFIABLE (never invented values like PARTIAL — "
+                "unsupported conclusions belong in the fact text or a "
+                "NOT_VERIFIABLE outcome), and breadth exactly one of "
+                "local / feat_core / function_shared."
+            )
         correction_contract = {
             "format": "json_patch",
             "base": candidate_kind,
             "allowed_paths": list(dict.fromkeys(allowed_paths)),
             "allowed_values_by_path": allowed_values_by_path,
+            "value_rules": value_rules,
             "immutable_paths": [
                 "/func_id", "/source_revision", "/run_id", "/observation_id",
                 "/expected_claim_ids", "/required_checks", "/reviewed_claim_ids",

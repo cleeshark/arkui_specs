@@ -60,10 +60,10 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
-|----|----------|----------|----------|------|
-| AC-1.1~AC-1.4 | R-1~R-4 | 已有实现 | Preview runtime UT | `ace_view_preview.cpp:23-101`; `event_dispatcher.cpp:130-170` |
-| AC-2.1~AC-2.3 | R-5~R-7 | 已有实现 | 文件/Context mock UT | `external/ability/context.cpp:23-53` |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
+|--------|----------|-----------|----------|------|
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4 | R-1, R-2, R-3, R-4 | 已有实现 | Preview runtime UT、源码审查 | `adapter/preview/entrance/ace_view_preview.cpp:32-40`（CreateView 线程模型）；`adapter/preview/entrance/ace_view_preview.cpp:72-77`（UNKNOWN touch 拒绝）；`adapter/preview/entrance/ace_view_preview.cpp:83-101`（RS/Flutter draw delegate 分支）；`adapter/preview/entrance/event_dispatcher.cpp:344-367`（DispatchTouchEvent 鼠标/轴/触摸分派） |
+| AC-2.1, AC-2.2, AC-2.3 | R-5, R-6, R-7 | 已有实现 | 文件/Context mock UT、源码审查 | `adapter/preview/external/ability/context.cpp:27-58`（module.json/config.json 选择、打开失败返回 null、Windows 分隔符、Stage/FaContext 创建与 Parse） |
 
 ## 规则定义
 
@@ -81,8 +81,8 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~AC-1.4 | fake surface/input | 事件和后端分支 |
-| VM-2 | AC-2.1~AC-2.3 | 临时 JSON 文件 | Stage/FA、失败和分隔符 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4 | fake surface/input、源码审查 | 事件和后端分支。矩阵输入：mouse/axis/touch 三类 PointerEvent（含 touch UNKNOWN 用例）。断言：`adapter/preview/entrance/event_dispatcher.cpp:344-367` 按 `sourceType == SOURCE_TYPE_MOUSE` 与 AXIS 区间分别转 mouse/axis，否则转 touch；`adapter/preview/entrance/ace_view_preview.cpp:72-77` 对 `TouchType::UNKNOWN` 返回 false 且不转发；`adapter/preview/entrance/ace_view_preview.cpp:87-90` 按 `ENABLE_ROSEN_BACKEND` 选择 RS/Flutter draw delegate。 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3 | 临时 JSON 文件、源码审查 | Stage/FA、失败和分隔符。断言：`adapter/preview/external/ability/context.cpp:36-40` 按 `isStage` 选择 module.json/config.json；`adapter/preview/external/ability/context.cpp:42-45` 打开失败时 LOGW 并返回 nullptr；`adapter/preview/external/ability/context.cpp:29-33` 按 `WINDOWS_PLATFORM` 选择分隔符；`adapter/preview/external/ability/context.cpp:52-58` 分别创建 StageContext/FaContext 并 `Parse(contents)`。 |
 
 ## API 变更分析
 

@@ -15,6 +15,8 @@ import copy
 import re
 from typing import Any, Iterable
 
+from spec_eval.kernel import contracts as K
+
 
 _CRITERION_SELECTOR = re.compile(r"criterion_results\[([^\]]+)\]")
 _EVIDENCE_ONLY_ERROR_CODES = frozenset({
@@ -27,6 +29,9 @@ _EVIDENCE_CRITERION_FIELDS = (
     "criterion_id", "evidence_ids", "evidence_ids_by_type",
     "required_evidence_types",
 )
+# When a target Criterion's allowlist mapping is empty, the correction menu
+# offers at most this many catalog rows per required evidence type (issue #99).
+_EMPTY_ALLOWLIST_TYPE_MENU_CAP = 6
 
 
 def _rows(value: Any) -> list[dict[str, Any]]:
@@ -180,6 +185,43 @@ def build_aggregation_correction_context(
     if not isinstance(evidence_catalog, dict):
         evidence_catalog = {}
 
+    # issue #99 (job cad1bb43) / issue #104 (job 99131e31): a Criterion whose
+    # allowlist cannot satisfy its required evidence types — empty, or
+    # carrying none of the required types — has no legal citation, and the
+    # bounded turn was forced into destructive fixes (fabricating raw rows /
+    # clearing the evidence).  Offer the catalog rows of the required types
+    # (bounded per type) and reflect them in the projected Criterion
+    # allowlist so the menu stays coherent.
+    for row in criteria:
+        current_ids = _strings(row.get("evidence_ids"))
+        required_types = sorted(set(_strings(row.get("required_evidence_types"))))
+        if not required_types:
+            continue
+        current_types = {
+            evidence_catalog[eid].get("type")
+            for eid in current_ids
+            if isinstance(evidence_catalog.get(eid), dict)
+        }
+        if current_types & set(required_types):
+            continue
+        for required_type in required_types:
+            offered = 0
+            for evidence_id, evidence_row in evidence_catalog.items():
+                if offered >= _EMPTY_ALLOWLIST_TYPE_MENU_CAP:
+                    break
+                if (
+                    isinstance(evidence_row, dict)
+                    and evidence_row.get("type") == required_type
+                    and evidence_id not in evidence_ids
+                ):
+                    evidence_ids.add(evidence_id)
+                    offered += 1
+                    if isinstance(row.get("evidence_ids"), list):
+                        row["evidence_ids"].append(evidence_id)
+                    row.setdefault("evidence_ids_by_type", {}).setdefault(
+                        required_type, []
+                    ).append(evidence_id)
+
     metadata_fields = (
         "schema_version", "staged_schema_version", "evaluator_version",
         "func_id", "source_revision", "run_id",
@@ -201,7 +243,16 @@ def build_aggregation_correction_context(
         "criteria": criteria,
         **projected_tables,
         "evidence_catalog": {
-            evidence_id: copy.deepcopy(evidence_catalog[evidence_id])
+            evidence_id: {
+                # Target format only (issue #112): catalog rows carry
+                # provenance fields (source_work_item_id / source_evidence_id)
+                # the final semantic schema rejects; the model copies the
+                # menu row format verbatim, so the menu must already match
+                # the published property whitelist.
+                key: copy.deepcopy(value)
+                for key, value in evidence_catalog[evidence_id].items()
+                if key in K.EVIDENCE_FIELDS
+            }
             for evidence_id in evidence_ids if evidence_id in evidence_catalog
         },
         # The whitelist is compact and may be required by ownership errors

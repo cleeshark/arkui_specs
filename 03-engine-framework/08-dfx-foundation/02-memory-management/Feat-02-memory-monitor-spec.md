@@ -15,7 +15,7 @@
 
 MemoryMonitor 是 ArkUI 引擎在调试构建（`ACE_DEBUG`）下提供的进程内堆分配监控设施。它在运行时记录每笔受跟踪的堆分配地址、大小与类型名，并按类型聚合统计，最终通过 `Dump()` 输出汇总报告，供开发者定位内存泄漏与异常增长。
 
-该特性为框架内部调试工具，仅编译进 Debug 构建，对 Release 构建无任何代码体积与运行时开销。运行时启用由系统参数 `persist.ace.memorymonitor.enabled` 控制。
+该特性为框架内部调试工具：MemoryMonitor 类（含 Add/Remove/Update/Dump）仅在 `ACE_DEBUG` 构建中编译，Release 构建零符号零开销；注意同文件的 `PurgeMallocCache()`（`frameworks/base/memory/memory_monitor.cpp:30`）不受该守卫约束，在 Release 构建中仍参与编译并被 `TriggerGarbageCollection` 调用。运行时启用由系统参数 `persist.ace.memorymonitor.enabled` 控制。
 
 配套工具函数 `PurgeMallocCache()` 在 Bionic 平台调用 `mallopt(M_PURGE, 0)`，将 jemalloc 缓存的空闲页归还给操作系统，用于内存快照前的稳定化。
 
@@ -27,9 +27,9 @@ MemoryMonitor 是 ArkUI 引擎在调试构建（`ACE_DEBUG`）下提供的进程
 |------|------|------|
 | ADDED | 特性规格文档 | 为 `frameworks/base/memory/memory_monitor.cpp` 既有实现编写验收规格 |
 | ADDED | 用户故事 US-01 ~ US-05 | 覆盖启用判定、注册/注销、类型聚合、Dump 输出、平台裁剪 |
-| ADDED | 验收标准 AC-01 ~ AC-14 | 对应各用户故事的逐条可验证断言 |
-| ADDED | 规则 BR-01 ~ BR-02、FR-01 ~ FR-04 | 编译条件、并发安全、数据结构、平台约束 |
-| ADDED | 验证映射 VM-01 ~ VM-06 | AC 到验证手段的映射 |
+| ADDED | 验收标准 AC-1、AC-2、AC-3、AC-4、AC-5、AC-6、AC-7、AC-8、AC-9、AC-10、AC-11、AC-12、AC-13、AC-14 | 对应各用户故事的逐条可验证断言 |
+| ADDED | 规则 BR-1、BR-2、FR-1、FR-2、FR-3、FR-4 | 编译条件、并发安全、数据结构、平台约束 |
+| ADDED | 验证映射 VM-1、VM-2、VM-3、VM-4、VM-5、VM-6 | AC 到验证手段的映射 |
 
 ## 输入文档
 
@@ -47,27 +47,52 @@ MemoryMonitor 是 ArkUI 引擎在调试构建（`ACE_DEBUG`）下提供的进程
 
 ### US-01 调试构建启用内存监控
 
-**作为** ArkUI 引擎开发者，**我希望** 在 Debug 构建中能通过系统参数开启堆分配监控，**以便** 在排查内存泄漏时获得按类型聚合的分配统计。
+**作为** ArkUI 引擎开发者
+**我想要** 在 Debug 构建中能通过系统参数开启堆分配监控
+**以便** 在排查内存泄漏时获得按类型聚合的分配统计
 
 ### US-02 注册与注销单笔分配
 
-**作为** 引擎内部调用方，**我希望** 通过 `Add`/`Remove` 登记每笔分配的地址，**以便** 监控器维护当前存活分配计数。
+**作为** 引擎内部调用方
+**我想要** 通过 `Add`/`Remove` 登记每笔分配的地址
+**以便** 监控器维护当前存活分配计数
 
 ### US-03 补充分配的类型与大小
 
-**作为** 引擎内部调用方，**我希望** 在对象引用计数归零时通过 `Update` 补充类型名与字节数，**以便** Dump 报告按类型聚合而非仅显示 Unknown。
+**作为** 引擎内部调用方
+**我想要** 在对象引用计数归零时通过 `Update` 补充类型名与字节数
+**以便** Dump 报告按类型聚合而非仅显示 Unknown
 
 ### US-04 导出聚合统计报告
 
-**作为** 开发者，**我希望** 调用 `Dump()` 获得总量与各类型明细，**以便** 快速判断哪类对象占用最多内存。
+**作为** 开发者
+**我想要** 调用 `Dump()` 获得总量与各类型明细
+**以便** 快速判断哪类对象占用最多内存
 
 ### US-05 跨平台缓存清理
 
-**作为** 系统集成方，**我希望** 在内存敏感场景调用 `PurgeMallocCache()` 归还 malloc 缓存页，**以便** 在获取内存基线前减少噪声；同时在非 Bionic 平台调用不产生副作用。
+**作为** 系统集成方
+**我想要** 在内存敏感场景调用 `PurgeMallocCache()` 归还 malloc 缓存页
+**以便** 在获取内存基线前减少噪声；同时在非 Bionic 平台调用不产生副作用
 
+
+| AC编号 | 验收标准 | 类型 |
+|---|---|---|
+| AC-01 | WHEN Debug（ACE_DEBUG）构建 THEN MemoryMonitor 类可编译可用 | 正常 |
+| AC-02 | WHEN 进程启动 THEN 一次性读取启用参数并缓存，进程内不可变更 | 边界 |
+| AC-03 | WHEN Release 构建 THEN 排除 MemoryMonitor 全部符号与运行时开销（PurgeMallocCache 除外，见 R-1 注记） | 边界 |
+| AC-04 | WHEN 运行中修改启用参数 THEN 不生效，须重启进程 | 边界 |
+| AC-05 | WHEN Add 对已登记 ptr 再次调用 THEN 幂等：不覆盖 MemInfo、不递增 count_ | 边界 |
+| AC-06 | WHEN Remove 对未登记 ptr 调用 THEN 幂等：不改计数、不抛异常 | 边界 |
+| AC-07 | WHEN Update 对未登记 ptr 调用 THEN 静默返回，不创建新条目 | 边界 |
+| AC-08 | WHEN Update 对已登记 ptr 补充类型与大小 THEN 条目信息更新为最新值 | 正常 |
+| AC-09 | WHEN Update 后执行 Dump THEN 该条目按新类型聚合统计 | 正常 |
+| AC-10 | WHEN 监控禁用（IsEnable()==false）执行 Dump THEN 仅输出启用提示，不输出统计数据 | 边界 |
+| AC-11 | WHEN Dump 汇总 THEN 不输出 info.total==0 的类型行 | 正常 |
+| AC-12 | WHEN Dump 启用路径执行 THEN 持锁经 DumpLog::Print 输出；禁用路径无锁早退 | 正常 |
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
 | AC-01 | R-1 | TASK-02 | 编译检查 | 代码审查/单元测试 |
 | AC-02 | R-2 | TASK-02 | 参数注入测试 | 代码审查/单元测试 |
@@ -90,25 +115,25 @@ MemoryMonitor 是 ArkUI 引擎在调试构建（`ACE_DEBUG`）下提供的进程
 
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
-| R-1 | 边界 | ACE_DEBUG 构建条件 | MemoryMonitor 仅在 `ACE_DEBUG` 构建中可用；Release 构建完全排除全部符号与运行时开销 | `memory_monitor.cpp:39,132`；`memory_monitor.h:28,84` | AC-01, AC-03 |
-| R-2 | 边界 | 运行时启用状态 | 启用状态在进程启动时一次性读取并缓存，进程生命周期内不可变更；须重启进程使参数生效 | `system_properties.cpp:1152` | AC-02, AC-04 |
+| R-1 | 边界 | ACE_DEBUG 构建条件 | MemoryMonitor 仅在 `ACE_DEBUG` 构建中可用；Release 构建完全排除全部符号与运行时开销 | `memory_monitor.cpp:39,132`；`interfaces/inner_api/ace_kit/include/ui/base/memory_monitor.h:28,84` | AC-01, AC-03 |
+| R-2 | 边界 | 运行时启用状态 | 启用状态在进程启动时一次性读取并缓存，进程生命周期内不可变更；须重启进程使参数生效 | `adapter/ohos/osal/system_properties.cpp:1152` | AC-02, AC-04 |
 | R-3 | 行为 | Add 重复 ptr | `Add` 对重复 `ptr` 保持幂等：不覆盖既有 `MemInfo`，不递增 `count_` | `memory_monitor.cpp:47-50` | AC-05 |
 | R-4 | 行为 | Remove 未登记 ptr | `Remove` 对未登记 `ptr` 保持幂等：不修改任何计数，不抛异常 | `memory_monitor.cpp:58-61` | AC-06 |
 | R-5 | 行为 | Update 未登记 ptr | `Update` 对未登记 `ptr` 静默返回，不创建新条目 | `memory_monitor.cpp:76-79` | AC-07, AC-08, AC-09 |
 | R-6 | 行为 | Dump 输出 | `Dump` 永不输出 `info.total == 0` 的类型行，避免噪声 | `memory_monitor.cpp:100-102` | AC-11 |
 | R-7 | 异常 | IsEnable() 为 false | `Dump` 不输出任何统计数据，仅输出启用提示，防止误导 | `memory_monitor.cpp:92-95` | AC-10 |
-| R-8 | 恢复 | 所有公共方法持锁 | 在持锁期间执行纯容器操作，不进行 I/O 或跨模块回调；异常路径下锁由 `lock_guard` RAII 释放 | `memory_monitor.cpp:46,57,75,96` | AC-12 |
+| R-8 | 恢复 | 公共方法持锁（分支限定） | 容器操作持锁执行纯内存操作；`Dump()` 启用路径持锁经 DumpLog::Print 输出（持锁 I/O），禁用路径无锁早退；异常路径下锁由 `lock_guard` RAII 释放 | `memory_monitor.cpp:46,57,75,96` | AC-12 |
 
 ## 验证映射
 
-| VM 编号 | 关联 AC | 验证手段 | 验证要点 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |---------|---------|----------|----------|
 | VM-01 | AC-01 | 编译检查 | 对比 Debug 与 Release 产物符号表，确认 `MemoryMonitorImpl` 符号仅在 Debug 产物中出现。 |
 | VM-02 | AC-02, AC-04 | 参数注入测试 | 设 `persist.ace.memorymonitor.enabled` 为 `1`/`0` 启动进程，断言 `MemoryMonitor::IsEnable()` 返回值与之一致且重启前不随参数变更。 |
-| VM-03 | AC-05 ~ AC-09 | 单元测试（ACE_DEBUG 构建） | 构造 `MemoryMonitorImpl` 单例，依次执行 `Add`→`Update`→`Remove`→`Add(重复)`→`Remove(未登记)`，断言 `count_`、`total_` 及 `typeMap_` 状态。 |
+| VM-03 | AC-5、AC-6、AC-7、AC-8、AC-9 | 单元测试（ACE_DEBUG 构建） | 构造 `MemoryMonitorImpl` 单例，依次执行 `Add`→`Update`→`Remove`→`Add(重复)`→`Remove(未登记)`，断言 `count_`、`total_` 及 `typeMap_` 状态。 |
 | VM-04 | AC-10, AC-11 | Dump 输出断言 | 分别在禁用与启用状态下调用 `Dump()`，捕获 `DumpLog` 输出并匹配汇总行格式与启用提示文本。 |
 | VM-05 | AC-12 | 并发测试 | 多线程并发 `Add`/`Remove`/`Update`/`Dump`，断言无数据竞争（TSan 无告警）且 `count_` 终态与净操作数一致。 |
-| VM-06 | AC-13, AC-14 | 平台条件编译检查 | 在 Bionic（OHOS 设备）构建确认 `mallopt` 调用存在；在 Windows/Mac/iOS/Linux 宿主构建确认 `PurgeMallocCache` 为空体且可链接。 |
+| VM-06 | AC-13, AC-14、AC-03、AC-05、AC-06、AC-07、AC-08、AC-09 | 平台条件编译检查 | 在 Bionic（OHOS 设备）构建确认 `mallopt` 调用存在；在 Windows/Mac/iOS/Linux 宿主构建确认 `PurgeMallocCache` 为空体且可链接。 |
 
 ## API 变更分析
 
@@ -138,9 +163,9 @@ N/A，无新增 Public/System/InnerApi。
 
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
-| ACE_DEBUG 条件编译边界 | `MemoryMonitor` 全部实现受 `ACE_DEBUG` 守卫（`memory_monitor.cpp:39-132`），头文件类声明同样受 `ACE_DEBUG` 守卫（`memory_monitor.h:28,84`）。Release 构建中 `#ifdef ACE_DEBUG` 区间被预处理器移除，不产生任何符号。 | AC-01 |
+| ACE_DEBUG 条件编译边界 | `MemoryMonitor` 全部实现受 `ACE_DEBUG` 守卫（`memory_monitor.cpp:39-132`），头文件类声明同样受 `ACE_DEBUG` 守卫（`interfaces/inner_api/ace_kit/include/ui/base/memory_monitor.h:28,84`）。Release 构建中 `#ifdef ACE_DEBUG` 区间被预处理器移除，不产生任何符号。 | AC-01 |
 | Meyers 单例 | `MemoryMonitor::GetInstance()`（`memory_monitor.cpp:127-131`）通过 C++ 函数局部静态变量实现 Meyers 单例，线程安全的构造由编译器与运行时保证（C++11 magic statics）。 | AC-03 |
-| 数据结构 | `memoryMap_`：`std::map<void*, MemInfo>`（按分配地址索引，`MemInfo` 含 `size_t size` 默认 0 与 `std::string typeName` 默认 `"Unknown"`）；`typeMap_`：`std::map<std::string, TypeInfo>`（按类型名聚合，`TypeInfo` 含 `size_t count` 默认 0 与 `size_t total` 默认 0）。 | AC-05 ~ AC-09 |
+| 数据结构 | `memoryMap_`：`std::map<void*, MemInfo>`（按分配地址索引，`MemInfo` 含 `size_t size` 默认 0 与 `std::string typeName` 默认 `"Unknown"`）；`typeMap_`：`std::map<std::string, TypeInfo>`（按类型名聚合，`TypeInfo` 含 `size_t count` 默认 0 与 `size_t total` 默认 0）。 | AC-5、AC-6、AC-7、AC-8、AC-9 |
 | 线程安全 | `mutex_` 声明为 `mutable std::mutex`，`Add`/`Remove`/`Update`/`Dump` 均以 `std::lock_guard<std::mutex>` 序列化，保证并发调用安全。 | AC-12 |
 | 类型信息回填 | 头文件模板 `Update<T>(T* ptr, void* refPtr)` 通过 `RefCount() == 0` 判定对象即将销毁再调用虚方法 `Update`；嵌套 `TypeInfo<T>` 偏特化对继承 `TypeInfoBase` 者使用自定义 RTTI，否则回退 `"Unknown"`/`sizeof(T)`。 | AC-08, AC-09 |
 | LifeCycleCheckable 协作 | `Referenced` 继承 `LifeCycleCheckable`，其 `PtrHolder` 在构造时递增 `usingCount_`、析构时递减；若对象析构时 `usingCount_ != 0` 则触发 `OnDetectedObjDestroyInUse()`，与 MemoryMonitor 的分配注销共同覆盖 use-after-destroy 场景。 | AC-12 |
@@ -150,7 +175,7 @@ N/A，无新增 Public/System/InnerApi。
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | Release 构建零开销：无额外指令、无额外符号；Debug 构建下单次 `Add`/`Remove`/`Update` 为 `O(log n)`，`Dump` 为 `O(t)` | 编译检查 / benchmark | `ACE_DEBUG` 条件编译；`memory_monitor.cpp:47,58,76,99` |
+| 性能 | Release 构建对 MemoryMonitor 类零开销：无额外指令、无额外符号（`PurgeMallocCache()` 为独立函数不受此限定）；Debug 构建下单次 `Add`/`Remove`/`Update` 为 `O(log n)`，`Dump` 为 `O(t)` | 编译检查 / benchmark | `ACE_DEBUG` 条件编译；`memory_monitor.cpp:47,58,76,99` |
 | 内存 | Debug 构建下监控器自身占用与存活分配数线性相关：每条目约 `ptr(8B) + size_t(8B) + std::string(~32B)` | 单元测试 | `memory_monitor.cpp:119` |
 | 可靠性 | 锁保护确保多线程并发安全；`lock_guard` RAII 保证异常路径下锁释放 | 并发测试 | `memory_monitor.cpp:46,57,75,96` |
 | 可观测性 | `Dump()` 输出结构化文本，可经 `DumpLog` 集成到既有 dump 管线 | Dump 输出断言 | `memory_monitor.cpp:90-106` |
@@ -177,7 +202,7 @@ MemoryMonitor 为纯软件逻辑，不依赖设备形态、屏幕尺寸或输入
 ## Spec 自审清单
 
 - [x] 无"待定""TBD""TODO"等占位符
-- [x] 所有 AC 可独立验证（AC-01~AC-14 均有对应 VM 与源码行号）
+- [x] 所有 AC 可独立验证（AC-1、AC-2、AC-3、AC-4、AC-5、AC-6、AC-7、AC-8、AC-9、AC-10、AC-11、AC-12、AC-13、AC-14 均有对应 VM 与源码行号）
 - [x] 范围边界明确（做什么/不做什么清晰）
 - [x] 无语义模糊表述
 - [x] AC 与规则表交叉一致（每个 AC 至少关联一条规则，每条规则至少关联一个 AC）

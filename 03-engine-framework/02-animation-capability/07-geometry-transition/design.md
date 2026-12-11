@@ -34,22 +34,22 @@
 |------|----------|----------|-----------------|
 | ace_engine | `frameworks/core/components_ng/animation/geometry_transition.h/.cpp` | GeometryTransition 类：Build/Update/OnReSync/WillLayout/DidLayout/SyncGeometry/AnimateWithSandBox/OnFollowWithoutTransition | 核心实现，规格补录 |
 | ace_engine | `frameworks/core/components_ng/base/view_abstract.cpp` | SetGeometryTransition 入口 | 规格补录 |
-| ace_engine | `frameworks/core/components_ng/render/render_context.h` | RegisterSharedTransition / SetSandBox / SyncGeometryProperties / IsGeometryTransitionAnimating | 规格补录 |
+| ace_engine | `frameworks/core/components_ng/render/render_context.h` | RegisterSharedTransition / SetSandBox / SyncGeometryProperties / IsGeometryTransitionAnimating（查询接口；动画运行中的重复更新在实现中仍会递增计数并执行回调，非硬性防重入） | 规格补录 |
 | interface/sdk-js | `api/@internal/component/ets/common.d.ts` | geometryTransition(id) / geometryTransition(id, options) / GeometryTransitionOptions / TransitionHierarchyStrategy | 规格对照 |
 
 ### 调用链层级分析
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK API | `common.d.ts:24152` `geometryTransition(id)` / `:24168` `geometryTransition(id, options?)` | ArkTS 属性入口，@since 7 / @since 11 | 无修改（规格补录） |
-| JS Bridge | `frameworks/bridge/declarative/frontend/jsview/js_view_abstract.cpp` | 解析 geometryTransition 属性 | 无修改（规格补录） |
+| SDK API | `api/@internal/component/ets/common.d.ts:25946` `geometryTransition(id)` / `:24168` `geometryTransition(id, options?)` | ArkTS 属性入口，@since 7 / @since 11 | 无修改（规格补录） |
+| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_abstract.cpp` | 解析 geometryTransition 属性 | 无修改（规格补录） |
 | View Layer | `frameworks/core/components_ng/base/view_abstract.cpp` | SetGeometryTransition：创建/更新 GeometryTransition 对象，注册到 FrameNode | 无修改（规格补录） |
 | Build Phase | `frameworks/core/components_ng/animation/geometry_transition.cpp:138-209` | Build：节点添加/移除时匹配 inNode/outNode，设置 hasInAnim_/hasOutAnim_，状态 IDLE→ACTIVE | 无修改（规格补录） |
 | Layout Phase | `geometry_transition.cpp:231-293` | WillLayout：克隆 LayoutProperty，ModifyLayoutConstraint 修改尺寸约束；DidLayout：状态 ACTIVE→IDENTITY→IDLE，AddAfterLayoutTask → SyncGeometry | 无修改（规格补录） |
 | Sync Phase | `geometry_transition.cpp:340-459` | SyncGeometry：计算 activeFrameRect，SetFrameWithoutAnimation，AnimationUtils::Animate 驱动属性动画 | 无修改（规格补录） |
 | ReSync Phase | `geometry_transition.cpp:626-681` | OnReSync：outNode 动画运行中 inNode 尺寸变化时重新同步，AnimateWithSandBox | 无修改（规格补录） |
 | Follow Mode | `geometry_transition.cpp:493-545` | OnFollowWithoutTransition：followWithoutTransition_ 时创建 holder，移入/移出 disappearing | 无修改（规格补录） |
-| Render | `render_context.h` | RegisterSharedTransition / SetSandBox / SyncGeometryProperties / IncrementGeometryTransitionCounter | 无修改（规格补录） |
+| Render | `frameworks/core/components_ng/render/render_context.h` | RegisterSharedTransition / SetSandBox / SyncGeometryProperties / IncrementGeometryTransitionCounter | 无修改（规格补录） |
 
 ### 适用架构规则
 
@@ -111,10 +111,10 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `geometryTransition(id: string): T` | Public | `common.d.ts:24152` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `geometryTransition(id: string, options?: GeometryTransitionOptions): T` | Public | `common.d.ts:24168` | 无 | 同上 |
-| `GeometryTransitionOptions` (interface: follow / hierarchyStrategy) | Public/System | `common.d.ts:4736` | 无 | 同上 |
-| `TransitionHierarchyStrategy` (enum: NONE / ADAPTIVE) | System | `common.d.ts:5108` | 无 | 同上 |
+| `geometryTransition(id: string): T` | Public | `api/@internal/component/ets/common.d.ts:25946` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `geometryTransition(id: string, options?: GeometryTransitionOptions): T` | Public | `api/@internal/component/ets/common.d.ts:25962` | 无 | 同上 |
+| `GeometryTransitionOptions` (interface: follow / hierarchyStrategy) | Public/System | `api/@internal/component/ets/common.d.ts:4654` | 无 | 同上 |
+| `TransitionHierarchyStrategy` (enum: NONE / ADAPTIVE) | System | `api/@internal/component/ets/common.d.ts:5029` | 无 | 同上 |
 
 ### 变更/废弃 API
 
@@ -312,7 +312,7 @@ stateDiagram-v2
    - 如果 `target->IsRemoving()`：`RegisterSharedTransition(targetRenderContext, isInSameWindow)`
 5. 如果 `!isNodeIn`（`:373-383`）：
    - `isSynced_ = true`，`outNodeTargetAbsRect_ = targetRect`
-   - 如果 `staticNodeAbsRect_ && target->IsGeometryTransitionAnimating()`：`RegisterSharedTransition`
+   - `IsGeometryTransitionAnimating()` 为状态查询（返回是否动画中）；动画运行中的重复更新仍会递增计数并执行回调（实现行为，非硬性防重入门卫）
 6. 创建 `propertyCallback`（`:388-412`）：`SyncGeometryProperties(activeFrameRect)` + `SetBorderRadius` + `SetSandBox(parentPos)`
 7. 创建 `finishCallback`（`:414-438`）：`DecrementGeometryTransitionCounter` + `SetSandBox(nullopt)` + `UnregisterSharedTransition`
 8. `AnimationUtils::Animate(animationOption_, propertyCallback, finishCallback)`（`:441`）或 `AnimateWithCurrentOptions`（`:445`）
@@ -339,7 +339,7 @@ stateDiagram-v2
 
 | 项 | 类型 | 影响 | 处理方式 | Owner |
 |----|------|------|----------|-------|
-| ReSync 期间多次 inNode 变化可能导致动画抖动 | 架构 | 中 | AnimateWithSandBox 使用增量计数器管理，IsGeometryTransitionAnimating 检查防重入 | ArkUI SIG |
+| ReSync 期间多次 inNode 变化可能导致动画抖动 | 架构 | 中 | AnimateWithSandBox 使用增量计数器管理；IsGeometryTransitionAnimating 为查询接口，动画运行中重复更新仍会执行（非硬性防重入，重复更新抑制依赖上层调用时序） | ArkUI SIG |
 | hierarchyStrategy ADAPTIVE 在复杂组件树中可能选错层级 | 设计 | 中 | systemapi 仅供高级用户调整，默认 ADAPTIVE 覆盖大多数场景 | ArkUI SIG |
 | follow 模式 holder 节点生命周期管理 | 测试 | 低 | holder 在 follow 结束时销毁，UT 覆盖 | ArkUI SIG |
 | SandBox 机制依赖 RenderContext 后端实现 | 架构 | 低 | SetSandBox 为可选依赖，不影响功能正确性 | ArkUI SIG |

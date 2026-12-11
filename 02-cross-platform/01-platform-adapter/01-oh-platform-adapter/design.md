@@ -18,7 +18,7 @@
 
 | 项 | 补充说明 |
 |----|----------|
-| 平台抽象基类与构建适配（Feat-01） | Container/AceContainer 双继承容器体系 + DialogContainer/PaContainer 子类；AceApplicationInfoImpl 链接时选择 Locale/API版本/RTL；PlatformWindow 工厂选择 RSWindow；ace_config.gni 宏体系（CROSS_PLATFORM/ENABLE_ROSEN_BACKEND/NG_BUILD）+ ohos/ohos_ng 编译变体；UIContentImpl 系统入口委托到 AceContainer。 |
+| 平台抽象基类与构建适配（Feat-01） | Container/AceContainer 双继承容器体系 + DialogContainer/PaContainer 子类；AceApplicationInfoImpl 链接时选择 Locale/API版本/RTL；PlatformWindow 工厂选择 RSWindow；`adapter/ohos/build/` 平台 gni（platform/common/config/config_ng）+ 根 `ace_config.gni` 平台发现与宏体系（CROSS_PLATFORM/ENABLE_ROSEN_BACKEND/NG_BUILD）+ ohos/ohos_ng 编译变体；UIContentImpl 系统入口委托到 AceContainer。 |
 
 ## 上下文和现状
 
@@ -27,7 +27,7 @@
 | 仓库 | 补充架构说明 |
 |------|-------------|
 | ace_engine | 本域适配层位于 `adapter/ohos/` |
-| ace_engine（Feat-01） | 容器/入口位于 `adapter/ohos/entrance/ace_container.h/cpp` + `adapter/ohos/entrance/ui_content_impl.h/cpp`；构建系统位于 `adapter/ohos/build/ace_config.gni` + `adapter/ohos/build/common.gni`；应用信息位于 `adapter/ohos/entrance/ace_application_info_impl.h` |
+| ace_engine（Feat-01） | 容器/入口位于 `adapter/ohos/entrance/ace_container.h:126` + `adapter/ohos/entrance/ace_container.cpp` + `adapter/ohos/entrance/ui_content_impl.h/cpp`；平台抽象位于 `frameworks/core/common/platform_window.h:43`、`frameworks/core/common/platform_res_register.h:29`、`frameworks/core/common/js_message_dispatcher.h:26`；构建系统位于 `adapter/ohos/build/platform.gni:17-38`、`adapter/ohos/build/common.gni:195-197`、`adapter/ohos/build/config_ng.gni:19` 与根 `ace_config.gni:351-376`；应用信息位于 `adapter/ohos/entrance/ace_application_info.h:31/cpp`（Preview 同名实现见 `adapter/preview/entrance/ace_application_info.h`） |
 
 ### 调用链层级分析
 
@@ -37,7 +37,7 @@
 | Container 适配层（Feat-01） | Container/AceContainer/DialogContainer/PaContainer | 容器生命周期+窗口类型+RAII+双继承 | 已有实现 |
 | AceApplicationInfo 适配层（Feat-01） | AceApplicationInfoImpl | Locale+API版本+RTL | 已有实现 |
 | PlatformWindow 工厂层（Feat-01） | PlatformWindow/PlatformResRegister/JsMessageDispatcher | VSync+根节点+消息分发 | 已有实现 |
-| 构建系统层（Feat-01） | ace_config.gni/adapter/ohos/build/ | 宏选择+变体+跨平台 | 已有实现 |
+| 构建系统层（Feat-01） | `adapter/ohos/build/`（platform/common/config/config_ng gni）+ 根 `ace_config.gni` | 宏选择+变体+跨平台 | 已有实现 |
 | UIContentImpl 入口层（Feat-01） | UIContentImpl | OHOS系统入口→AceContainer | 已有实现 |
 
 ### 适用架构规则
@@ -66,6 +66,17 @@
 | ADR-F1-3 | 跨平台宏如何控制 OHOS 子系统调用？ | CROSS_PLATFORM 宏 ~50+ 位置排除 OHOS 子系统调用 + is_arkui_x 构建标志 | 每个适配器独立判断平台 | 全局宏统一控制，编译期完全排除；独立判断导致散落的条件分支 | ArkUI-X 跨平台构建 |
 | ADR-F1-4 | OHOS 系统级入口如何桥接到 ACE 容器？ | UIContentImpl 委托到 AceContainer（Initialize→RunPage→Destroy→Foreground/Background） | Ability 直接操作 AceContainer | 委托层使系统入口与容器解耦，支持多 Ability 类型；直接操作耦合 | OHOS 应用生命周期管理 |
 
+### ADR 验证入口
+
+> 每个 ADR 对应一个可重复执行或可静态复核的验证入口，预期结果即该 ADR 的成立条件。本设计为已有实现补录，不重复记录执行结果。
+
+| 决策 ID | 验证入口 | 预期结果 | 关联 AC |
+|---------|----------|----------|---------|
+| ADR-F1-1 | 读取 `adapter/ohos/entrance/ace_container.h:126`（双继承）、`adapter/ohos/entrance/dialog_container.h:35`、`adapter/ohos/entrance/pa_container.h:52`、`frameworks/core/common/container_consts.h:22-38`（枚举分区）。 | STAGE/FA/PA/DC 等模式由不同容器子类承载，枚举值非连续且 ID 按类型分区。 | AC-1.1, AC-1.11 |
+| ADR-F1-2 | 对照 `adapter/ohos/entrance/ace_application_info.h:31` 与 `adapter/preview/entrance/ace_application_info.h` 的同名 `AceApplicationInfoImpl`。 | 两份同名实现分别编入 OHOS/Preview 变体，链接期二选一，运行时无切换开销。 | AC-2.1 |
+| ADR-F1-3 | 读取 `adapter/ohos/osal/BUILD.gn:37`（CROSS_PLATFORM 定义条件），抽样 grep `#ifndef CROSS_PLATFORM` 排除点。 | ArkUI-X 构建下 OHOS 子系统调用在编译期被排除，无运行时平台判断分支。 | AC-4.2, AC-4.6 |
+| ADR-F1-4 | 读取 `adapter/ohos/entrance/ui_content_impl.cpp:1404`（InitializeInner）、`adapter/ohos/entrance/ui_content_impl.cpp:1521`（Initialize）、`adapter/ohos/entrance/ui_content_impl.cpp:2455`（CommonInitialize）。 | 系统入口经 UIContentImpl 委托到 AceContainer，容器创建只是编排链中的一步。 | AC-5.1 |
+
 ## 设计骨架
 
 ### 骨架范围
@@ -75,7 +86,7 @@
 | Container 容器体系 | AceContainer/DialogContainer/PaContainer 双继承+子类 | 窗口创建细节 | 单测 |
 | AceApplicationInfo | AceApplicationInfoImpl Locale+API版本+RTL | Preview 实现 | 编译检查+单测 |
 | PlatformWindow 工厂 | PlatformWindow::Create 构建选择 | 旧管线 RSWindow 细节 | 单测 |
-| 构建系统 | ace_config.gni 宏体系+ohos/ohos_ng 变体 | 具体组件构建 | 编译检查 |
+| 构建系统 | `adapter/ohos/build/` 平台 gni 宏体系 + 根 `ace_config.gni` 平台发现 + ohos/ohos_ng 变体 | 具体组件构建 | 编译检查 |
 | UIContentImpl 入口 | UIContentImpl→AceContainer 委托 | Ability 直接操作 | 集成测试 |
 
 ### 骨架 Spec 拆分
@@ -83,9 +94,9 @@
 | Task ID | 目标 | 受影响文件 | AC |
 |---------|------|------------|----|
 | TASK-SKELETON-F01-1 | Container/AceContainer 双继承+生命周期 | ace_container.h/cpp, container.h | AC-1.1~1.12 |
-| TASK-SKELETON-F01-2 | AceApplicationInfo 适配 | ace_application_info_impl.h | AC-2.1~2.5 |
+| TASK-SKELETON-F01-2 | AceApplicationInfo 适配 | `adapter/ohos/entrance/ace_application_info.h/cpp` | AC-2.1~2.5 |
 | TASK-SKELETON-F01-3 | PlatformWindow 工厂+VSync | platform_window.h, platform_res_register.h | AC-3.1~3.5 |
-| TASK-SKELETON-F01-4 | 构建系统宏体系 | ace_config.gni, common.gni, adapter/ohos/build/ | AC-4.1~4.8 |
+| TASK-SKELETON-F01-4 | 构建系统宏体系 | `adapter/ohos/build/platform.gni`, `common.gni`, `config_ng.gni`, 根 `ace_config.gni` | AC-4.1~4.8 |
 | TASK-SKELETON-F01-5 | UIContentImpl 入口委托 | ui_content_impl.h/cpp | AC-5.1~5.5 |
 
 ## 后续 Task 拆分
@@ -93,9 +104,9 @@
 | Task ID | 目标 | 受影响文件 | 依赖 |
 |---------|------|------------|------|
 | TASK-F01-01 | Container/AceContainer 容器体系 | ace_container.h/cpp, container.h, container_scope.h | 无 |
-| TASK-F01-02 | AceApplicationInfo 适配 | ace_application_info_impl.h | TASK-F01-01 |
-| TASK-F01-03 | PlatformWindow 工厂 | platform_window.h, platform_res_register.h | TASK-F01-01 |
-| TASK-F01-04 | 构建系统宏体系 | ace_config.gni, common.gni, adapter/ohos/build/ | 无 |
+| TASK-F01-02 | AceApplicationInfo 适配 | `adapter/ohos/entrance/ace_application_info.h/cpp` | TASK-F01-01 |
+| TASK-F01-03 | PlatformWindow 工厂 | `frameworks/core/common/platform_window.h`, `frameworks/core/common/platform_res_register.h` | TASK-F01-01 |
+| TASK-F01-04 | 构建系统宏体系 | `adapter/ohos/build/platform.gni`, `common.gni`, `config_ng.gni`, 根 `ace_config.gni` | 无 |
 | TASK-F01-05 | UIContentImpl 入口委托 | ui_content_impl.h/cpp | TASK-F01-01 |
 
 ## API 签名、Kit 与权限
@@ -114,9 +125,10 @@ N/A
 
 无新增 BUILD.gn 变更。所有文件已有实现，仅在 ENABLE_ROSEN_BACKEND 编译宏下启用。
 
-关键 BUILD.gn 位置：
-- `frameworks/core/components_ng/render/adapter/BUILD.gn` — Rosen 适配层源码
-- `adapter/ohos/build/common.gni` — ENABLE_ROSEN_BACKEND 宏定义
+关键构建文件位置：
+- `frameworks/core/components_ng/render/BUILD.gn` — NG render source_set，编译 Rosen 适配层源码（如 `frameworks/core/components_ng/render/adapter/rosen_render_context.cpp`，见 `frameworks/core/components_ng/render/BUILD.gn:86-87`）
+- `adapter/ohos/build/common.gni:195-197` — ENABLE_ROSEN_BACKEND 宏定义
+- `adapter/ohos/entrance/BUILD.gn:18-30`、`adapter/ohos/entrance/BUILD.gn:243` — entrance source_set 模板与 `ace_ohos_standard_entrance_<platform>` 实例化
 
 ### bundle.json 变更
 
@@ -140,7 +152,7 @@ graph TB
     end
 
     subgraph Build["构建层（Feat-01）"]
-        GNI["ace_config.gni<br/>CROSS_PLATFORM / ENABLE_ROSEN_BACKEND / NG_BUILD"]
+        GNI["adapter/ohos/build 平台 gni + 根 ace_config.gni<br/>CROSS_PLATFORM / ENABLE_ROSEN_BACKEND / NG_BUILD"]
     end
 
     subgraph OHOS["OHOS 平台服务"]
@@ -183,7 +195,7 @@ graph TB
     end
 
     subgraph Build["构建系统"]
-        GNI["ace_config.gni"]
+        GNI["adapter/ohos/build 平台 gni + 根 ace_config.gni"]
         MAC1["is_ohos_standard_system<br/>→ OHOS 标准变体"]
         MAC2["is_arkui_x<br/>→ CROSS_PLATFORM ~50+ 位置"]
         MAC3["enable_rosen_backend<br/>→ ENABLE_ROSEN_BACKEND ~30+ 位置"]
@@ -254,19 +266,19 @@ PlatformWindow 抽象基类定义 VSync 和根节点接口：
 - RequestFrame/RegisterVsyncCallback → 请求/注册 VSync
 - SetRootRenderNode → 设置根渲染节点（旧管线使用）
 - PlatformResRegister::OnMethodCall → 处理平台方法调用
-- JsMessageDispatcher::Dispatch/DispatchSync → AceContainer 实现 Dispatch（异步派发）+ DispatchSync（空函数体 no-op）
+- JsMessageDispatcher::Dispatch/DispatchSync → 接口为纯虚声明（`frameworks/core/common/js_message_dispatcher.h:26-44`）；OHOS `AceContainer::Dispatch` 当前为空实现（`adapter/ohos/entrance/ace_container.cpp:2547-2552`，直接返回，接口占位），`DispatchSync` 为空函数体 no-op（`adapter/ohos/entrance/ace_container.h:365-367`）
 
 ### 构建系统宏体系（Feat-01）
 
-ace_config.gni + adapter/ohos/build/ 控制平台选择和编译变体：
+`adapter/ohos/build/` 平台 gni 与根 `ace_config.gni` 共同控制平台选择和编译变体：
 
-关键构建标志：
-- **is_ohos_standard_system=true** → 启用 OHOS 标准系统变体（is_standard_system && !is_arkui_x）
-- **is_arkui_x=true** → CROSS_PLATFORM 宏定义，禁用 ~50+ OHOS 子系统调用位置
-- **enable_rosen_backend=true** → ENABLE_ROSEN_BACKEND 宏，选择 ~30+ Rosen 路径位置
-- **ohos_ng 变体** → NG_BUILD 定义 + 禁用 form/plugin（!is_asan && ace_engine_feature_enable_libace）
+关键构建标志（含定义位置）：
+- **is_ohos_standard_system=true** → 启用 OHOS 标准系统变体（`adapter/ohos/build/platform.gni:19`：`is_standard_system && !is_arkui_x`）
+- **is_arkui_x=true** → CROSS_PLATFORM 宏定义（`adapter/ohos/osal/BUILD.gn:37`），禁用 ~50+ OHOS 子系统调用位置
+- **enable_rosen_backend=true** → ENABLE_ROSEN_BACKEND 宏（`adapter/ohos/build/common.gni:195-197`），选择 ~30+ Rosen 路径位置
+- **ohos_ng 变体** → NG_BUILD 定义（`adapter/ohos/build/config_ng.gni:19`）+ 禁用 form/plugin（变体声明 `adapter/ohos/build/platform.gni:36-38`，条件 `!is_asan && ace_engine_feature_enable_libace`）
 
-platform.gni 迭代：每个适配器目录注册 platforms 列表，搜索 adapter/ 子目录。
+平台发现：根 `ace_config.gni:351-376` 扫描 `adapter/` 子目录并导入各适配器的 `build/platform.gni`，每个 `platform.gni` 导出 `platforms` 列表（OHOS 侧见 `adapter/ohos/build/platform.gni:17-38`）。
 
 Preview 平台构建：使用 adapter/preview/ 实现（mingw/mac/linux 条件）。
 
@@ -288,7 +300,7 @@ UIContentImpl 是 OHOS 系统级入口，委托到 AceContainer：
 | ContainerType ID 范围分区可能导致 ID 冲突（Feat-01） | 架构 | 低 | 每种类型 100000 个 ID，当前最大实例数远低于上限 | ArkUI SIG |
 | AceApplicationInfoImpl OHOS/Preview 链接时选择无运行时切换能力（Feat-01） | 架构 | 低 | 链接时选择零开销但不可运行时切换平台 | ArkUI SIG |
 | CROSS_PLATFORM 宏 ~50+ 位置散落维护成本（Feat-01） | 构建 | 中 | 集中到 adapter 层，逐步减少散落条件分支 | ArkUI SIG |
-| ohos/ohos_ng 双变体构建配置复杂度（Feat-01） | 构建 | 低 | 通过 ace_config.gni 统一管理，变体差异已明确 | ArkUI SIG |
+| ohos/ohos_ng 双变体构建配置复杂度（Feat-01） | 构建 | 低 | 通过 `adapter/ohos/build/` 平台 gni 与根 `ace_config.gni` 统一管理，变体差异已明确 | ArkUI SIG |
 | UIContentImpl 委托层增加一次间接调用（Feat-01） | 性能 | 低 | 委托层开销可忽略，解耦收益远大于性能损失 | ArkUI SIG |
 
 ## 设计审批

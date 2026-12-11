@@ -36,20 +36,20 @@
 
 | 仓库 | 补充架构说明 |
 |------|-------------|
-| ace_engine | 核心适配层位于 `frameworks/core/components_ng/render/` + `frameworks/core/components_ng/render/adapter/`；Drawing 替换层位于 `frameworks/core/components_ng/render/drawing.h` + `drawing_forward.h` + `drawing_mock.h`；混合子列表位于 `frameworks/core/components_ng/render/rosen_mixed_render_child_list.h`；延迟销毁位于 `frameworks/core/components_ng/render/detached_rs_node_manager.h`；Surface 工厂位于 `frameworks/core/components_ng/render/adapter/render_surface_creator.cpp`；空操作 Stub 位于 `frameworks/core/animation/fake_animation_utils.cpp` + `frameworks/core/animation/fake_modifier_adapter.cpp` |
+| ace_engine | 核心适配层位于 `frameworks/core/components_ng/render/` + `frameworks/core/components_ng/render/adapter/`；Drawing 替换层位于 `frameworks/core/components_ng/render/drawing.h` + `drawing_forward.h` + `drawing_mock.h`；混合子列表位于 `frameworks/core/components_ng/render/adapter/rosen_mixed_render_child_list.h`；延迟销毁位于 `frameworks/core/components_ng/render/detached_rs_node_manager.h`；Surface 工厂位于 `frameworks/core/components_ng/render/render_surface_creator.cpp`；空操作 Stub 位于 `frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp` + `frameworks/core/components_ng/render/adapter/fake_modifier_adapter.cpp` |
 
 ### 调用链层级分析
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
 | NG 组件层 | FrameNode/RenderContext | 持有 NG 渲染属性，通过 RenderContext 抽象接口下发更新 | 已有实现 |
-| 适配工厂层 | render_context_creator.cpp | RenderContext::Create() 根据 ENABLE_ROSEN_BACKEND + SystemProperties 双层选择后端 | 已有实现 |
+| 适配工厂层 | frameworks/core/components_ng/render/render_context_creator.cpp | RenderContext::Create() 根据 ENABLE_ROSEN_BACKEND + SystemProperties 双层选择后端 | 已有实现 |
 | Drawing 替换层 | drawing.h/drawing_forward.h/drawing_mock.h | 97+22+84=203 type alias 编译时将 RS* 映射到 Rosen::Drawing 或 Testing | 已有实现 |
 | Rosen 适配层 | RosenRenderContext | 持 rsNode_+rsUIDirector_，将 NG 属性变更映射到 RS Modifier | 已有实现 |
 | RSNode 类型映射层 | CreateNodeByType/InitContext | 10 种 ContextType→RSNode 子类映射 | 已有实现 |
 | 混合子列表层 | RosenMixedRenderChildList | FrameNodeChild+PureRenderChild 按插入顺序组装有序子列表 | 已有实现 |
 | 延迟销毁层 | DetachedRsNodeManager | 脱离管线 RSUIContext→unordered_set→PreFreeze 空闲冲刷 | 已有实现 |
-| Surface 工厂层 | render_surface_creator.cpp | OHOS_PLATFORM/RENDER_EXTRACT_SUPPORTED 双路径选择 | 已有实现 |
+| Surface 工厂层 | frameworks/core/components_ng/render/render_surface_creator.cpp | OHOS_PLATFORM/RENDER_EXTRACT_SUPPORTED 双路径选择 | 已有实现 |
 | CanvasImage 层 | CanvasImage/PixelMapImage/SkImageHolder | 图片绘制基类+RS 命名耦合 | 已有实现 |
 | Modifier 适配层 | RosenContentModifierAdapter/RosenOverlayModifierAdapter/RosenExtendedModifierAdapter | 三模式 Modifier→RSExtMapper | 已有实现 |
 | Transition 适配层 | RosenTransitionEffect + 子类 | NG 过渡→RS 过渡类型映射 | 已有实现 |
@@ -89,6 +89,21 @@
 | ADR-7 | Surface 双路径设计 | OHOS_PLATFORM 条件编译 + RENDER_EXTRACT_SUPPORTED 纹理路径 | 统一 Surface 接口 | OHOS 有 Native producer/consumer Surface 优化路径；跨平台需 ExtSurface 兼容；纹理导出是独立能力 | RenderSurface 工厂 |
 | ADR-8 | 空操作 Stub 策略 | #ifndef ENABLE_ROSEN_BACKEND 时 fake_animation_utils/fake_modifier_adapter 提供空操作 | 链接时弱符号 | 空操作 stub 明确、可调试；弱符号隐式、可能导致意外行为 | 编译链接守卫 |
 
+### ADR 验证入口
+
+> 每个 ADR 对应一个可重复执行或可静态复核的验证入口，预期结果即该 ADR 的成立条件。本设计为已有实现补录，不重复记录执行结果。
+
+| 决策 ID | 验证入口 | 预期结果 | 关联 AC |
+|---------|----------|----------|---------|
+| ADR-1 | 读取 `frameworks/core/components_ng/render/render_context.h:196-208` 的 ContextType 枚举与 300+ 默认 no-op 虚方法。 | 枚举完整，基类可实例化且无渲染副作用。 | Feat-01 AC-1.1, AC-1.4 |
+| ADR-2 | 读取 `frameworks/core/components_ng/render/render_context_creator.cpp` 的双层选择逻辑。 | 编译宏守卫 + 运行时标志共同决定 RosenRenderContext。 | Feat-01 AC-1.2, AC-1.3 |
+| ADR-3 | 统计 `frameworks/core/components_ng/render/drawing.h`/`drawing_forward.h`/`drawing_mock.h` 的 `using RS` 行数。 | 104/22/84 与规格声明一致。 | Feat-01 AC-3.3, AC-3.4, AC-3.5 |
+| ADR-4 | 读取 `frameworks/core/components_ng/render/drawing_mock.h:62` 与 `#ifdef ACE_UNITTEST` 引用关系。 | RSCanvas→TestingCanvas，编译时零运行时开销。 | Feat-01 AC-3.2 |
+| ADR-5 | 读取 `frameworks/core/components_ng/render/adapter/rosen_mixed_render_child_list.h`。 | 双类型混合管理、弱引用降级、BuildTargetRSNodes 按插入顺序组装。 | Feat-01 AC-4.1, AC-4.2, AC-4.3, AC-4.4 |
+| ADR-6 | 读取 `frameworks/core/components_ng/render/detached_rs_node_manager.h` 与 `frameworks/core/components_ng/render/adapter/detached_rs_node_manager.cpp`。 | 脱离集合 + PreFreeze 冲刷入口存在。 | Feat-01 AC-4.5, AC-4.6 |
+| ADR-7 | 读取 `frameworks/core/components_ng/render/render_surface_creator.cpp:16-30` 条件编译。 | OHOS/Texture/跨平台三路径与声明一致。 | Feat-01 AC-5.1, AC-5.2, AC-5.3, AC-5.4 |
+| ADR-8 | 读取 `frameworks/core/components_ng/render/BUILD.gn:34-36,78-84` 与 `frameworks/core/components_ng/render/adapter/fake_animation_utils.cpp:24-60`。 | 宏切换源文件列表；fake 全空操作、CloseImplicitAnimation 返回 false、StartAnimation 返回 nullptr。 | Feat-01 AC-6.1, AC-6.2, AC-6.3, AC-6.4 与 Feat-03 AC-1.1, AC-1.2, AC-1.3, AC-1.4 |
+
 ## 设计骨架
 
 ### 骨架范围
@@ -110,9 +125,9 @@
 
 | Task ID | 目标 | 受影响文件 | AC |
 |---------|------|------------|----|
-| TASK-SKELETON-1 | RenderContext 抽象+工厂+混合子列表+延迟销毁+Surface 双路径+空操作 Stub | render_context.h, render_context_creator.cpp, rosen_render_context.cpp, rosen_mixed_render_child_list.h, detached_rs_node_manager.h, render_surface_creator.cpp, fake_animation_utils.cpp, fake_modifier_adapter.cpp, drawing.h, drawing_forward.h, drawing_mock.h | AC-1.1~6.4 |
-| TASK-SKELETON-2 | Modifier/Transition/Effect 三模式适配 | rosen_modifier_adapter.cpp, rosen_transition_adapter.cpp, rosen_effect_adapter.cpp, canvas_image.h, pixel_map_image.cpp | AC-1.1~4.5 |
-| TASK-SKELETON-3 | AnimationUtils 编译时双实现 | rosen_animation_utils.cpp, fake_animation_utils.cpp | AC-1.1~2.6 |
+| TASK-SKELETON-1 | RenderContext 抽象+工厂+混合子列表+延迟销毁+Surface 双路径+空操作 Stub | render_context.h, frameworks/core/components_ng/render/render_context_creator.cpp, adapter/rosen_render_context.cpp, adapter/rosen_mixed_render_child_list.h, detached_rs_node_manager.h, frameworks/core/components_ng/render/render_surface_creator.cpp, adapter/fake_animation_utils.cpp, adapter/fake_modifier_adapter.cpp, drawing.h, drawing_forward.h, drawing_mock.h | Feat-01 全部 AC |
+| TASK-SKELETON-2 | Modifier/Transition/Effect 适配 | adapter/rosen_modifier_adapter.cpp, adapter/rosen_transition_effect.cpp, adapter/rosen_effect_converter.cpp, render/canvas_image.h, adapter/pixelmap_image.cpp | Feat-02 全部 AC |
+| TASK-SKELETON-3 | AnimationUtils 编译时双实现 | adapter/rosen_animation_utils.cpp, adapter/fake_animation_utils.cpp | Feat-03 全部 AC |
 
 ## 后续 Task 拆分
 
@@ -122,7 +137,7 @@
 | TASK-F01-02 | RSNode 创建与节点类型映射 | frameworks/core/components_ng/render/adapter/rosen_render_context.cpp | TASK-F01-01 |
 | TASK-F01-03 | Drawing API 编译时替换层 | frameworks/core/components_ng/render/drawing.h, drawing_forward.h, drawing_mock.h | TASK-F01-01 |
 | TASK-F01-04 | 混合子列表与延迟销毁 | rosen_mixed_render_child_list.h, detached_rs_node_manager.h | TASK-F01-02 |
-| TASK-F01-05 | RenderSurface 双路径工厂 | render_surface_creator.cpp | TASK-F01-01 |
+| TASK-F01-05 | RenderSurface 双路径工厂 | frameworks/core/components_ng/render/render_surface_creator.cpp | TASK-F01-01 |
 | TASK-F01-06 | 空操作 Stub 层 | fake_animation_utils.cpp, fake_modifier_adapter.cpp | TASK-F01-01 |
 | TASK-F02-01 | CanvasImage 基类与 RS 命名耦合适配 | canvas_image.h, pixel_map_image.cpp | TASK-F01-01 |
 | TASK-F02-02 | Modifier 适配器三模式 | rosen_modifier_adapter.cpp, fake_modifier_adapter.cpp | TASK-F01-02 |
@@ -148,7 +163,7 @@ N/A。
 frameworks/core/components_ng/render/BUILD.gn
   变更说明: ENABLE_ROSEN_BACKEND 宏控制 rosen_render_context / rosen_mixed_render_child_list 等源文件编译选择
 
-frameworks/core/animation/BUILD.gn
+frameworks/core/components_ng/render/BUILD.gn:34-36,78-84
   变更说明: ENABLE_ROSEN_BACKEND 宏控制 rosen_animation_utils / fake_animation_utils 编译选择
 ```
 
@@ -335,7 +350,7 @@ graph LR
         Start["StartAnimation"]
         AnimateTo["Animate<br/>（对外概念名 AnimateTo）"]
         AnimateToWith["AnimateWithCurrentOptions<br/>（对外概念名 AnimateToWithCurrent）"]
-        AnimateFrom["AnimateFrom"]
+        Cancel["CloseImplicitCancelAnimation"]
     end
 
     subgraph Rosen["Rosen 实现"]
@@ -368,8 +383,8 @@ graph LR
 | 6 | RenderSurface::Create() | OHOS_PLATFORM 条件 | Surface 类型 | 双路径选择 |
 | 7 | AnimationUtils | RS ImplicitAnimationOpen/Close | 动画指令 | 隐式动画开关 |
 | 8 | AnimationUtils | RSAnimation::Start | Animation<> | 动画启动 |
-| 9 | ModifierAdapter | RSExtModifier::Apply | 属性数据 | 三模式属性注入 |
-| 10 | EffectAdapter | RSEffect 参数 | 预设数据 | Regular/Dark 预设映射 |
+| 9 | ContentModifierAdapter 等 | RSContentStyleModifier/RSOverlayStyleModifier/RSForegroundStyleModifier | NG Modifier 属性 | 三模式属性注入 |
+| 10 | RosenEffectConverter | RSNGFilter 参数 | FrostedGlassParam | light/dark 参数转换 |
 
 ### 测试性设计
 
@@ -389,7 +404,7 @@ graph LR
 RenderContext 基类位于 `frameworks/core/components_ng/render/render_context.h`，定义 300+ 虚方法均为 no-op 默认（非纯虚，实际约 364 个）。关键设计：
 
 - **No-op 默认策略**：所有 300+ 虚方法体为空操作或返回默认值（如 `return false`），新后端仅需覆盖关心的方法
-- **双层工厂**：`RenderContext::Create()` 在 `render_context_creator.cpp` 中通过 `ENABLE_ROSEN_BACKEND` 编译宏控制 `RosenRenderContext` 可见性，运行时通过 `SystemProperties::GetRosenBackendEnabled()` 控制是否启用
+- **双层工厂**：`RenderContext::Create()` 在 `frameworks/core/components_ng/render/render_context_creator.cpp` 中通过 `ENABLE_ROSEN_BACKEND` 编译宏控制 `RosenRenderContext` 可见性，运行时通过 `SystemProperties::GetRosenBackendEnabled()` 控制是否启用
 - **ContextType 枚举**：定义 CANVAS/ROOT/SURFACE/EFFECT/EXTERNAL/INCREMENTAL_CANVAS/HARDWARE_SURFACE/COMPOSITE_COMPONENT/UNION/DEPTH 等 10 种节点类型；RENDER_EXTRACT_SUPPORTED 条件下额外有 HARDWARE_TEXTURE
 
 ### Drawing API 编译时替换层设计
@@ -403,7 +418,7 @@ Drawing 替换层位于 `frameworks/core/components_ng/render/drawing.h` + `draw
 
 ### RosenMixedRenderChildList 设计
 
-混合子列表位于 `frameworks/core/components_ng/render/rosen_mixed_render_child_list.h`：
+混合子列表位于 `frameworks/core/components_ng/render/adapter/rosen_mixed_render_child_list.h`：
 
 - **双类型管理**：FRAME_NODE_CHILD（NG 组件子节点）+ PURE_RENDER_NODE（纯渲染子节点），两者按插入顺序混合排列
 - **弱引用管理**：子节点通过弱引用持有 RSNode，弱引用失效时可降级为单模式（`CanSwitchToSingleIfRenderNode`）
@@ -419,7 +434,7 @@ Drawing 替换层位于 `frameworks/core/components_ng/render/drawing.h` + `draw
 
 ### RenderSurface 双路径设计
 
-Surface 工厂位于 `frameworks/core/components_ng/render/adapter/render_surface_creator.cpp`：
+Surface 工厂位于 `frameworks/core/components_ng/render/render_surface_creator.cpp`（条件编译见 `frameworks/core/components_ng/render/render_surface_creator.cpp:16-30`）：
 
 - **OHOS_PLATFORM**：返回 `RosenRenderSurface`（OHOS Native producer/consumer Surface）
 - **非 OHOS_PLATFORM**：返回 `RenderSurfaceImpl`（跨平台 ExtSurface）
@@ -433,26 +448,29 @@ Surface 工厂位于 `frameworks/core/components_ng/render/adapter/render_surfac
 
 ### CanvasImage 基类设计
 
-CanvasImage 基类位于 `frameworks/core/components_ng/image/`：
+CanvasImage 基类位于 `frameworks/core/components_ng/render/canvas_image.h:78`：
 
-- **DrawToRSCanvas**：虚方法，基类为空操作；PixelMapImage 通过 Rosen Drawing API 绘制；SkImageHolder 通过 Skia 绘制
+- **DrawToRSCanvas**：纯虚方法（`frameworks/core/components_ng/render/canvas_image.h:84-85`，签名 `RSCanvas&, const RSRect&, const RSRect&, const BorderRadiusArray&`），由子类实现绘制
+- **子类**：PixelMapImage（`frameworks/core/components_ng/render/adapter/pixelmap_image.h:27`，virtual 继承）、DrawingImage（`frameworks/core/components_ng/render/adapter/drawing_image.h:26`）、SvgCanvasImage（`frameworks/core/components_ng/render/adapter/svg_canvas_image.h:23`）
 - **RS 命名耦合风险**：方法名含 RS 前缀，新后端适配需评估是否改名
 
 ### Modifier 三模式适配设计
 
-ModifierAdapter 位于 `frameworks/core/components_ng/render/adapter/`：
+Modifier 适配位于 `frameworks/core/components_ng/render/adapter/rosen_modifier_adapter.h` 与 `frameworks/core/components_ng/render/modifier_adapter.h`：
 
-- **ContentModifierAdapter**：将 NG Modifier 属性转换为 RSExtModifier Content 属性
-- **OverlayModifierAdapter**：Overlay 属性映射
-- **ExtendedModifierAdapter**：Extended 属性映射
-- **Apply 流程**：NG Modifier 属性 → RSExtModifier → Apply 到 RSNode
+- **ContentModifierAdapter**（`frameworks/core/components_ng/render/adapter/rosen_modifier_adapter.h:65`）：继承 RSContentStyleModifier，构造时 DynamicCast 持有 NG ContentModifier，提供 Draw 与 AttachProperties
+- **OverlayModifierAdapter**（`frameworks/core/components_ng/render/adapter/rosen_modifier_adapter.h:89`）：继承 RSOverlayStyleModifier
+- **ForegroundModifierAdapter**（`frameworks/core/components_ng/render/adapter/rosen_modifier_adapter.h:108`）：继承 RSForegroundStyleModifier
+- **转换入口**：ConvertContentModifier/ConvertOverlayModifier/ConvertForegroundModifier 将 NG Modifier 属性转换为对应 RS Modifier
+- **ModifierAdapter 工具类**（`frameworks/core/components_ng/render/modifier_adapter.h:26-30`）：final 类，仅提供静态 `RemoveModifier`；无后端时由 `frameworks/core/components_ng/render/adapter/fake_modifier_adapter.cpp:20` 空操作实现
 
 ### Effect 适配与毛玻璃预设设计
 
-EffectAdapter 位于 `frameworks/core/components_ng/render/adapter/`：
+RosenEffectConverter 位于 `frameworks/core/components_ng/render/adapter/rosen_effect_converter.cpp`：
 
-- **RosenEffectConverter**：NG 视效参数（Blur/Color/Radius）→ RSEffect 参数
-- **毛玻璃预设**：Background/Foreground/Bar 各区分 Regular/Dark 两套参数；预设参数（radius/saturation/brightness/maskColor）由外部系统主题资源文件加载（不在 ace_engine 仓内），字段名为 maskColor
+- **ConvertToFrostedGlassFilter**（`:59-64`）：FrostedGlassParam → RSNGFrostedGlassFilter，按掩码设置 blurParams 等参数
+- **light/dark 参数组**（`:92-122`）：darkModeBlurParams/darkModeWeightsEmboss 等 dark 组参数与 TINTED_GLASS 背景参数插值
+- **材质预设边界**：业务侧 STYLE_CARD_LIGHT/STYLE_CARD_DARK 等预设参数（radius/saturation/brightness/maskColor）由外部系统主题资源文件加载（不在 ace_engine 仓内），本仓仅承接参数转换
 
 ### AnimationUtils 编译时双实现设计
 

@@ -33,6 +33,7 @@ from ..store.repositories import (
     AttemptRepository,
     DependencySnapshotRepository,
     EventRepository,
+    FindingLedgerRepository,
     JobRepository,
     JobStatisticsRepository,
     RefreshTargetRepository,
@@ -41,6 +42,7 @@ from ..store.sqlite_store import utc_now
 from ._subprocess import Runner, default_runner
 from .context import RunContext
 from .evidence_stage import prepare_evidence, validate_evidence_package
+from .history_context import HISTORY_DISPOSITIONS_FILENAME
 from .result_payload import load_template  # noqa: F401  (re-exported helper)
 from .observation_quality import assess_observation_quality
 from . import staged_stage
@@ -119,7 +121,10 @@ def run_semantic(
     resumes at the single correction turn instead of regenerating.
     """
     from spec_eval.kernel import staged_state as SS
-    from spec_eval.kernel.errors import OBSERVATION_POST_CORRECTION_WARNING_CODES
+    from spec_eval.kernel.errors import (
+        DEFECT_KEYS_DEGRADED_PUBLISH_CODES,
+        OBSERVATION_POST_CORRECTION_WARNING_CODES,
+    )
     from spec_eval.kernel.normalize import (
         normalize_observation,
         project_observation_derived_fields,
@@ -242,9 +247,14 @@ def run_semantic(
             on_publish=_publish,
             fingerprint=fingerprint,
             stage_event="work_item_completed",
-            reproject=project_observation_derived_fields,
+            reproject=lambda document, _checks=item.get("required_checks"): (
+                project_observation_derived_fields(document, required_checks=_checks)
+            ),
             allow_degraded_publish=True,
-            degraded_publish_codes=OBSERVATION_POST_CORRECTION_WARNING_CODES,
+            degraded_publish_codes=(
+                OBSERVATION_POST_CORRECTION_WARNING_CODES
+                | DEFECT_KEYS_DEGRADED_PUBLISH_CODES
+            ),
             on_post_correction_warnings=_record_post_correction_warnings,
         )
         if outcome.status != C.STATUS_COMPLETED:
@@ -368,6 +378,7 @@ def run_job_pipeline(
     refresh_targets: RefreshTargetRepository | None = None,
     statistics: JobStatisticsRepository | None = None,
     invocations: Any = None,
+    ledger: FindingLedgerRepository | None = None,
     cancel: Any = None,
     runner: Runner = default_runner,
 ) -> SemanticStageResult:
@@ -462,8 +473,8 @@ def run_job_pipeline(
         from . import aggregation_stage
         outcome, sr = aggregation_stage.run_aggregation(
             ctx_for(run_id), executor, jobs=jobs, attempts=attempts, events=events,
-            statistics=statistics, invocations=invocations, cancel=cancel,
-            runner=runner,
+            ledger=ledger, statistics=statistics, invocations=invocations,
+            cancel=cancel, runner=runner,
         )
         if outcome != C.STATUS_COMPLETED:
             return SemanticStageResult(outcome, 0, None)
@@ -543,6 +554,12 @@ def run_job_pipeline(
             },
             confidence_result_path=(
                 semantic_results[selected_run_id].parent / "confidence-result.json"
+                if selected_run_id in semantic_results
+                else None
+            ),
+            history_dispositions_path=(
+                semantic_results[selected_run_id].parent
+                / HISTORY_DISPOSITIONS_FILENAME
                 if selected_run_id in semantic_results
                 else None
             ),

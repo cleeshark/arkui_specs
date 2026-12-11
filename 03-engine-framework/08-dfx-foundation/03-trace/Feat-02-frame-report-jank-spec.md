@@ -33,9 +33,9 @@
 |------|------|------|
 | ADDED | 特性规格文档 | 为 `frameworks/base/log/frame_report.h`、`jank_frame_report.h/.cpp`、`frame_info.h`、`frameworks/base/perfmonitor/` 既有实现编写验收规格 |
 | ADDED | 用户故事 US-01 ~ US-07 | 覆盖帧阶段插桩、逐帧耗时采集、Jank 检测、频率分桶与 Trace、Jank 上报、场景监控门面、商用变体与应用信息桥接 |
-| ADDED | 验收标准 AC-01 ~ AC-21 | 对应各用户故事的逐条可验证断言 |
+| ADDED | 验收标准 AC-1、AC-2、AC-3、AC-4、AC-5、AC-6、AC-7、AC-8、AC-9、AC-10、AC-11、AC-12、AC-13、AC-14、AC-15、AC-16、AC-17、AC-18、AC-19、AC-20、AC-21 | 对应各用户故事的逐条可验证断言 |
 | ADDED | 规则 R001 ~ R011 | .so 加载、阶段守护、Jank 计算/跳过/分桶/Trace/上报/委托/时钟校准/状态机约束 |
-| ADDED | 验证映射 VM-01 ~ VM-10 | 规则与验收标准到验证手段的映射 |
+| ADDED | 验证映射 VM-1、VM-2、VM-3、VM-4、VM-5、VM-6、VM-7、VM-8、VM-9、VM-10 | 规则与验收标准到验证手段的映射 |
 
 ---
 
@@ -50,8 +50,8 @@
 | 5 | `perf_interfaces.h` | `frameworks/base/perfmonitor/perf_interfaces.h` | PerfInterfaces 静态门面全部方法签名 |
 | 6 | `perf_monitor.h` | `frameworks/base/perfmonitor/perf_monitor.h` | PerfMonitor 单例类、PerfActionType/PerfSourceType 枚举、时间换算常量 |
 | 7 | `perf_constants.h` | `frameworks/base/perfmonitor/perf_constants.h` | PerfConstants 类、54 个场景 ID 常量 |
-| 8 | `perf_interfaces.cpp` | `adapter/ohos/osal/perf_interfaces.cpp` | OHOS 适配层实现、GetAceAppInfo、PerfMonitorAdapter 委托 |
-| 9 | `pipeline_context.cpp` | `frameworks/core/pipeline_ng/pipeline_context.cpp` | FlushDirtyNodeUpdate 中 Begin/EndFlushBuild 调用、FlushAnimation 中 Begin/EndFlushAnimation 调用 |
+| 8 | `adapter/ohos/osal/perf_interfaces.cpp` | `adapter/ohos/osal/perf_interfaces.cpp` | OHOS 适配层实现、GetAceAppInfo、PerfMonitorAdapter 委托 |
+| 9 | `frameworks/core/pipeline_ng/pipeline_context.cpp` | `frameworks/core/pipeline_ng/pipeline_context.cpp` | FlushDirtyNodeUpdate 中 Begin/EndFlushBuild 调用、FlushAnimation 中 Begin/EndFlushAnimation 调用 |
 | 10 | `ui_task_scheduler.cpp` | `frameworks/core/pipeline_ng/ui_task_scheduler.cpp` | FlushRenderTask 中 BeginFlushRender 调用、FrameInfo AddTaskInfo 布局/渲染耗时记录 |
 
 ---
@@ -60,37 +60,75 @@
 
 ### US-01：帧调度阶段插桩
 
-**作为**框架性能工程师，**我希望**管线在 Build/Animation/Render 等关键阶段前后调用 FrameReport 钩子，**以便**外部帧调度器能够感知 ArkUI 内部各阶段耗时并进行调度优化。
+**作为** 框架性能工程师
+**我想要** 管线在 Build/Animation/Render 等关键阶段前后调用 FrameReport 钩子
+**以便** 外部帧调度器能够感知 ArkUI 内部各阶段耗时并进行调度优化
 
 ### US-02：逐帧任务耗时采集
 
-**作为**框架性能工程师，**我希望** UITaskScheduler 在执行布局和渲染任务时记录每个节点的 tag、id 和耗时到 FrameInfo，**以便**在帧超时时精确定位耗时节点。
+**作为** 框架性能工程师
+**我想要** UITaskScheduler 在执行布局和渲染任务时记录每个节点的 tag、id 和耗时到 FrameInfo
+**以便** 在帧超时时精确定位耗时节点
 
 ### US-03：Jank 比率计算与记录
 
-**作为**性能诊断工程师，**我希望**框架在每帧结束时计算 jank 比率（实际耗时 / 刷新周期）并通过 PerfMonitor 上报，**以便**量化帧丢步程度。
+**作为** 性能诊断工程师
+**我想要** 框架在每帧结束时计算 jank 比率（实际耗时 / 刷新周期）并通过 PerfMonitor 上报
+**以便** 量化帧丢步程度
 
 ### US-04：Jank 频率分桶与 Trace 输出
 
-**作为**性能诊断工程师，**我希望** Jank 按严重程度分入 8 个频率桶，且当 jank ≥ 6.0 倍时输出 ACE Trace，**以便**在 trace 工具中快速定位严重卡顿帧。
+**作为** 性能诊断工程师
+**我想要** Jank 按严重程度分入 8 个频率桶，且当 jank ≥ 6.0 倍时输出 ACE Trace
+**以便** 在 trace 工具中快速定位严重卡顿帧
 
 ### US-05：Jank 统计上报
 
-**作为**系统可靠性工程师，**我希望** JankFrameReport 在 FlushRecord 时将分桶统计通过 EventReport 和 RSInterfaces 上报，**以便** hiview 侧聚合分析应用卡顿分布。
+**作为** 系统可靠性工程师
+**我想要** JankFrameReport 在 FlushRecord 时将分桶统计通过 EventReport 和 RSInterfaces 上报
+**以便** hiview 侧聚合分析应用卡顿分布
 
 ### US-06：性能场景监控门面
 
-**作为**应用性能开发者，**我希望**通过 PerfInterfaces 的 Start/End 接口以场景 ID 标记性能监控区段，**以便**按场景（如列表滑动、Swiper 滑动、窗口旋转）采集端到端性能数据。
+**作为** 应用性能开发者
+**我想要** 通过 PerfInterfaces 的 Start/End 接口以场景 ID 标记性能监控区段
+**以便** 按场景（如列表滑动、Swiper 滑动、窗口旋转）采集端到端性能数据
 
 ### US-07：商用变体与应用信息桥接
 
-**作为**商用版本工程师，**我希望** PerfInterfaces 提供独立的 StartCommercial/EndCommercial 路径，并在场景启动前自动注入应用信息，**以便**商用场景的统计数据与非商用数据隔离且携带完整应用上下文。
+**作为** 商用版本工程师
+**我想要** PerfInterfaces 提供独立的 StartCommercial/EndCommercial 路径，并在场景启动前自动注入应用信息
+**以便** 商用场景的统计数据与非商用数据隔离且携带完整应用上下文
 
 ---
 
+
+| AC编号 | 验收标准 | 类型 |
+|---|---|---|
+| AC-01 | WHEN FrameReport::LoadLibrary 执行成功 THEN dlopen 加载 frame_scheduler .so 并 dlsym 获取 21 个函数指针 | 正常 |
+| AC-02 | WHEN .so 或符号加载失败 THEN GetEnable() 返回 false，管线钩子全部降级跳过 | 边界 |
+| AC-03 | WHEN GetEnable() 为 true THEN 布局/渲染阶段 Begin*/End* 钩子正常执行 | 正常 |
+| AC-04 | WHEN GetEnable() 为 false THEN 阶段钩子调用被跳过 | 边界 |
+| AC-05 | WHEN 每个阶段执行 THEN Begin 与 End 钩子成对出现，不产生未配对上报 | 正常 |
+| AC-06 | WHEN AddTaskInfo 收到 TaskType=LAYOUT THEN TaskInfo 追加到 layoutInfos_ | 正常 |
+| AC-07 | WHEN AddTaskInfo 收到 TaskType=RENDER THEN TaskInfo 追加到 renderInfos_ | 正常 |
+| AC-08 | WHEN 一种 TaskType 追加 THEN 不修改另一列表（layoutInfos_/renderInfos_ 互斥） | 正常 |
+| AC-09 | WHEN 帧结束计算 duration THEN 取 max(0, now - max(timeStampNanos, prevEndTimeStamp_)) | 正常 |
+| AC-10 | WHEN SetFrameJankFlag 使 recordStatus_ 递增至 1 THEN 清零 animatorEndTime_ 后参与 duration 计算 | 正常 |
+| AC-11 | WHEN duration 确定 THEN jank = double(duration) / refreshPeriod_ | 正常 |
+| AC-12 | WHEN jank 值分桶 THEN 按 6.0/15.0/20.0/36.0/48.0/60.0/120.0 七阈值划分 8 个频率桶 | 正常 |
+| AC-13 | WHEN 满足任一跳过条件（IDLE 且 animatorEndTime_==0 / jank<=1.0f / 首帧 prevEndTimeStamp_ 缺失） THEN 不记录 Jank 状态 | 边界 |
+| AC-14 | WHEN jank >= 6.0f THEN 输出 ACE_SCOPED_TRACE(JANK_STATS_APP) 与 ACE_COUNT_TRACE(JANK FRAME) | 正常 |
+| AC-15 | WHEN FlushRecord 执行 THEN 无条件调用 RSInterfaces::ReportJankStats() | 正常 |
+| AC-16 | WHEN needReport_==true THEN 额外调用 EventReport::JankFrameReport() 上报 | 正常 |
+| AC-17 | WHEN PerfInterfaces::Start/StartCommercial 被调用 THEN 委托 PerfMonitorAdapter 单例，且委托前经 GetAceAppInfo/SetAppInfo 注入应用信息 | 正常 |
+| AC-18 | WHEN PerfInterfaces::End/EndCommercial 被调用 THEN 委托 PerfMonitorAdapter 单例对应方法 | 正常 |
+| AC-19 | WHEN 其余 PerfInterfaces 静态方法被调用 THEN 统一委托 PerfMonitorAdapter::GetInstance() | 正常 |
+| AC-20 | WHEN 应用信息注入 THEN pid/bundleName/versionCode/versionName 取自 GetAceAppInfo，不重复注入 | 正常 |
+| AC-21 | WHEN 商用变体（Commercial）与标准变体分别调用 THEN 各自路径独立生效，互不覆盖 | 正常 |
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-01 | R-1 | TASK-01 | 代码审查 | 代码审查 |
 | AC-02 | R-1 | TASK-01 | 代码审查 | 代码审查 |
@@ -138,18 +176,18 @@
 
 ## 验证映射
 
-| VM编号 | 关联规则/AC | 验证方法 | 验证位置 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |--------|-------------|----------|----------|
 | VM-01 | R001, AC-01, AC-02 | 代码审查 | `frame_report.h:58-94`（单例与状态成员）、`frame_report.h:26-34`（FrameSchedEvent 枚举）、`frame_report.h:35-56`（21 个函数指针 typedef） |
-| VM-02 | R002, AC-03, AC-04, AC-05 | 代码审查 | `pipeline_context.cpp:893-929`（Build 阶段）、`pipeline_context.cpp:1532-1540`（Animation 阶段）、`ui_task_scheduler.cpp:233-234`（Render 阶段） |
+| VM-02 | R002, AC-03, AC-04, AC-05 | 代码审查 | `frameworks/core/pipeline_ng/pipeline_context.cpp:893-929`（Build 阶段）、`frameworks/core/pipeline_ng/pipeline_context.cpp:1532-1540`（Animation 阶段）、`ui_task_scheduler.cpp:233-234`（Render 阶段） |
 | VM-03 | R003, AC-06, AC-07, AC-08 | 代码审查 | `frame_info.h:24-59`（TaskInfo/FrameInfo 结构体）、`ui_task_scheduler.cpp:168-169, 257-258`（AddTaskInfo 调用点） |
 | VM-04 | R004, AC-09, AC-10, AC-11 | 代码审查 | `jank_frame_report.cpp:112-116`（thread_local 单例）、`jank_frame_report.cpp:118-132`（构造函数初始化）、`jank_frame_report.cpp:134-149`（JankFrameRecord 计算） |
 | VM-05 | R006, AC-12 | 代码审查 | `jank_frame_report.cpp:25-33`（频率桶常量）、`jank_frame_report.cpp:50-74`（GetJankRange 实现） |
 | VM-06 | R005, R007, AC-13, AC-14 | 代码审查 | `jank_frame_report.cpp:160-187`（RecordJankStatus 跳过逻辑与 Trace 输出） |
 | VM-07 | R008, AC-15, AC-16 | 代码审查 | `jank_frame_report.cpp:245-258`（FlushRecord 上报流程）、`jank_frame_report.cpp:194-204`（ClearFrameJankRecord 重置） |
-| VM-08 | R009, AC-17, AC-20 | 代码审查 | `perf_interfaces.cpp:110-116`（Start 委托）、`perf_interfaces.cpp:123-134`（StartCommercial/EndCommercial 委托） |
+| VM-08 | R009, AC-17, AC-20 | 代码审查 | `adapter/ohos/osal/perf_interfaces.cpp:110-116`（Start 委托）、`adapter/ohos/osal/perf_interfaces.cpp:123-134`（StartCommercial/EndCommercial 委托） |
 | VM-09 | AC-18, AC-19 | 代码审查 | `perf_constants.h:22-186`（54 个场景 ID 常量）、`perf_monitor.h:35-49`（PerfActionType/PerfSourceType 枚举） |
-| VM-10 | R010, R011, AC-21 | 代码审查 | `perf_interfaces.cpp:27-37`（GetAceAppInfo）、`jank_frame_report.cpp:85-93`（ClockTimeCalibration）、`jank_frame_report.cpp:206-226`（SetFrameJankFlag/ClearFrameJankFlag 状态机） |
+| VM-10 | R010, R011, AC-21 | 代码审查 | `adapter/ohos/osal/perf_interfaces.cpp:27-37`（GetAceAppInfo）、`jank_frame_report.cpp:85-93`（ClockTimeCalibration）、`jank_frame_report.cpp:206-226`（SetFrameJankFlag/ClearFrameJankFlag 状态机） |
 
 ---
 
@@ -175,7 +213,7 @@ N/A，无新增 Public/System/InnerApi。
 
 ## 兼容性声明
 
-- **已有 API 行为变更:** 否 — 全部为框架内部类，无 Public/System API
+- **已有 API 行为变更:** 否 — FrameReport/Jank 为框架内部类；注意仓内已聚合 @ohos.arkui.performanceMonitor ETS/ANI 声明与 NAPI 模块（`interfaces/ets/ani/performanceMonitor/`），该公开接口面由性能监控能力承载，本 Feat 的帧报告路径无独立 Public API
 - **配置文件格式变更:** 否
 - **数据存储格式变更:** 否
 - **最低支持版本:** API 9
@@ -225,9 +263,9 @@ N/A，无新增 Public/System/InnerApi。
 | 特性 | 适用？ | 结论 | 关联场景 |
 |------|--------|------|----------|
 | 框架启动 | 否 | FrameReport::Init() 在管线初始化时按需调用，.so 加载失败不影响启动流程 | 无 |
-| 渲染管线 | 是 | FlushDirtyNodeUpdate、FlushAnimation、FlushRenderTask 三个关键路径插入 FrameReport 阶段钩子，均有 GetEnable() 守卫，禁用时零开销 | pipeline_context.cpp:893-929, 1532-1540, ui_task_scheduler.cpp:233-234 |
+| 渲染管线 | 是 | FlushDirtyNodeUpdate、FlushAnimation、FlushRenderTask 三个关键路径插入 FrameReport 阶段钩子，均有 GetEnable() 守卫，禁用时零开销 | frameworks/core/pipeline_ng/pipeline_context.cpp:893-929, 1532-1540, ui_task_scheduler.cpp:233-234 |
 | 组件系统 | 是 | JankFrameReport 的 SetFrameJankFlag/ClearFrameJankFlag 在滚动容器和动画组件中调用 | jank_frame_report.cpp:206-226 |
-| 前端桥接 | 是 | PerfInterfaces::Start/End 可在前端页面切换场景中调用 | perf_interfaces.cpp:110-116 |
+| 前端桥接 | 是 | PerfInterfaces::Start/End 可在前端页面切换场景中调用 | adapter/ohos/osal/perf_interfaces.cpp:110-116 |
 | 内存/功耗 | 否 | frameJankRecord_ 固定 8 元素向量，thread_local 仅在使用线程分配；.so 按需加载 | 无 |
 
 ---

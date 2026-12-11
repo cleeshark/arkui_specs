@@ -45,9 +45,9 @@
 
 ### US-1: SendCommand notify 同步命令模式
 
-- As a SA 工具开发者
-- I want SendCommand 通过 notifySendCommandFunction 在 UI 线程同步执行命令，确保命令在当前帧内完成
-- So that SA 工具可同步操控 UI 行为（如触发点击、滚动等），命令结果在当帧生效
+**作为** SA 工具开发者
+**我想要** SendCommand 通过 notifySendCommandFunction 在 UI 线程同步执行命令，确保命令在当前帧内完成
+**以便** SA 工具可同步操控 UI 行为（如触发点击、滚动等），命令结果在当帧生效
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -57,9 +57,9 @@
 
 ### US-2: SendCommandAsync 异步命令与错误码
 
-- As a SA 工具开发者
-- I want SendCommandAsync 通过 notifySendCommandAsyncFunction 在 UI 线程异步执行命令，返回错误码 11/12/13 标示不同失败类型
-- So that SA 工具可异步操控 UI 行为并根据错误码判断失败原因和后续策略
+**作为** SA 工具开发者
+**我想要** SendCommandAsync 通过 notifySendCommandAsyncFunction 在 UI 线程异步执行命令，返回错误码 11/12/13 标示不同失败类型
+**以便** SA 工具可异步操控 UI 行为并根据错误码判断失败原因和后续策略
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -71,9 +71,9 @@
 
 ### US-3: relaxedCommandFunction 宽松命令回退
 
-- As a 框架维护者
-- I want SaveRelaxedCommandFunction 注册的宽松命令回调不保证 UI 线程执行，作为 SendCommand 的宽松回退路径
-- So that 不严格需要 UI 线程同步的命令可走宽松路径，降低 UI 线程负载
+**作为** 框架维护者
+**我想要** SaveRelaxedCommandFunction 注册的宽松命令回调不保证 UI 线程执行，作为 SendCommand 的宽松回退路径
+**以便** 不严格需要 UI 线程同步的命令可走宽松路径，降低 UI 线程负载
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -83,9 +83,9 @@
 
 ### US-4: SyncRequestGuard 并发门控与语言查询
 
-- As a 框架并发安全维护者
-- I want SyncRequestGuard 通过 RAII CAS atomic_bool 保证同一时间仅一个请求执行，GetCurrentAbilityLanguageInfo 第二个并发请求立即返回失败
-- So that 防止多个 SA 进程同时发起同步语言查询导致 Pipeline 竞态
+**作为** 框架并发安全维护者
+**我想要** SyncRequestGuard 通过 RAII CAS atomic_bool 保证同一时间仅一个请求执行，GetCurrentAbilityLanguageInfo 第二个并发请求立即返回失败
+**以便** 防止多个 SA 进程同时发起同步语言查询导致 Pipeline 竞态
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -97,7 +97,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|----------|----------|------|
 | AC-1.1 | R-1 | TASK-SKELETON-4 | 集成测试 | 代码审查 |
 | AC-1.2 | R-2 | TASK-SKELETON-4 | 集成测试：mock null callback | 代码审查 |
@@ -130,14 +130,14 @@
 
 ## 验证映射
 
-| VM编号 | AC / 规则 | 验证手段 | 位置 / 用例名 |
+| 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |-------|----------|---------|---------------|
 | VM-1 | AC-1.1 / R-1 | 集成测试 | SendCommand notify 同步命令流程 |
 | VM-2 | AC-1.2 / R-2 | 集成测试 | mock null callback 返回错误码 11 |
 | VM-3 | AC-1.3 / R-4 | 集成测试 | keycode dispatch via sendCommandFunction_ |
-| VM-4 | AC-2.1..2.5 / R-1 / R-2 / R-3 | 单元测试 | SendCommandAsync 错误码 11/12/13 路径 |
-| VM-5 | AC-3.1..3.3 / R-5 | 代码评审 | relaxedCommandFunction 宽松路径对照 |
-| VM-6 | AC-4.1..4.5 / R-6 / R-7 | 单元测试 | SyncRequestGuard CAS + LAST_UNFINISH |
+| VM-4 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 / R-1 / R-2 / R-3 | 单元测试 | SendCommandAsync 错误码 11/12/13 路径 |
+| VM-5 | AC-3.1、AC-3.2、AC-3.3 / R-5 | 代码评审 | relaxedCommandFunction 宽松路径对照 |
+| VM-6 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5 / R-6 / R-7 | 单元测试 | SyncRequestGuard CAS + LAST_UNFINISH |
 
 ## API 变更分析
 
@@ -297,7 +297,7 @@ context-queries:
   - repo: "openharmony/ace_engine"
     query: "GetCurrentAbilityLanguageInfo + LAST_UNFINISH (ui_content_proxy.cpp:1402-1434)"
   - repo: "openharmony/ace_engine"
-    query: "InitUISessionManagerCallbacks ~25 回调注册 (ui_content_impl.cpp:6253-6378)"
+    query: "InitUISessionManagerCallbacks ~25 回调注册 (adapter/ohos/entrance/ui_content_impl.cpp:6253-6378)"
   - repo: "openharmony/ace_engine"
     query: "SaveForSendCommandFunction / SaveForSendCommandAsyncFunction / SaveRelaxedCommandFunction / SaveSendCommandFunction (ui_session_manager.h:130-131,248-249)"
   - repo: "openharmony/ace_engine"

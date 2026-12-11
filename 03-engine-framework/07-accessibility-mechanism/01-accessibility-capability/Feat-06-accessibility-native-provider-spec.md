@@ -26,7 +26,7 @@
 ## 输入文档
 
 - 设计文档：`03-engine-framework/07-accessibility-mechanism/01-accessibility-capability/design.md`
-- 源码定位：`adapter/ohos/osal/js_third_provider_interaction_operation.*`、`adapter/ohos/osal/js_accessibility_manager.cpp`、`frameworks/core/accessibility/native_interface_accessibility_provider.cpp`、`frameworks/core/pattern/xcomponent/xcomponent_pattern.cpp`、`frameworks/core/pattern/custom/custom_pattern.cpp`
+- 源码定位：`adapter/ohos/osal/js_third_provider_interaction_operation.*`、`adapter/ohos/osal/js_accessibility_manager.cpp`、`frameworks/core/accessibility/native_interface_accessibility_provider.cpp`、`frameworks/core/components_ng/pattern/xcomponent/xcomponent_pattern.cpp`、`frameworks/core/components_ng/pattern/custom_frame_node/custom_pattern.cpp`
 
 ## 用户故事
 
@@ -36,7 +36,7 @@
 **我想要** 注册 Provider + SessionAdapter 作为子树接入系统无障碍,
 **以便** 提供自绘无障碍树
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-1.1 | WHEN XComponent/Custom 的 ChildTreeCallback OnRegister 触发 THEN 创建 AccessibilityProvider + SessionAdapter，构造 `Registration{JS_THIRD_PROVIDER, hostNode, provider}` 调 `RegisterInteractionOperationAsChildTree` | 正常 |
 | AC-1.2 | WHEN Registration.operatorType=JS_THIRD_PROVIDER THEN `RegisterThirdProviderInteractionOperationAsChildTree` 构造 `JsThirdProviderInteractionOperation`，回灌 ThirdAccessibilityManager，注册到 hover 管理器与系统 SA | 正常 |
@@ -49,7 +49,7 @@
 **我想要** 从 ArkUI_NodeHandle 取得无障碍 Provider,
 **以便** 用 C API 注册自定义无障碍树
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-2.1 | WHEN `OH_ArkUI_NativeModule_GetNativeAccessibilityProvider` 节点为 ARKUI_NODE_CUSTOM THEN 返回 Provider 句柄 | 正常 |
 | AC-2.2 | WHEN 节点类型非 ARKUI_NODE_CUSTOM THEN 返回 ARKUI_ERROR_CODE_PARAM_INVALID | 异常 |
@@ -61,7 +61,7 @@
 **我想要** 查询/动作/事件经我的回调处理,
 **以便** 自治无障碍树
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-3.1 | WHEN 自绘组件路径查询 THEN provider→FindAccessibilityNodeInfosById 等，结果经 CopyNativeInfosToAccessibilityElementInfos（Transform+FillNodeConfig）转换 | 正常 |
 | AC-3.2 | WHEN 查询 mode 含 PREFETCH_RECURSIVE_CHILDREN_REDUCED THEN 自绘组件路径强制降级为 PREFETCH_RECURSIVE_CHILDREN | 边界 |
@@ -70,12 +70,12 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
 | AC-1.1 | R-1 | TASK-6 | 单测 | xcomponent_pattern.cpp:1220, custom_pattern.cpp:102 |
-| AC-1.2 | R-1 | TASK-6 | 单测 | js_accessibility_manager.cpp:8941 |
+| AC-1.2 | R-1 | TASK-6 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:8941 |
 | AC-1.3 | R-1 | TASK-6 | 单测 | xcomponent_pattern.cpp:1258 |
-| AC-1.4 | R-1 | TASK-6 | 单测 | xcomponent_pattern.cpp:1187, js_accessibility_manager.cpp:9136 |
+| AC-1.4 | R-1 | TASK-6 | 单测 | xcomponent_pattern.cpp:1187, adapter/ohos/osal/js_accessibility_manager.cpp:9136 |
 | AC-2.1 | R-2 | TASK-6 | 单测 | native_interface_accessibility.cpp:789 |
 | AC-2.2 | R-2 | TASK-6 | 单测 | native_interface_accessibility.cpp:807 |
 | AC-2.3 | R-3 | TASK-6 | 单测 | native_interface_accessibility_provider.cpp:159 |
@@ -97,9 +97,9 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.x（Provider 注册） | 单测：XComponent/Custom 注册链 | Registration 分发、双向补偿 |
-| VM-2 | AC-2.x（NDK Provider） | 单测：GetNativeAccessibilityProvider | Custom 限制、WithInstance 优先 |
-| VM-3 | AC-3.x（自绘路径限制） | 单测：JsThirdProviderInteractionOperation | REDUCED 降级、坐标、no-op |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4（Provider 注册） | 单测：XComponent/Custom 注册链 | Registration 分发、双向补偿 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3（NDK Provider） | 单测：GetNativeAccessibilityProvider | Custom 限制、WithInstance 优先 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4（自绘路径限制） | 单测：JsThirdProviderInteractionOperation | REDUCED 降级、坐标、no-op |
 
 ## API 变更分析
 
@@ -108,7 +108,7 @@
 | API 名称 | 开放范围 | 入参概要 | 返回值 | 错误码范围 | 功能描述 | 关联 AC |
 |----------|----------|----------|--------|-----------|----------|---------|
 | `OH_ArkUI_NativeModule_GetNativeAccessibilityProvider` (@since23) | Public(NDK) | node, provider* | int32_t | ARKUI_ERROR_CODE_* | 取 Provider（仅 Custom） | AC-2.1, AC-2.2 |
-| `ArkUI_AccessibilityProviderCallbacks` (@since13) / `...WithInstance` (@since15) | Public(NDK) | 7 回调表 | int32_t | NOT_REGISTERED/COPY_FAILED | Provider 回调注册 | AC-2.3, AC-3.1 |
+| `OH_ArkUI_AccessibilityProviderRegisterCallback`（@since13）/ `OH_ArkUI_AccessibilityProviderRegisterCallbackWithInstance`（@since15） | Public(NDK) | 7 回调表 | int32_t | NOT_REGISTERED/COPY_FAILED | Provider 回调注册 | AC-2.3, AC-3.1 |
 
 ### 变更/废弃 API
 
@@ -133,7 +133,7 @@
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
 | 应用自绘组件子树为"叶子" | SetChildTreeIdAndWinId/GetParentWindowId 为 no-op，不向上回灌 | AC-3.4 |
-| Provider 注册经共享 ChildTree 管道 | 以 `JS_THIRD_PROVIDER` operatorType 挂载（管道见 Feat-05） | AC-1.x |
+| Provider 注册经共享 ChildTree 管道 | 以 `JS_THIRD_PROVIDER` operatorType 挂载（管道见 Feat-05） | AC-1.1、AC-1.2、AC-1.3、AC-1.4 |
 
 ## 非功能性需求
 
@@ -153,9 +153,9 @@
 | 特性 | 适用？ | 结论 | 关联场景 |
 |------|--------|------|----------|
 | 无障碍 | 是 | 本特性即应用自绘组件 Provider 接入 | 全部 |
-| 多窗口/分屏 | 是 | childTreeId/windowId 编码、坐标 host 叠加 | AC-3.x |
-| 生态兼容 | 是 | 应用 Native 自绘节点接入 | AC-1.x, AC-2.x |
-| 版本升级 | 是 | Custom @since23、WithInstance @since15 | AC-2.x |
+| 多窗口/分屏 | 是 | childTreeId/windowId 编码、坐标 host 叠加 | AC-3.1、AC-3.2、AC-3.3、AC-3.4 |
+| 生态兼容 | 是 | 应用 Native 自绘节点接入 | AC-1.1、AC-1.2、AC-1.3、AC-1.4, AC-2.1、AC-2.2、AC-2.3 |
+| 版本升级 | 是 | Custom @since23、WithInstance @since15 | AC-2.1、AC-2.2、AC-2.3 |
 
 ## Spec 自审清单
 

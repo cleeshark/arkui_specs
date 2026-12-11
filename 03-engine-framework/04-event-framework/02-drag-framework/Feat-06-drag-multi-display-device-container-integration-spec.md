@@ -1,6 +1,6 @@
 # 特性规格
 
-## 概览
+## 概述
 
 | 字段 | 内容 |
 |---|---|
@@ -32,7 +32,9 @@
 
 ### US-1: 保留跨显示位置上下文
 
-作为拖拽目标开发者，我希望系统事件在跨窗口和显示器时保留窗口、显示器及全局显示坐标，以便命中和回调使用同一事件上下文。
+**作为** 拖拽目标开发者
+**我想要** 系统事件在跨窗口和显示器时保留窗口、显示器及全局显示坐标
+**以便** 命中和回调使用同一事件上下文
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -41,7 +43,9 @@
 
 ### US-2: 在不同容器中维持目标和预览
 
-作为多窗口应用开发者，我希望 SceneBoard、UIExtension 和子窗口的拖拽使用正确的根节点、容器和预览承载。
+**作为** 多窗口应用开发者
+**我想要** SceneBoard、UIExtension 和子窗口的拖拽使用正确的根节点、容器和预览承载
+**以便** 多容器场景下目标与预览保持一致
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -51,7 +55,9 @@
 
 ### US-3: 在窗口边界交接系统拖拽窗口
 
-作为系统拖拽集成方，我希望 ArkUI 预览与 MSDP 的系统拖拽窗口在离窗和边界条件下明确交接。
+**作为** 系统拖拽集成方
+**我想要** ArkUI 预览与 MSDP 的系统拖拽窗口在离窗和边界条件下明确交接
+**以便** 离窗与边界条件下拖拽会话交接明确
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -59,12 +65,12 @@
 | AC-3.2 | WHEN UIExtension 或文件夹子窗口边界被命中，THEN ArkUI 停止起拖动画并交接到系统拖拽窗口。 | 边界 |
 | AC-3.3 | WHEN 管理器交接系统拖拽窗口，THEN 它清理 ArkUI 子窗口预览、使菜单子窗口接收拖拽事件；MSDP 内部拖拽流程不属于 ArkUI 规格。 | 恢复 |
 
-## 验收追踪
+## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |---|---|---|---|---|
-| AC-1.1 | R-1 | Feat-06 | Adapter/Pipeline 单元测试 | `ace_view_ohos.cpp:376-413`; `pipeline_context.cpp:6248-6275` |
-| AC-1.2 | R-2 | Feat-06 | 事件字段断言 | `pointer_event.h:77-95,120-162`; `drag_drop_manager.cpp:2318-2358` |
+| AC-1.1 | R-1 | Feat-06 | Adapter/Pipeline 单元测试 | `ace_view_ohos.cpp:376-413`; `frameworks/core/pipeline_ng/pipeline_context.cpp:6248-6275` |
+| AC-1.2 | R-2 | Feat-06 | 事件字段断言 | `frameworks/core/event/pointer_event.h:77-95,120-162`; `drag_drop_manager.cpp:2318-2358` |
 | AC-2.1 | R-3 | Feat-06 | SceneBoard mock 测试 | `drag_drop_manager.cpp:322-339,742-773` |
 | AC-2.2 | R-4 | Feat-06 | 容器分支测试 | `drag_drop_manager.cpp:1160-1171` |
 | AC-2.3 | R-5 | Feat-06 | Host 子窗口测试 | `drag_drop_manager_test_ng_plus.cpp:785-876` |
@@ -87,10 +93,10 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |---|---|---|---|
-| VM-1 | R-1、R-2 | Adapter 与事件对象单测 | action 映射、坐标和 `displayId` 保留 |
-| VM-2 | R-3、R-4 | SceneBoard/UIExtension mock 测试 | 根节点和上一目标状态 |
-| VM-3 | R-5 | `DoDragStartAnimationVsyncTime002` | 子窗口不接收事件时使用主 Pipeline VSync |
-| VM-4 | R-6、R-7 | Manager/InteractionInterface mock 测试 | Leave、预览清理和系统窗口可见性交接 |
+| VM-1 | AC-1.1、AC-1.2 | Adapter 与事件对象单测 | action 映射、坐标和 `displayId` 保留 |
+| VM-2 | AC-2.1、AC-2.2 | SceneBoard/UIExtension mock 测试 | 根节点和上一目标状态 |
+| VM-3 | AC-2.3 | `DoDragStartAnimationVsyncTime002` | 子窗口不接收事件时使用主 Pipeline VSync |
+| VM-4 | AC-3.1、AC-3.2、AC-3.3 | Manager/InteractionInterface mock 测试 | Leave、预览清理和系统窗口可见性交接 |
 
 ## API 变更分析
 
@@ -126,7 +132,7 @@
 | 系统事件入口 | MMI 事件必须经 `AceViewOhos` 和 `PipelineContext` 进入 Manager，不以 `DragDropProxy` 取代主系统事件链。 | AC-1.1 |
 | 坐标保真 | 窗口、显示器、全局显示坐标及目标显示 ID 必须作为同一 `DragPointerEvent` 上下文传递。 | AC-1.2 |
 | 容器归属 | 子窗口 overlay 通过父容器取得菜单子窗口；SceneBoard 使用 `WindowScene` 根。 | AC-2.1、AC-2.3 |
-| MSDP 边界 | ArkUI 仅经 `InteractionInterface` 交接系统窗口；不定义 MSDP 内部会话行为。 | AC-3.1~AC-3.3 |
+| MSDP 边界 | ArkUI 仅经 `InteractionInterface` 交接系统窗口；不定义 MSDP 内部会话行为。 | AC-3.1、AC-3.2、AC-3.3 |
 
 ## 非功能性需求
 
@@ -140,7 +146,7 @@
 
 | 设备类型 | 行为差异 | 规格/约束 | 验证方式 | 证据 |
 |---|---|---|---|---|
-| 手机 | 单窗口或普通子窗口按事件中的窗口/显示器坐标处理。 | 不虚构跨显示 API。 | Manager mock | `pointer_event.h:77-95` |
+| 手机 | 单窗口或普通子窗口按事件中的窗口/显示器坐标处理。 | 不虚构跨显示 API。 | Manager mock | `frameworks/core/event/pointer_event.h:77-95` |
 | 平板/外接显示 | 使用系统输入提供的 `displayId` 与全局显示坐标；目标解析仍在当前容器内完成。 | 显示器拓扑由系统侧提供。 | Adapter/Manager 集成测试 | `ace_view_ohos.cpp:376-413`; `drag_drop_manager.cpp:2340-2358` |
 | 折叠屏 | 折叠状态会影响文件夹子窗口边界路径；扩展状态不走该边界条件。 | 仅陈述现有 `FoldStatus::EXPAND` 分支。 | 边界 mock | `drag_drop_manager.cpp:3517-3539` |
 | UIExtension/SceneBoard | 有专用根节点、目标复位和边界交接分支。 | 不与普通窗口分支混用。 | 容器 mock | `drag_drop_manager.cpp:742-773,1160-1171,3541-3564` |
@@ -152,7 +158,7 @@
 | 无障碍 | 否 | 本 Feat 未新增无障碍节点或语义。 | N/A |
 | 大字体 | 否 | 未改变文本/布局属性。 | N/A |
 | 深色模式 | 否 | 未新增颜色或主题决策。 | N/A |
-| 多窗口/分屏 | 是 | SceneBoard、子窗口、UIExtension 和系统窗口交接属于本 Feat 范围。 | AC-2.1~AC-3.3 |
+| 多窗口/分屏 | 是 | SceneBoard、子窗口、UIExtension 和系统窗口交接属于本 Feat 范围。 | AC-2.1、AC-2.2、AC-2.3、AC-3.1、AC-3.2、AC-3.3 |
 | 多用户 | 否 | 未在 ace_engine 中发现本 Feat 专用多用户分支。 | N/A |
 | 版本升级 | 是 | 仅标注既有公开 API 版本不因本内部集成而改变。 | 兼容性声明 |
 | 生态兼容 | 是 | 系统拖拽会话语义仍由 MSDP 负责，ArkUI 保持 `InteractionInterface` 边界。 | AC-3.3 |

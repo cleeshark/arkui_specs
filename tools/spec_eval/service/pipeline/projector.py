@@ -31,6 +31,12 @@ from ..store.repositories import (
     RefreshTargetRepository,
 )
 from ..store.sqlite_store import SqliteStore
+from .history_context import (
+    HISTORY_CONTEXT_FILENAME,
+    HISTORY_DISPOSITIONS_FILENAME,
+    load_history_dispositions,
+    write_history_context,
+)
 
 
 def enqueue_projection(
@@ -191,10 +197,25 @@ def _update_finding_ledger(
     request: dict[str, Any],
     events: EventRepository,
 ) -> None:
-    """Upsert findings from the completed run into the Ledger."""
+    """Merge the completed run's findings and history dispositions (0.2.1 S3/S4).
+
+    The selected run's semantic result lives in the immutable archive
+    (``semantic-result-{run_id}.json``); the old ``aggregate_dir`` path is kept
+    as a fallback for archives produced before 0.2.1. Dispositions are applied
+    before the upserts so a re-discovered finding resurrects over a refuted
+    status, and ``mark_resolved`` stays the server-authoritative last word.
+    """
     import json as _json
 
-    semantic_path = aggregate_dir / "semantic-result.json"
+    archive_dir = Path(str(request.get("archive_dir", "")))
+    selected_run_id = str(request.get("selected_run_id", ""))
+    semantic_path = (
+        archive_dir / f"semantic-result-{selected_run_id}.json"
+        if archive_dir.is_dir() and selected_run_id
+        else None
+    )
+    if semantic_path is None or not semantic_path.is_file():
+        semantic_path = aggregate_dir / "semantic-result.json"
     if not semantic_path.is_file():
         return
     try:
@@ -205,6 +226,10 @@ def _update_finding_ledger(
     run_id = str(request.get("selected_run_id", job.job_id))
     executor = str(job.executor_config.get("type", "unknown")) if job.executor_config else "unknown"
     ledger = FindingLedgerRepository(store)
+
+    applied = _apply_history_dispositions(
+        ledger, job=job, archive_dir=archive_dir, run_id=run_id,
+    )
 
     current_finding_ids: set[str] = set()
     for criterion in semantic.get("criterion_results", []):
@@ -229,10 +254,57 @@ def _update_finding_ledger(
         "func_id": job.func_id,
         "upserted": len(current_finding_ids),
         "resolved": resolved,
+        "dispositions_applied": applied,
     })
 
     # Generate history-context.json for future aggregation runs (S4)
     _write_history_context(ledger, job.func_id, aggregate_dir)
+
+
+def _apply_history_dispositions(
+    ledger: FindingLedgerRepository,
+    *,
+    job: Job,
+    archive_dir: Path,
+    run_id: str,
+) -> dict[str, int]:
+    """Apply the run's model history dispositions to the Ledger (0.2.1 S4).
+
+    Reads the archived ``history-dispositions.json`` sidecar written at
+    publish time. Exit actions (refuted/superseded/out_of_scope) additionally
+    require non-empty ``evidence_ids`` — the deterministic second guard behind
+    the MAJOR typed validation, so an unevidenced refutation can never empty
+    the active ledger set. Every accepted row is recorded in
+    ``disposition_history`` for convergence flip observation.
+    """
+    dispositions = load_history_dispositions(
+        archive_dir / HISTORY_DISPOSITIONS_FILENAME
+    )
+    counts = {"accepted": 0, "rejected": 0}
+    for row in dispositions:
+        finding_id = row.get("finding_ref")
+        action = row.get("disposition")
+        if not isinstance(finding_id, str) or not isinstance(action, str):
+            counts["rejected"] += 1
+            continue
+        evidence_ids = row.get("evidence_ids")
+        has_evidence = (
+            isinstance(evidence_ids, list)
+            and any(isinstance(item, str) and item for item in evidence_ids)
+        )
+        if action in FindingLedgerRepository.EXIT_ACTIONS and not has_evidence:
+            counts["rejected"] += 1
+            continue
+        if ledger.apply_disposition(
+            finding_id=finding_id,
+            action=action,
+            run_id=run_id,
+            basis=str(row.get("basis", "")),
+        ):
+            counts["accepted"] += 1
+        else:
+            counts["rejected"] += 1
+    return counts
 
 
 def _write_history_context(
@@ -241,30 +313,7 @@ def _write_history_context(
     aggregate_dir: Path,
 ) -> None:
     """Write history-context.json from active Ledger entries (S4)."""
-    import json as _json
-
-    active = ledger.get_active(func_id)
-    context = {
-        "active_findings": [
-            {
-                "finding_id": row["finding_id"],
-                "criterion_id": row["criterion_id"],
-                "severity": row["severity"],
-                "message": row["message"],
-                "confirmation_count": row["confirmation_count"],
-                "executor_set": _json.loads(row.get("executor_set") or "[]"),
-                "first_seen_run_id": row["first_seen_run_id"],
-                "last_confirmed_run_id": row.get("last_confirmed_run_id"),
-            }
-            for row in active
-        ],
-        "pending_questions": [],
-    }
-    context_path = aggregate_dir / "history-context.json"
-    try:
-        context_path.write_text(
-            _json.dumps(context, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
-    except OSError:
-        pass
+    write_history_context(
+        aggregate_dir / HISTORY_CONTEXT_FILENAME,
+        ledger.get_active(func_id),
+    )

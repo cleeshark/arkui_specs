@@ -15,9 +15,23 @@ worker pool. The dispatcher only runs jobs it is handed; this decides *when* and
   token usage (all consumption, from ``executor_calls``) is still under its
   quota. When one is exhausted it fails over to the next; the run only stops when
   all executors in the chain are exhausted. Reset is daily (local midnight).
-* **Failure skip** — a FuncID whose most recent job is ``failed``/``cancelled`` is
-  skipped and never auto-retried; it becomes eligible again once a human retries
-  it (its latest job leaves the terminal-failed state).
+  The chain may contain executor *instances* (``claude:zai``) — several CLIs of
+  one type, e.g. with different ``~/.claude/settings-*.json`` config files —
+  each with its own ``executor_params`` entry and its own ``executor_quota``
+  bucket; usage is accounted per instance, not per type.
+* **Failure skip with TTL** — a FuncID whose most recent job is
+  ``failed``/``cancelled`` is skipped so one run does not keep dispatching the
+  same failing task. The skip marker expires after ``failure_skip_ttl_seconds``
+  (default one day, counted from the failed job's terminal time), after which
+  the FuncID becomes auto-eligible again; ``0`` disables the skip entirely. An
+  explicit retry still clears the marker immediately (the retried job leaves
+  the terminal-failed state).
+* **Daily failure limit** — auto-scheduled jobs that enter ``failed`` *after
+  reaching model processing* (at least one executor call) are counted since
+  local midnight. Failures in pre-processing — before any executor call (e.g.
+  evidence packaging or staged-run bootstrap) — cost no tokens and do not
+  consume the breaker budget. Once the configured limit is reached, no new jobs
+  are dispatched until the next day; already-running jobs are not cancelled.
 
 Selection order per dispatch: freshness tier ``MISSING > EXPIRED > EXPIRING >
 FRESH`` (EXPIRED = EXPIRED_TIME or STALE_INPUT), FuncID ascending within a tier,
@@ -37,6 +51,7 @@ from typing import Any
 
 from .. import freshness as F
 from ..domain import states as S
+from ..settings import split_agent_instance
 
 LOGGER = logging.getLogger(__name__)
 
@@ -139,7 +154,17 @@ class AutoScheduler:
 
     # --- dispatch loop ----------------------------------------------------
     def _dispatch_due(self, config, now: datetime) -> None:
-        usage = self._usage_repo.usage_by_executor_since(self._day_start_iso(now))
+        day_start = self._day_start_iso(now)
+        failure_count = self._jobs_repo.auto_scheduled_failure_count_since(day_start)
+        if failure_count >= config.daily_failure_limit:
+            self._run_active = False
+            self._active_executor = None
+            self._last_error = (
+                "daily failure limit reached "
+                f"({failure_count}/{config.daily_failure_limit})"
+            )
+            return
+        usage = self._usage_repo.usage_by_executor_since(day_start)
         while len(self._inflight) < max(1, config.parallel_tasks):
             executor = self._select_executor(config, usage)
             if executor is None:
@@ -148,13 +173,16 @@ class AutoScheduler:
                 self._active_executor = None
                 return
             self._active_executor = executor
-            func_id = self._select_next_func(config)
+            func_id = self._select_next_func(config, now=now)
             if func_id is None:
                 if not self._inflight:
                     self._run_active = False
                 return  # wait for in-flight jobs to finish / free a slot
             try:
-                result = self._app.refresh_function(func_id=func_id, agent_id=executor)
+                agent_params = config.executor_params.get(executor) or None
+                result = self._app.refresh_function(
+                    func_id=func_id, agent_id=executor, agent_params=agent_params
+                )
             except Exception as exc:  # noqa: BLE001 - one func must not stall the run
                 self._skipped_this_run.add(func_id)
                 self._last_error = f"{func_id}: {exc}"
@@ -162,6 +190,15 @@ class AutoScheduler:
                 continue
             self._inflight[result.job.job_id] = func_id
             self._last_dispatched = func_id
+            try:
+                self._jobs_repo.mark_auto_scheduled(
+                    result.job.job_id, executor=executor
+                )
+            except Exception as exc:  # noqa: BLE001 - the dispatched job is already live
+                self._last_error = f"{func_id}: cannot persist scheduler marker: {exc}"
+                LOGGER.exception(
+                    "cannot mark auto-scheduled job %s", result.job.job_id
+                )
 
     def _select_executor(self, config, usage: dict[str, int]) -> str | None:
         chain = config.executor_priority or (self._app.default_agent,)
@@ -172,8 +209,8 @@ class AutoScheduler:
                 return name
         return None
 
-    def _select_next_func(self, config) -> str | None:
-        skip = self._skip_funcs()
+    def _select_next_func(self, config, *, now: datetime | None = None) -> str | None:
+        skip = self._skip_funcs(config, now=now)
         candidates: list[tuple[int, str, str]] = []
         for func in self._app.list_functions():
             func_id = func["func_id"]
@@ -203,8 +240,21 @@ class AutoScheduler:
             if job.status in S.TERMINAL_STATES:
                 self._inflight.pop(job_id, None)
 
-    def _skip_funcs(self) -> set[str]:
-        """FuncIDs whose most recent job is terminal-failed/cancelled."""
+    def _skip_funcs(self, config, *, now: datetime | None = None) -> set[str]:
+        """FuncIDs whose most recent job is terminal-failed/cancelled in the TTL window.
+
+        The skip is a cooldown, not a blacklist: it only covers failures whose
+        terminal time is within ``config.failure_skip_ttl_seconds`` of ``now``,
+        so a func that keeps failing is retried at most once per TTL period
+        instead of being excluded until a human intervenes. A TTL of ``0``
+        disables the skip. An explicit retry (``Dispatcher.retry``) resets the
+        same job to ``queued``, which also leaves this set immediately.
+        """
+        ttl = int(config.failure_skip_ttl_seconds)
+        if ttl <= 0:
+            return set()
+        now = now or datetime.now().astimezone()
+        cutoff = now - timedelta(seconds=ttl)
         latest: dict[str, Any] = {}
         for job in self._jobs_repo.list_jobs(limit=100_000):
             prev = latest.get(job.func_id)
@@ -214,18 +264,25 @@ class AutoScheduler:
             func_id
             for func_id, job in latest.items()
             if job.status in _SKIP_STATUSES
+            and (self._parse_utc(job.updated_at) or now) >= cutoff
         }
 
     def _executor_identity(self, agent_id: str) -> str:
-        """Map an agent id (``codex``) to the stored executor identity (``codex-cli``).
+        """Map a config executor id to the stored executor identity.
 
-        ``executor_calls.executor`` records the executor ``type``, so quota
-        accounting must key on that, not the short agent id.
+        ``executor_calls.executor`` records the executor ``type`` for base
+        agents (``codex`` -> ``codex-cli``) and ``<type>:<label>`` for
+        instances (``claude:zai`` -> ``claude-cli:zai``), so quota accounting
+        must apply the same mapping instead of keying on the short agent id.
         """
+        base, label = split_agent_instance(agent_id)
         try:
-            return str(self._app.resolve_executor_config(agent_id).get("type", agent_id))
+            type_name = str(
+                self._app.resolve_executor_config(base).get("type", base)
+            )
         except Exception:  # noqa: BLE001 - unknown agent -> use the id verbatim
-            return agent_id
+            type_name = base
+        return f"{type_name}:{label}" if label else type_name
 
     @staticmethod
     def _day_start_iso(now: datetime) -> str:
@@ -234,12 +291,26 @@ class AutoScheduler:
         midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
         return midnight.astimezone(timezone.utc).isoformat(timespec="seconds")
 
+    @staticmethod
+    def _parse_utc(value: str) -> datetime | None:
+        """Parse a store ISO timestamp; None when it is not a valid timestamp."""
+        try:
+            parsed = datetime.fromisoformat(value)
+        except (TypeError, ValueError):
+            return None
+        return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+
     # --- observability ----------------------------------------------------
     def status(self, *, now: datetime | None = None) -> dict[str, Any]:
         now = now or datetime.now().astimezone()
         with self._lock:
             config = self._config_repo.get()
-            usage = self._usage_repo.usage_by_executor_since(self._day_start_iso(now))
+            day_start = self._day_start_iso(now)
+            usage = self._usage_repo.usage_by_executor_since(day_start)
+            failure_count = self._jobs_repo.auto_scheduled_failure_count_since(day_start)
+            pre_model_count = (
+                self._jobs_repo.auto_scheduled_pre_model_failure_count_since(day_start)
+            )
             chain = config.executor_priority or (self._app.default_agent,)
             executors = [
                 {
@@ -259,12 +330,18 @@ class AutoScheduler:
                 ],
                 "inflight_count": len(self._inflight),
                 "parallel_tasks": config.parallel_tasks,
+                "daily_failure_count": failure_count,
+                "pre_model_failure_count": pre_model_count,
+                "daily_failure_limit": config.daily_failure_limit,
+                "failure_limit_reached": failure_count >= config.daily_failure_limit,
                 "start_times": list(config.start_times),
                 "next_start_time": self._next_start_time(config, now),
+                "failure_skip_ttl_seconds": config.failure_skip_ttl_seconds,
                 "last_dispatched_func": self._last_dispatched,
                 "last_error": self._last_error,
                 "executors": executors,
-                "quota_window_start": self._day_start_iso(now),
+                "quota_window_start": day_start,
+                "failure_window_start": day_start,
             }
 
     def _next_start_time(self, config, now: datetime) -> str | None:

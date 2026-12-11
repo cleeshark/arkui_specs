@@ -34,7 +34,7 @@
 **我想要** 按 forward/backward/last 方向在可读节点间移动无障碍焦点,
 **以便** 顺序朗读内容
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-1.1 | WHEN SA 以 direction=FORWARD 发起 FocusMoveSearchWithCondition THEN `AccessibilityFocusStrategy::FindNextReadableNode` 以先序遍历搜索下一可读节点 | 正常 |
 | AC-1.2 | WHEN direction=BACKWARD THEN `FindPrevReadableNode` 以逆先序（右→左→根）搜索 | 正常 |
@@ -48,7 +48,7 @@
 **我想要** 焦点移动遇到可滚动边界时触发滚动祖先,
 **以便** 到达当前视口外的内容
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-2.1 | WHEN forward 搜索到可向前滚动祖先边界 THEN 返回 FIND_FAIL_IN_SCROLL 并把 targetNode=parent 返回，由 SA 决策滚动 | 正常 |
 | AC-2.2 | WHEN direction=GET_FORWARD_SCROLL_ANCESTOR/GET_BACKWARD_SCROLL_ANCESTOR/GET_SCROLLABLE_ANCESTOR THEN `ProcessGetScrollAncestor` 返回对应可滚动祖先 | 正常 |
@@ -61,7 +61,7 @@
 **我想要** 焦点移动正确处理子树容器、嵌入目标与虚拟节点,
 **以便** 跨树/跨进程焦点移动
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-3.1 | WHEN 节点为子树容器（IsChildTreeContainer，childTreeId>0）且未 bypassDescendants THEN 返回 FIND_CHILDTREE，由 SA 下钻子树 | 正常 |
 | AC-3.2 | WHEN 节点为嵌入目标（IsEmbededTarget）THEN 返回 FIND_EMBED_TARGET | 正常 |
@@ -74,7 +74,7 @@
 **我想要** 通过 nextFocusInspectorKey 自定义焦点移动顺序,
 **以便** 控制读屏导航路径
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-4.1 | WHEN 设置 nextFocus 关系且 forward 搜索 THEN `TryJumpToNextFocusTarget` 沿用户关系跳转（要求 descendantMode 匹配） | 正常 |
 | AC-4.2 | WHEN nextFocus/prevFocus 关系构成环 THEN 环检测命中即 skip 并记录 cycle | 异常 |
@@ -82,7 +82,7 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
 | AC-1.1 | R-1 | TASK-3 | 单测 | accessibility_focus_strategy.cpp:599 |
 | AC-1.2 | R-1 | TASK-3 | 单测 | accessibility_focus_strategy.cpp:797 |
@@ -119,10 +119,10 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.x（方向算法） | 单测：`accessibility_focus_strategy_*` | 先序/逆先序/FIND_LAST、不回绕 |
-| VM-2 | AC-2.x（滚动祖先/可读性） | 单测 | FIND_FAIL_IN_SCROLL、CanAccessibilityFocus |
-| VM-3 | AC-3.x（子树/嵌入/虚拟） | 单测 | FIND_CHILDTREE/EMBED_TARGET、虚拟节点替换 |
-| VM-4 | AC-4.x（自定义关系） | 单测 | descendantMode 跳转、环检测、zIndex 排序 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | 单测：`accessibility_focus_strategy_*` | 先序/逆先序/FIND_LAST、不回绕（方向算法） |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4 | 单测 | FIND_FAIL_IN_SCROLL、CanAccessibilityFocus（滚动祖先/可读性） |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4 | 单测 | FIND_CHILDTREE/EMBED_TARGET、虚拟节点替换（子树/嵌入/虚拟） |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3 | 单测 | descendantMode 跳转、环检测、zIndex 排序（自定义关系） |
 
 ## API 变更分析
 

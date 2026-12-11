@@ -48,6 +48,8 @@ from spec_eval.kernel.normalize import (
     normalize_observation,
     project_observation_derived_fields,
     semantic_finding_id,
+    strip_dangling_finding_evidence,
+    reconcile_aggregation_findings,
 )
 from spec_eval.kernel.schema_gen import build_envelope_schema
 from spec_eval.kernel.validate import (
@@ -273,12 +275,34 @@ class SchemaGenerationTest(unittest.TestCase):
             agg["$defs"]["criterionJudgment"]["properties"]["conclusion"]["enum"],
             list(K.SEMANTIC_CONCLUSIONS),
         )
+        self.assertEqual(
+            agg["$defs"]["historyDisposition"]["properties"]["disposition"]["enum"],
+            list(K.HISTORY_DISPOSITION_ACTIONS),
+        )
         policy_ids = agg["$defs"]["policyBasis"]["properties"]["criterion_id"]
         self.assertEqual(policy_ids["enum"], list(K.POLICY_BASIS_CRITERION_IDS))
         policy_rows = agg["$defs"]["aggregationPayload"]["properties"][
             "outcome_policy_bases"
         ]
         self.assertEqual(policy_rows["minItems"], 6)
+
+    def test_history_disposition_schema_shape(self) -> None:
+        agg = build_envelope_schema("aggregation")
+        defs = agg["$defs"]
+        self.assertNotIn("historyDisposition", build_envelope_schema("observation")["$defs"])
+        disposition = defs["historyDisposition"]
+        self.assertEqual(
+            disposition["properties"]["finding_ref"]["pattern"],
+            K.SEM_FINDING_ID_PATTERN,
+        )
+        self.assertEqual(disposition["required"], list(K.HISTORY_DISPOSITION_FIELDS))
+        self.assertFalse(disposition["additionalProperties"])
+        payload_prop = defs["aggregationPayload"]["properties"]["history_dispositions"]
+        self.assertEqual(payload_prop["type"], ["array", "null"])
+        self.assertEqual(payload_prop["items"]["$ref"], "#/$defs/historyDisposition")
+        self.assertEqual(
+            validate_strict_output_schema(agg), []
+        )
 
     def test_observation_schema_constrains_run_local_criterion_ids(self) -> None:
         schema = build_envelope_schema(
@@ -1125,6 +1149,180 @@ class ValidateObservationTest(unittest.TestCase):
             membership_errors[0].repairability, SERVICE_NORMALIZATION
         )
 
+    def test_adverse_observation_reports_missing_defect_fields_together(self) -> None:
+        # issue #97: the masked elif surfaced primary_criterion_id only after
+        # a repair round had filled defect_key, so a candidate missing both
+        # fields burned the single Correction turn on half the violations and
+        # died CORRECTION_INVALID_TERMINAL.  Both paths must be reported in
+        # one validation pass.
+        document = copy.deepcopy(self.document)
+        observation = document["observations"][0]
+        observation["local_outcome"] = "CONFLICT"
+        observation["defect_key"] = None
+        observation["primary_criterion_id"] = None
+        errors = [
+            error for error in validate_observation_document(
+                document, valid_criterion_ids=CRITERIA
+            )
+            if error.code == "DEFECT_KEYS_INVALID"
+        ]
+        paths = {error.path for error in errors}
+        self.assertIn("observation.observations[0].defect_key", paths)
+        self.assertIn("observation.observations[0].primary_criterion_id", paths)
+        self.assertTrue(
+            all(error.repairability == SERVICE_NORMALIZATION for error in errors)
+        )
+
+    def test_claim_without_evidence_reports_required_missing(self) -> None:
+        # issue #98: the skill preflight requires evidence for every non-NV
+        # outcome, but the kernel had no such rule — a correction could trade
+        # an unknown reference for an empty citation list that only the
+        # preflight would reject.  The kernel gates must see the same rule.
+        document = copy.deepcopy(self.document)
+        claim = document["claim_reviews"][0]
+        claim["local_outcome"] = "SUPPORTED"
+        claim["evidence_ids"] = []
+        self.assertIn("EVIDENCE_REQUIRED_MISSING", self._codes(document))
+
+    def test_unit_without_evidence_reports_required_missing(self) -> None:
+        document = copy.deepcopy(self.document)
+        claim = document["claim_reviews"][0]
+        claim["local_outcome"] = "SUPPORTED"
+        unit = claim["unit_reviews"][0]
+        unit["local_outcome"] = "SUPPORTED"
+        unit["evidence_ids"] = []
+        errors = validate_observation_document(
+            document, valid_criterion_ids=CRITERIA
+        )
+        unit_errors = [
+            error for error in errors
+            if error.code == "EVIDENCE_REQUIRED_MISSING"
+        ]
+        self.assertTrue(unit_errors)
+        self.assertTrue(all(e.entity_type == "unit" for e in unit_errors))
+
+    def test_nv_claim_without_evidence_keeps_inspection_rule_only(self) -> None:
+        document = copy.deepcopy(self.document)
+        document["claim_reviews"][0]["evidence_ids"] = []
+        errors = validate_observation_document(
+            document, valid_criterion_ids=CRITERIA
+        )
+        codes = [error.code for error in errors]
+        self.assertNotIn("EVIDENCE_REQUIRED_MISSING", codes)
+        self.assertIn("NV_INSPECTION_EVIDENCE_MISSING", codes)
+
+    def test_dropped_observation_evidence_is_rehosted_for_claims(self) -> None:
+        # issue #98 (job 17a7dab3): an observation with empty claim_ids is
+        # dropped, but a claim may legitimately cite evidence that only the
+        # dropped observation hosted.  The claim-only attachment must consider
+        # surviving hosts only, otherwise the citation resolves to an EV id
+        # defined nowhere and the Correction turn is forced into clearing it.
+        judgment = _judgment(self.evidence_rel)
+        judgment["evidence_declarations"].append({
+            "key": "e3",
+            "type": "spec_location",
+            "path": self.evidence_rel,
+            "lines": "2-2",
+            "description": "Shared frozen evidence cited only by a claim.",
+        })
+        judgment["claim_reviews"][1]["evidence_refs"] = ["e3"]
+        judgment["claim_reviews"][1]["unit_reviews"][0]["evidence_refs"] = ["e3"]
+        judgment["observations"].append({
+            "criterion_ids": [],
+            "check_ids": [],
+            "claim_ids": [],
+            "local_outcome": "SUPPORTED",
+            "breadth": "feat_core",
+            "contract_family": "synthetic-contract",
+            "fact": "Evidence-only observation dropped for empty claim_ids.",
+            "defect_key": None,
+            "primary_criterion_id": None,
+            "evidence_refs": ["e3"],
+        })
+        base = normalize_observation(
+            self.template, judgment, repo_root=self.root
+        )
+        assert base.document is not None
+        document = base.document
+        self.assertEqual(len(document["observations"]), 1)
+        hosted = {
+            evidence.get("evidence_id")
+            for evidence in document["observations"][0]["evidence"]
+        }
+        claim = document["claim_reviews"][1]
+        self.assertTrue(claim["evidence_ids"])
+        self.assertLessEqual(set(claim["evidence_ids"]), hosted)
+        unit = claim["unit_reviews"][0]
+        self.assertLessEqual(set(unit["evidence_ids"]), hosted)
+        self.assertEqual(
+            [
+                error.code for error in validate_observation_document(
+                    document, valid_criterion_ids=CRITERIA
+                )
+                if error.code == "EVIDENCE_KEY_UNKNOWN"
+            ],
+            [],
+        )
+
+    def test_adverse_claim_without_defect_keys_reports_required(self) -> None:
+        # issue #101: the skill preflight requires CONFLICT/MISSING claims to
+        # keep non-empty defect_keys; without the kernel-side mirror a
+        # correction could clear the ownership, pass every kernel gate, and
+        # kill the whole job at the preflight.  Both gates must see both
+        # directions of the invariant.
+        document = copy.deepcopy(self.document)
+        claim = document["claim_reviews"][1]
+        claim["local_outcome"] = "CONFLICT"
+        claim["defect_keys"] = []
+        errors = validate_observation_document(
+            document, valid_criterion_ids=CRITERIA
+        )
+        required = [
+            error for error in errors
+            if error.code == "DEFECT_KEYS_REQUIRED"
+        ]
+        self.assertEqual(len(required), 1)
+        self.assertEqual(required[0].entity_id, "Feat-01/AC-2")
+        self.assertEqual(required[0].repairability, SERVICE_NORMALIZATION)
+        # A supported claim with empty keys stays clean.
+        self.assertNotIn(
+            "DEFECT_KEYS_REQUIRED", self._codes(copy.deepcopy(self.document))
+        )
+
+    def test_invented_observation_outcome_and_breadth_flagged(self) -> None:
+        # issue #111 (job c3f7b3db): a correction appended an observation
+        # with the invented enum value "PARTIAL"; the kernel had no
+        # observation-row outcome/breadth check, so the row passed every
+        # kernel gate and the preflight rejected the whole job.  Both gates
+        # must see both fields.
+        document = copy.deepcopy(self.document)
+        observation = document["observations"][0]
+        observation["local_outcome"] = "PARTIAL"
+        observation["breadth"] = "partial_core"
+        errors = validate_observation_document(
+            document, valid_criterion_ids=CRITERIA
+        )
+        outcome_errors = [
+            error for error in errors
+            if error.code == "OBSERVATION_OUTCOME_INVALID"
+        ]
+        paths = {error.path for error in outcome_errors}
+        self.assertIn("observation.observations[0].local_outcome", paths)
+        self.assertIn("observation.observations[0].breadth", paths)
+        self.assertTrue(
+            all(error.repairability == SERVICE_NORMALIZATION for error in outcome_errors)
+        )
+        # Legal values stay clean.
+        self.assertNotIn(
+            "OBSERVATION_OUTCOME_INVALID",
+            [
+                error.code
+                for error in validate_observation_document(
+                    copy.deepcopy(self.document), valid_criterion_ids=CRITERIA
+                )
+            ],
+        )
+
     def test_unit_claim_outcome_conflict(self) -> None:
         document = copy.deepcopy(self.document)
         document["claim_reviews"][1]["unit_reviews"][0]["local_outcome"] = "CONFLICT"
@@ -1296,6 +1494,7 @@ class NormalizeAggregationTest(unittest.TestCase):
                     for criterion_id in CRITERIA[1:]
                 ],
             ],
+            "history_dispositions": [],
             "notes": [],
         }
 
@@ -1320,7 +1519,9 @@ class NormalizeAggregationTest(unittest.TestCase):
         judgment = self._judgment()
         judgment["criterion_results"][0]["evidence_ids"] = ["EV-unknown"]
         result = self._normalize(judgment)
-        self.assertIsNone(result.document)
+        # issue #106: non-fatal normalization errors keep the document so the
+        # first-pass kernel validation sees the complete violation set.
+        self.assertIsNotNone(result.document)
         self.assertEqual([error.code for error in result.errors], [
             "CRITERION_EVIDENCE_UNKNOWN"
         ])
@@ -1364,7 +1565,9 @@ class NormalizeAggregationTest(unittest.TestCase):
 
         result = self._normalize(judgment)
 
-        self.assertIsNone(result.document)
+        # issue #106: non-fatal normalization errors keep the document so the
+        # first-pass kernel validation sees the complete violation set.
+        self.assertIsNotNone(result.document)
         self.assertEqual(
             [error.code for error in result.errors],
             ["SERVICE_DEFECT_KEY_RESERVED"],
@@ -1386,7 +1589,9 @@ class NormalizeAggregationTest(unittest.TestCase):
         result = self._normalize(judgment)
 
         self.assertEqual(result.fatal, [])
-        self.assertIsNone(result.document)
+        # issue #106: non-fatal normalization errors keep the document so the
+        # first-pass kernel validation sees the complete violation set.
+        self.assertIsNotNone(result.document)
         self.assertEqual([error.code for error in result.errors], [
             "DUPLICATE_DEFECT_OWNER",
         ])
@@ -1455,6 +1660,225 @@ class NormalizeAggregationTest(unittest.TestCase):
         confidence = compute_confidence(typed)
         self.assertEqual(confidence["confidence_score"], 80)
         self.assertEqual(confidence["deduction_total"], 20)
+
+    def test_malformed_criterion_evidence_rows_are_flagged(self) -> None:
+        # issue #99: the assembler's final schema was the only enforcement
+        # point for criterion evidence row fields, so correction-fabricated
+        # rows (no evidence_id, null content_hash) died at final assembly
+        # after the whole aggregation spend.  The kernel gate must flag them
+        # first; review_record rows stay hash-exempt by design.
+        good = {
+            "evidence_id": "EV-1", "type": "spec_location",
+            "path": "specs/a.md", "source_revision": SOURCE_REVISION,
+            "content_hash": "sha256:" + "0" * 64, "description": "ok",
+        }
+        document = {"criterion_results": [{
+            "criterion_id": "SPEC-TRACEABILITY",
+            "evidence": [
+                good,
+                {**good, "evidence_id": None},
+                {**good, "evidence_id": "EV-2", "content_hash": None},
+                {**good, "evidence_id": "EV-3", "type": "review_record",
+                 "content_hash": None},
+                "not-an-object",
+            ],
+        }]}
+        errors = [
+            error for error in validate_aggregation_document(
+                document, criterion_order=["SPEC-TRACEABILITY"],
+            )
+            if error.code == "EVIDENCE_ROW_INVALID"
+        ]
+        paths = {error.path for error in errors}
+        self.assertEqual(paths, {
+            "aggregation.criterion_results[SPEC-TRACEABILITY].evidence[1]",
+            "aggregation.criterion_results[SPEC-TRACEABILITY].evidence[2]",
+            "aggregation.criterion_results[SPEC-TRACEABILITY].evidence[4]",
+        })
+        self.assertTrue(
+            all(error.repairability == SERVICE_NORMALIZATION for error in errors)
+        )
+
+    def test_defect_ownership_primary_missing_vs_unknown(self) -> None:
+        # issue #100: a missing primary is service-derivable (deterministic
+        # backfill), while a set-but-unknown id stays model-correctable.
+        document = {
+            "criterion_results": [{"criterion_id": "SPEC-TRACEABILITY"}],
+            "defect_ownership": [
+                {"defect_key": "k-missing", "primary_criterion_id": None,
+                 "finding_ids": []},
+                {"defect_key": "k-unknown", "primary_criterion_id": "NOPE",
+                 "finding_ids": []},
+                {"defect_key": "k-ok",
+                 "primary_criterion_id": "SPEC-TRACEABILITY",
+                 "finding_ids": []},
+            ],
+        }
+        errors = validate_aggregation_document(
+            document, criterion_order=["SPEC-TRACEABILITY"],
+        )
+        codes = {(error.code, error.entity_id) for error in errors}
+        self.assertIn(("DEFECT_PRIMARY_MISSING", "k-missing"), codes)
+        self.assertIn(("CRITERION_UNKNOWN", "k-unknown"), codes)
+        self.assertNotIn(("DEFECT_PRIMARY_MISSING", "k-ok"), codes)
+        self.assertTrue(all(
+            error.repairability == SERVICE_NORMALIZATION
+            for error in errors if error.code == "DEFECT_PRIMARY_MISSING"
+        ))
+
+    def test_projector_normalizes_correction_appended_observation(self) -> None:
+        # issue #103: a correction appended an observation with no
+        # observation_id, no evidence array (only evidence_refs) and an
+        # unregistered check id; the published-candidate path published it
+        # as-is and the preflight rejected the job.  The projector must
+        # normalize all three.
+        document = {
+            "observations": [
+                {
+                    "observation_id": "OBS-1",
+                    "criterion_ids": ["SPEC-TRACEABILITY"],
+                    "check_ids": ["design_decisions"],
+                    "claim_ids": ["design/RISK-209"],
+                    "local_outcome": "SUPPORTED",
+                    "evidence": [{
+                        "evidence_id": "EV-2", "type": "source_citation",
+                        "path": "frameworks/x.ts", "description": "hosted",
+                    }],
+                },
+                {
+                    "criterion_ids": ["DESIGN-DECISION-QUALITY"],
+                    "check_ids": ["design_decisions", "invented_check"],
+                    "claim_ids": ["design/RISK-210"],
+                    "local_outcome": "CONFLICT",
+                    "defect_key": "risk-210.all-decorators-execute",
+                    "evidence_refs": ["EV-2", "EV-404"],
+                    "fact": "appended without id/evidence",
+                },
+            ],
+        }
+        projected = project_observation_derived_fields(
+            document, required_checks=["design_decisions"]
+        )
+        appended = projected["observations"][1]
+        self.assertEqual(appended["observation_id"], "OBS-2")
+        self.assertEqual(appended["check_ids"], ["design_decisions"])
+        self.assertEqual(
+            [e["evidence_id"] for e in appended["evidence"]], ["EV-2"]
+        )
+        # The hosted sibling row is untouched and stays the materialization
+        # source.
+        self.assertEqual(
+            projected["observations"][0]["evidence"][0]["evidence_id"], "EV-2"
+        )
+        self.assertEqual(projected["completed_checks"], ["design_decisions"])
+
+    def test_strip_dangling_finding_evidence_mirrors_normalizer_note(self) -> None:
+        # issue #104 (job 99131e31): clearing a Criterion's evidence left the
+        # finding's evidence_ids dangling; the skill's aggregation validation
+        # treats that as a hard error unless the document carries the
+        # service-warning note the normalizer writes.  The post-patch
+        # reconciliation must strip the refs and emit the exact same payload
+        # shape the normalizer (and the skill's recovered_finding_ids parser)
+        # use.
+        import json as _json
+        document = {
+            "criterion_results": [{
+                "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+                "evidence": [],
+                "findings": [{
+                    "finding_id": "SEM-80a2cb26ffea5e0468affcf6",
+                    "evidence_ids": ["EV-a8804e7489990effa943d87a", "EV-kept"],
+                }],
+            }],
+            "notes": [],
+        }
+        # EV-kept is not hosted either, but only refs outside the criterion's
+        # own evidence set are dangling — both are stripped here.
+        changes = strip_dangling_finding_evidence(document)
+        finding = document["criterion_results"][0]["findings"][0]
+        self.assertEqual(finding["evidence_ids"], [])
+        self.assertEqual(len(changes), 1)
+        notes = document["notes"]
+        self.assertEqual(len(notes), 1)
+        prefix = "service-warning:FINDING_EVIDENCE_UNKNOWN:"
+        self.assertTrue(notes[0].startswith(prefix))
+        payload = _json.loads(notes[0][len(prefix):])
+        self.assertEqual(payload, {"findings": [{
+            "finding_id": "SEM-80a2cb26ffea5e0468affcf6",
+            "criterion_id": "CORRECTNESS-SDK-CONTRACT",
+            "removed_evidence_ids": ["EV-a8804e7489990effa943d87a", "EV-kept"],
+        }]})
+
+    def test_reconcile_aggregation_findings_backfills_and_drops(self) -> None:
+        # issue #105 (job d18dea46): the correction contract does not carry
+        # the finding schema, so an appended finding lacked criterion_id/
+        # conclusion/recommendation.  The service must backfill the fields
+        # derived from the owning Criterion and drop rows whose model-owned
+        # semantics it cannot invent, leaving the documented cardinality
+        # residual instead of a schema-invalid row at assemble.
+        import json as _json
+        document = {
+            "criterion_results": [
+                {
+                    "criterion_id": "COMPATIBILITY-API-VERSION",
+                    "conclusion": "PARTIALLY_SUPPORTED",
+                    "findings": [
+                        {
+                            "severity": "major",
+                            "message": "Tabs 容器实现路径与 C-API 桥接路径存在差异。",
+                            "evidence_ids": ["EV-1", "EV-2"],
+                        },
+                        {
+                            "severity": "Major",
+                            "message": "只有 message，没有修复建议。",
+                        },
+                        {
+                            "severity": "Minor",
+                            "message": "完整行。",
+                            "recommendation": "补齐声明。",
+                            "evidence_ids": ["EV-2"],
+                        },
+                    ],
+                },
+            ],
+        }
+        changes = reconcile_aggregation_findings(document)
+        findings = document["criterion_results"][0]["findings"]
+        # Only the complete row survives; the two rows missing the model-owned
+        # recommendation are dropped.
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["message"], "完整行。")
+        self.assertEqual(findings[0]["criterion_id"], "COMPATIBILITY-API-VERSION")
+        self.assertEqual(findings[0]["conclusion"], "PARTIALLY_SUPPORTED")
+        self.assertEqual(findings[0]["severity"], "Minor")
+        self.assertEqual(len(changes), 9)
+        self.assertEqual(sum(1 for c in changes if "dropped" in c), 2)
+
+    def test_evidence_row_with_extra_fields_flagged(self) -> None:
+        # issue #112 (job c3f7b3db): a correction row copied verbatim from
+        # the evidence catalog carries the catalog-only provenance fields
+        # (source_work_item_id / source_evidence_id); the final schema
+        # rejects them with additionalProperties.  The kernel gate must see
+        # the same rule (second net behind the deterministic trim).
+        good = {
+            "evidence_id": "EV-1", "type": "source_citation",
+            "path": "frameworks/x.ts", "source_revision": SOURCE_REVISION,
+            "content_hash": "sha256:" + "0" * 64, "description": "ok",
+        }
+        document = {"criterion_results": [{
+            "criterion_id": "SPEC-TRACEABILITY",
+            "evidence": [good, {**good, "source_work_item_id": "feature:Feat-01",
+                                "source_evidence_id": "e1"}],
+        }]}
+        errors = [
+            error for error in validate_aggregation_document(
+                document, criterion_order=["SPEC-TRACEABILITY"],
+            )
+            if error.code == "EVIDENCE_ROW_INVALID"
+        ]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("source_work_item_id", errors[0].actual)
+        self.assertIn("source_evidence_id", errors[0].actual)
 
     def test_ambiguous_duplicate_defect_owner_uses_service_fallback(self) -> None:
         judgment = self._judgment()
@@ -1614,7 +2038,9 @@ class NormalizeAggregationTest(unittest.TestCase):
         result = normalize_aggregation(
             self._template(), self._judgment(), source_observation_ids=[]
         )
-        self.assertIsNone(result.document)
+        # issue #106: non-fatal normalization errors keep the document so the
+        # first-pass kernel validation sees the complete violation set.
+        self.assertIsNotNone(result.document)
         self.assertTrue(result.errors)
         self.assertEqual(
             {error.code for error in result.errors},
@@ -2030,6 +2456,129 @@ class NormalizeAggregationTest(unittest.TestCase):
         )
 
 
+class HistoryDispositionContractTest(unittest.TestCase):
+    """0.2.1 S4: history_dispositions transport contract and typed checks."""
+
+    def setUp(self) -> None:
+        self.norm = NormalizeAggregationTest()
+        result = self.norm._normalize()
+        self.assertEqual(result.fatal, [])
+        self.assertEqual(result.errors, [])
+        self.document = result.document
+        self.context = _compact_context(self.norm._aggregation_context())
+        baseline = validate_aggregation_document(
+            self.document,
+            criterion_order=list(CRITERIA),
+            aggregation_context=self.context,
+        )
+        self.assertEqual(
+            [e.code for e in baseline if e.code.startswith("HISTORY")], []
+        )
+
+    def _validate(self, document=None, history_context=None):
+        return validate_aggregation_document(
+            self.document if document is None else document,
+            criterion_order=list(CRITERIA),
+            aggregation_context=self.context,
+            history_context=history_context,
+        )
+
+    def test_normalize_keeps_transport_field(self) -> None:
+        judgment = self.norm._judgment()
+        judgment["history_dispositions"] = [{
+            "finding_ref": "SEM-" + "a" * 24,
+            "disposition": "confirmed",
+            "basis": "Re-found in this run.",
+            "evidence_ids": [],
+        }]
+        result = self.norm._normalize(judgment)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(
+            result.document["history_dispositions"], judgment["history_dispositions"]
+        )
+
+    def test_assemble_semantic_result_stays_frozen(self) -> None:
+        # The frozen published shape must not grow the transport-only field
+        # even though the validated aggregation document carries it.
+        semantic_template = {"schema_version": 2, "func_id": "05-01-02"}
+        candidate = assemble_semantic_result(semantic_template, self.document)
+        self.assertNotIn("history_dispositions", candidate)
+
+    def test_validate_without_history_rejects_emitted_rows(self) -> None:
+        document = copy.deepcopy(self.document)
+        document["history_dispositions"] = [{
+            "finding_ref": "SEM-" + "b" * 24,
+            "disposition": "confirmed",
+            "basis": "no history was injected",
+            "evidence_ids": [],
+        }]
+        errors = self._validate(document, history_context=None)
+        self.assertEqual(
+            [e.code for e in errors if e.code.startswith("HISTORY")],
+            ["HISTORY_DISPOSITION_UNKNOWN_REF"],
+        )
+        self.assertFalse(has_hard_errors(errors))
+
+    def test_empty_history_accepts_empty_dispositions(self) -> None:
+        errors = self._validate(history_context={"active_findings": []})
+        self.assertEqual(
+            [e.code for e in errors if e.code.startswith("HISTORY")], []
+        )
+
+    def test_unknown_ref_and_missing_coverage(self) -> None:
+        history = {"active_findings": [
+            {"finding_id": "SEM-" + "c" * 24},
+            {"finding_id": "SEM-" + "d" * 24},
+        ]}
+        document = copy.deepcopy(self.document)
+        document["history_dispositions"] = [
+            {
+                "finding_ref": "SEM-" + "e" * 24,  # unknown ref
+                "disposition": "confirmed",
+                "basis": "not in the injected context",
+                "evidence_ids": [],
+            },
+            {
+                "finding_ref": "SEM-" + "c" * 24,
+                "disposition": "pending",
+                "basis": "deferred",
+                "evidence_ids": [],
+            },
+            # SEM-d... is never disposed: coverage violation
+        ]
+        errors = self._validate(document, history_context=history)
+        codes = [e.code for e in errors]
+        self.assertIn("HISTORY_DISPOSITION_UNKNOWN_REF", codes)
+        self.assertIn("HISTORY_DISPOSITION_COVERAGE_MISSING", codes)
+        coverage = next(
+            e for e in errors
+            if e.code == "HISTORY_DISPOSITION_COVERAGE_MISSING"
+        )
+        self.assertIn("SEM-" + "d" * 24, coverage.actual)
+
+    def test_exit_actions_require_catalog_evidence(self) -> None:
+        history = {"active_findings": [{"finding_id": "SEM-" + "f" * 24}]}
+        known_id = sorted(self.context["evidence_catalog"])[0]
+        document = copy.deepcopy(self.document)
+        document["history_dispositions"] = [{
+            "finding_ref": "SEM-" + "f" * 24,
+            "disposition": "refuted",
+            "basis": "Mapped evidence contradicts the prior claim.",
+            "evidence_ids": [known_id],
+        }]
+        errors = self._validate(document, history_context=history)
+        self.assertEqual(
+            [e.code for e in errors if e.code.startswith("HISTORY")], []
+        )
+        document["history_dispositions"][0]["evidence_ids"] = []
+        errors = self._validate(document, history_context=history)
+        self.assertEqual(
+            [e.code for e in errors if e.code.startswith("HISTORY")],
+            ["HISTORY_DISPOSITION_EVIDENCE_REQUIRED"],
+        )
+        self.assertFalse(has_hard_errors(errors))
+
+
 class MachineContractTest(unittest.TestCase):
     def test_observation_contract_carries_reference_spaces(self) -> None:
         contract = build_observation_machine_contract(
@@ -2091,6 +2640,31 @@ class MachineContractTest(unittest.TestCase):
             list(K.POLICY_BASIS_CRITERION_IDS),
         )
         self.assertIn("exactly", contract["policy_basis_order_rule"])
+        self.assertIsNone(contract["history_context_path"])
+        self.assertEqual(
+            contract["history_disposition_actions"],
+            list(K.HISTORY_DISPOSITION_ACTIONS),
+        )
+        self.assertEqual(
+            contract["history_disposition_fields"],
+            list(K.HISTORY_DISPOSITION_FIELDS),
+        )
+        self.assertIn("history-context.json", contract["history_disposition_rule"])
+        self.assertIn("history_context", contract["input_authority"])
+
+    def test_aggregation_contract_carries_history_context_path(self) -> None:
+        contract = build_aggregation_machine_contract(
+            valid_criterion_ids=CRITERIA,
+            history_context_path="/tmp/run/history-context.json",
+        )
+        self.assertEqual(
+            contract["history_context_path"], "/tmp/run/history-context.json"
+        )
+        self.assertIn("resolved", contract["history_disposition_rule"])
+        self.assertIn("pending", contract["history_disposition_rule"])
+        # Anti-anchoring guidance: fixed findings resolve via the service.
+        self.assertIn("may already be fixed", contract["history_disposition_rule"])
+        self.assertIn("never fabricate a finding", contract["history_disposition_rule"])
 
 
 class PurgeTest(unittest.TestCase):
@@ -2504,7 +3078,9 @@ class FindingEvidenceClosureTest(unittest.TestCase):
             source_observation_ids=[],
             aggregation_context=_compact_context(self._aggregation_context()),
         )
-        self.assertIsNone(result.document)
+        # issue #106: non-fatal normalization errors keep the document so the
+        # first-pass kernel validation sees the complete violation set.
+        self.assertIsNotNone(result.document)
         self.assertTrue(
             any(e.code == "CRITERION_EVIDENCE_UNKNOWN" for e in result.errors)
         )

@@ -1,5 +1,4 @@
 # 特性规格
-
 ## 概述
 
 | 字段 | 内容 |
@@ -43,9 +42,9 @@
 
 ### US-1: UIExtension 子窗
 
-**角色**: 应用开发者
-**期望**: 我想要在 UIExtension 窗口下正确创建子窗
-**价值**: 以便 UIExtension 场景的子窗功能正常
+**作为** 应用开发者
+**我想要** 在 UIExtension 窗口下正确创建子窗
+**以便** UIExtension 场景的子窗功能正常
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -57,9 +56,9 @@
 
 ### US-2: 热区管理与触摸传递
 
-**角色**: 应用开发者
-**期望**: 我想要精确控制子窗的触摸热区
-**价值**: 以便子窗不遮挡父窗的交互区域
+**作为** 应用开发者
+**我想要** 精确控制子窗的触摸热区
+**以便** 子窗不遮挡父窗的交互区域
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -69,9 +68,9 @@
 
 ### US-3: 折叠屏适配
 
-**角色**: 终端用户
-**期望**: 我想要子窗在折叠屏状态变化时正确调整尺寸
-**价值**: 以便子窗在折叠/展开状态下都有正确的显示
+**作为** 终端用户
+**我想要** 子窗在折叠屏状态变化时正确调整尺寸
+**以便** 子窗在折叠/展开状态下都有正确的显示
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -81,9 +80,9 @@
 
 ### US-4: 自由多窗与跟随父窗布局
 
-**角色**: 应用开发者
-**期望**: 我想要子窗在自由多窗模式下正确跟随或独立于父窗布局
-**价值**: 以便支持自由多窗场景下的子窗布局
+**作为** 应用开发者
+**我想要** 子窗在自由多窗模式下正确跟随或独立于父窗布局
+**以便** 支持自由多窗场景下的子窗布局
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -95,9 +94,9 @@
 
 ### US-5: 子窗 Z 序排序
 
-**角色**: 框架开发者
-**期望**: 我想要多个子窗按类型和创建顺序正确排序 Z 序
-**价值**: 以便 Dialog 在 Menu 之上，Popup 在 Dialog 之上
+**作为** 框架开发者
+**我想要** 多个子窗按类型和创建顺序正确排序 Z 序
+**以便** Dialog 在 Menu 之上，Popup 在 Dialog 之上
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -107,9 +106,9 @@
 
 ### US-6: ArkTS 1.2 Static 变体
 
-**角色**: 框架开发者
-**期望**: 我想要在 ArkTS 1.2 Static 模式下使用子窗的 Static 变体方法
-**价值**: 以便 Static 模式有独立的 vsync 监听和容器初始化路径
+**作为** 框架开发者
+**我想要** 在 ArkTS 1.2 Static 模式下使用子窗的 Static 变体方法
+**以便** Static 模式有独立的 vsync 监听和容器初始化路径
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -122,12 +121,12 @@
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.5 | R-1, R-2 | TASK-SUBWINDOW-03 | UT | UIExtension 子窗测试 |
-| AC-2.1 ~ AC-2.3 | R-3 | TASK-SUBWINDOW-03 | UT | 热区管理测试 |
-| AC-3.1 ~ AC-3.3 | R-4, R-5 | TASK-SUBWINDOW-03 | UT + 手工 | 折叠屏适配测试 |
-| AC-4.1 ~ AC-4.5 | R-6, R-7 | TASK-SUBWINDOW-03 | UT | 自由多窗测试 |
-| AC-5.1 ~ AC-5.3 | R-8 | TASK-SUBWINDOW-03 | UT | Z 序排序测试 |
-| AC-6.1 ~ AC-6.4 | R-9, R-10 | TASK-SUBWINDOW-03 | UT | Static 变体测试 |
+| AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | R-1, R-2 | TASK-SUBWINDOW-03 | UT | UIExtension 子窗测试 |
+| AC-2.1、AC-2.2、AC-2.3 | R-3 | TASK-SUBWINDOW-03 | UT | 热区管理测试 |
+| AC-3.1、AC-3.2、AC-3.3 | R-4, R-5 | TASK-SUBWINDOW-03 | UT + 手工 | 折叠屏适配测试 |
+| AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5 | R-6, R-7 | TASK-SUBWINDOW-03 | UT | 自由多窗测试 |
+| AC-5.1、AC-5.2、AC-5.3 | R-8 | TASK-SUBWINDOW-03 | UT | Z 序排序测试 |
+| AC-6.1、AC-6.2、AC-6.3、AC-6.4 | R-9, R-10 | TASK-SUBWINDOW-03 | UT | Static 变体测试 |
 
 ## 规则定义
 
@@ -136,13 +135,13 @@
 | 规则ID | 类型 | 触发条件 | 预期行为 | 边界/约束 | 关联AC |
 |--------|------|----------|----------|-----------|--------|
 | R-1 | 行为 | UIExtension 窗口且 isModal=true | notReuseFlag=true，不复用 | `subwindow_manager.cpp:2017-2022` | AC-1.1 |
-| R-2 | 行为 | UIExtension 父窗创建子窗 | SetParentId(hostWindowId)，SetIsUIExtFirstSubWindow/SetIsUIExtAnySubWindow | `subwindow_ohos.cpp:173, 360-365` | AC-1.3 ~ AC-1.5 |
+| R-2 | 行为 | UIExtension 父窗创建子窗 | SetParentId(hostWindowId)，SetIsUIExtFirstSubWindow/SetIsUIExtAnySubWindow | `subwindow_ohos.cpp:173, 360-365` | AC-1.3、AC-1.4、AC-1.5 |
 | R-3 | 行为 | SetHotAreas(rects, nodeId) 调用 | 按 nodeId 存入 hotAreasMap_，调用 window_->SetTouchHotAreas | `subwindow_ohos.h:119, subwindow_ohos.cpp:336` | AC-2.1, AC-2.2 |
 | R-4 | 行为 | ResizeWindowForFoldStatus(parentContainerId) 调用 | 遍历 Toast/Dialog 子窗执行 ResizeWindowForFoldStatus | `subwindow_manager.cpp:1484-1507` | AC-3.1 |
 | R-5 | 行为 | SuperFoldDisplayDevice 下构建 SubwindowKey | foldStatus 从 GetFoldStatusFromListener 获取 | displayId=0 或 999 时触发 | AC-3.2 |
 | R-6 | 行为 | IsFreeMultiWindow() 调用 | 返回 parentWindow_->GetFreeMultiWindowModeEnabledState() | parentWindow_ 为 null 时返回 false | AC-4.1 |
 | R-7 | 行为 | SwitchFollowParentWindowLayout(freeMultiWindowEnable) | NeedFollow && !expandDisplay && !freeMultiWindow → SetFollowParentWindowLayoutEnabled(true)；否则 false+ResizeWindow | nodeId_ != DEFAULT_NODE_ID 时 UEC 始终跟随 | AC-4.2, AC-4.3 |
-| R-8 | 行为 | GetSortSubwindow(instanceId) 调用 | 遍历 NORMAL_SUBWINDOW_TYPE，按 subwindowId 降序排序 | `subwindow_manager.cpp:1931-1950` | AC-5.1 ~ AC-5.3 |
+| R-8 | 行为 | GetSortSubwindow(instanceId) 调用 | 遍历 NORMAL_SUBWINDOW_TYPE，按 subwindowId 降序排序 | `subwindow_manager.cpp:1931-1950` | AC-5.1、AC-5.2、AC-5.3 |
 | R-9 | 行为 | ArkTS 1.2 Static 模式调用 ShowToastStatic | 路由到 GetOrCreateSubWindowByType(TYPE_DIALOG) 或 GetOrCreateSubWindow(true) | `subwindow_manager_static.cpp:141-207` | AC-6.1 |
 | R-10 | 行为 | Static 模式子窗初始化 | SetSubWindowVsyncListener 设置独立 vsync | 前端类型为 ARK_TS/DYNAMIC_HYBRID_STATIC/STATIC_HYBRID_DYNAMIC | AC-6.2 |
 
@@ -150,12 +149,12 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.5 | UT | UIExtension 子窗创建和复用策略 |
-| VM-2 | AC-2.1 ~ AC-2.3 | UT | 热区管理 |
-| VM-3 | AC-3.1 ~ AC-3.3 | UT + 手工 | 折叠屏适配 |
-| VM-4 | AC-4.1 ~ AC-4.5 | UT | 自由多窗和跟随父窗布局 |
-| VM-5 | AC-5.1 ~ AC-5.3 | UT | 子窗 Z 序排序 |
-| VM-6 | AC-6.1 ~ AC-6.4 | UT | ArkTS 1.2 Static 变体 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | UT | UIExtension 子窗创建和复用策略 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3 | UT | 热区管理 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3 | UT + 手工 | 折叠屏适配 |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5 | UT | 自由多窗和跟随父窗布局 |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3 | UT | 子窗 Z 序排序 |
+| VM-6 | AC-6.1、AC-6.2、AC-6.3、AC-6.4 | UT | ArkTS 1.2 Static 变体 |
 
 ## API 变更分析
 
@@ -175,6 +174,13 @@
 |----------|----------|----------|----------|---------|
 | 无 | — | — | — | — |
 
+## 接口规格
+
+| 接口 | 来源 | 可见性 | 说明 |
+|------|------|--------|------|
+| （无新增公共 API） | — | — | 本 Feat 为 UIExtension 子窗、热区、折叠屏与自由多窗适配的内部行为规格；对外接口面由 Feat-01/02 承载 |
+
+
 ## 兼容性声明
 
 - **已有 API 行为变更:** 是
@@ -190,13 +196,23 @@
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
 | UIExtension 模态不复用 | notReuseFlag = IsUIExtensionWindow && isModal | AC-1.1, AC-1.2 |
-| 热区按 nodeId 隔离 | hotAreasMap_ 按 nodeId 管理多节点热区 | AC-2.1 ~ AC-2.3 |
+| 热区按 nodeId 隔离 | hotAreasMap_ 按 nodeId 管理多节点热区 | AC-2.1、AC-2.2、AC-2.3 |
 | 折叠屏实例区分 | SubwindowKey.foldStatus 区分折叠状态实例 | AC-3.2 |
-| 自由多窗跟随父窗 | NeedFollowParentWindowLayout + IsFreeMultiWindow 决定跟随/独立 | AC-4.1 ~ AC-4.5 |
-| Z 序按 subwindowId 降序 | NORMAL_SUBWINDOW_TYPE 遍历 + subwindowId 降序 | AC-5.1 ~ AC-5.3 |
+| 自由多窗跟随父窗 | NeedFollowParentWindowLayout + IsFreeMultiWindow 决定跟随/独立 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5 |
+| Z 序按 subwindowId 降序 | NORMAL_SUBWINDOW_TYPE 遍历 + subwindowId 降序 | AC-5.1、AC-5.2、AC-5.3 |
 | Static 变体平台限制 | iOS/Android 平台不编译 Static 变体 | AC-6.4 |
 
 > 本节列出本特性 AC 验证必须满足的约束。架构规则适用性及设计方案见 design.md。
+
+## 非功能性需求
+
+| 类型 | 指标/阈值 | 验证方式 | 证据 |
+|------|-----------|----------|------|
+| 性能 | 热区更新与触摸传递不引入额外帧延迟 | Trace + 代码审查 | 打点对照 |
+| 兼容性 | UIExtension/折叠屏/自由多窗分支均有明确进入条件，不影响默认子窗路径 | 代码审查 | 规则定义 R 表 |
+| 可测试性 | 布局适配关键分支 hilog 覆盖 | 代码审查 | — |
+| 问题定位 | 适配失败路径日志可定位到具体分支条件 | hilog 检查 | — |
+
 
 ## 多设备适配声明
 
@@ -210,7 +226,7 @@
 
 | 特性 | 适用？ | 结论 | 关联场景 |
 |------|--------|------|----------|
-| 多窗口/分屏 | 是 | IsFreeMultiWindow/SwitchFollowParentWindowLayout 支持自由多窗模式 | AC-4.1 ~ AC-4.5 |
+| 多窗口/分屏 | 是 | IsFreeMultiWindow/SwitchFollowParentWindowLayout 支持自由多窗模式 | AC-4.1、AC-4.2、AC-4.3、AC-4.4、AC-4.5 |
 | 版本升级 | 是 | API 12/14/24/26 多版本 API 兼容 | AC-1.1, AC-4.2 |
 | 生态兼容 | 是 | UIExtension 子窗 SetParentId 使用 hostWindowId | AC-1.3 |
 

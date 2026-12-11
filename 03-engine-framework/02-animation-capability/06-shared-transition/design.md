@@ -22,8 +22,8 @@
 |----|------------------|
 | 跨页面元素匹配 | 通过 shareId 匹配源页面与目标页面中的共享元素，ShareId 为空时跳过过渡 |
 | Exchange vs Static | Exchange 同时执行 translate+size+opacity 动画；Static 仅执行 opacity 动画 |
-| MotionPath 复用 | Exchange 类型的 translate 动画支持 MotionPathEvaluator，使元素沿 SVG 路径移动 |
-| 回退动画 | 按下返回键时 StopSharedTransition 触发反向过渡动画 |
+| MotionPath 复用 | Exchange 类型的 translate 动画支持 MotionPathEvaluator，使元素沿 SVG 路径移动；失败分支：option 无效时线性插值（`frameworks/core/components/common/properties/motion_path_evaluator.cpp:64-65`），SVG 解析失败时返回零偏移（`:76`） |
+| 回退动画 | 按下返回键时 OnBackPressed 查询运行状态并消费事件；停止由页面清理流程显式调用 StopSharedTransition 触发（Finish 跳到终点） |
 
 ## 上下文和现状
 
@@ -45,8 +45,8 @@
 
 | 层 | 模块 | 职责 | 修改类型 |
 |----|------|------|----------|
-| SDK API | `common.d.ts:22889` `sharedTransition(id, options?)` | ArkTS 属性入口，@since 7 | 无修改（规格补录） |
-| JS Bridge | `frameworks/bridge/declarative/frontend/jsview/js_view_abstract.cpp` | 解析 sharedTransition 属性 → 调用 ViewAbstract::SetSharedTransition | 无修改（规格补录） |
+| SDK API | `api/@internal/component/ets/common.d.ts:24440` `sharedTransition(id, options?)` | ArkTS 属性入口，@since 7 | 无修改（规格补录） |
+| JS Bridge | `frameworks/bridge/declarative_frontend/jsview/js_view_abstract.cpp` | 解析 sharedTransition 属性 → 调用 ViewAbstract::SetSharedTransition | 无修改（规格补录） |
 | View Layer | `frameworks/core/components_ng/base/view_abstract.cpp:7130-7140` | SetSharedTransition：设置 RenderContext 的 shareId 和 SharedTransitionOptions | 无修改（规格补录） |
 | Manager | `frameworks/core/components_ng/manager/shared_overlay/shared_overlay_manager.h` | SharedOverlayManager：页面切换时遍历两端页面树，匹配 shareId，创建 Effect，管理 Animator 生命周期 | 无修改（规格补录） |
 | Effect | `frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h` | SharedTransitionEffect 基类 + Exchange / Static 子类：CreateAnimation / ApplyAnimation / Allow | 无修改（规格补录） |
@@ -79,7 +79,7 @@
 | ADR-2 | Exchange 是否同时执行 translate+size+opacity | 是，CreateAnimation 依次调用三个子方法，各自独立判断是否需要创建（NearEqual 跳过） | 组合为单一动画 | 三个维度独立控制，可按需跳过无变化维度，减少不必要的插值器 | AC-1.3 |
 | ADR-3 | Exchange translate 是否支持 MotionPath | 是，当 option_->motionPathOption.IsValid() 时创建 MotionPathEvaluator 替代默认 DimensionOffsetEvaluator | 仅支持直线插值 | MotionPath 提供更丰富的路径效果，且复用 MotionPath 域的 Evaluator | AC-2.1 |
 | ADR-4 | Passenger 节点如何被移入 overlay | AboardShuttle → PassengerAboard：将 passenger 从原父节点摘除，创建 holder 节点占位，将 passenger 挂到 sharedManager_ overlay 上 | 直接在原位置渲染 | overlay 层级确保 passenger 在动画期间不受页面切换影响，zIndex 可控 | AC-3.1 |
-| ADR-5 | 回退动画如何处理 | OnBackPressed → StopSharedTransition：将 effects 列表中所有 effect 调用 StopPlayingEffect（controller_->Finish()），然后 GetOffShuttle 恢复 passenger | 立即清除无动画 | Finish 使动画跳到终点，恢复 holder 和 passenger 的原始状态 | AC-4.1 |
+| ADR-5 | 回退动画如何处理 | 返回键 OnBackPressed 仅查询运行状态并消费事件；页面清理流程显式调用 StopSharedTransition：遍历 effects 调用 StopPlayingEffect（controller_->Finish()），GetOffShuttle 恢复 passenger | OnBackPressed 直接停止 | 查询与停止职责分属不同路径，Finish 保证状态一致性，恢复 holder 和 passenger 的原始状态（`shared_overlay_manager.h:38`） | AC-4.1 |
 | ADR-6 | Static 类型的 passenger 如何确定 | GetPassengerNode() 返回 src_.Invalid() ? dest_ : src_，即优先使用 src（离开页面的元素），如果 src 无效则用 dest（进入页面的元素） | 固定使用 src 或 dest | 支持前进和后退两种导航方向的 Static 过渡 | AC-1.2 |
 
 ## 设计骨架
@@ -92,7 +92,7 @@
 | Exchange 动画创建 | CreateTranslateAnimation + CreateSizeAnimation + CreateOpacityAnimation | MotionPath SVG 解析（由 MotionPath 域覆盖） | UT |
 | Static 动画创建 | CreateOpacityAnimation（仅透明度） | translate/size 动画 | UT |
 | MotionPath 集成 | Exchange translate 通过 MotionPathEvaluator 沿路径移动 | 独立 motionPath() 属性设置（由 MotionPath 域覆盖） | UT + 手工 |
-| 回退动画 | OnBackPressed → StopSharedTransition | 自定义回退曲线 | UT |
+| 回退动画 | OnBackPressed 状态查询 + 页面清理路径 StopSharedTransition | 自定义回退曲线 | UT + 手工 |
 
 ### 骨架 Spec 拆分
 
@@ -112,10 +112,10 @@
 
 | API 签名 | 类型 | d.ts 位置 | 权限要求 | SysCap |
 |----------|------|-----------|----------|--------|
-| `sharedTransition(id: string, options?: sharedTransitionOptions): T` | Public | `common.d.ts:22889` | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `sharedTransitionOptions` (interface) | Public | `common.d.ts:4638` | 无 | 同上 |
-| `SharedTransitionEffectType` (enum: Static / Exchange) | Public | `enums.d.ts:2790` | 无 | 同上 |
-| `MotionPathOptions` (interface) | Public | `common.d.ts:4553` | 无 | 同上 |
+| `sharedTransition(id: string, options?: sharedTransitionOptions): T` | Public | `api/@internal/component/ets/common.d.ts:24440` | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `sharedTransitionOptions` (interface) | Public | `api/@internal/component/ets/common.d.ts:4556` | 无 | 同上 |
+| `SharedTransitionEffectType` (enum: Static / Exchange) | Public | `enums.d.ts:2841` | 无 | 同上 |
+| `MotionPathOptions` (interface) | Public | `api/@internal/component/ets/common.d.ts:4470` | 无 | 同上 |
 
 ### 变更/废弃 API
 
@@ -150,7 +150,7 @@ graph TB
 
     subgraph "Bridge / View Layer"
         BRIDGE["js_view_abstract.cpp<br/>属性解析"]
-        VIEW["view_abstract.cpp:7130<br/>SetSharedTransition"]
+        VIEW["frameworks/core/components_ng/base/view_abstract.cpp:7130<br/>SetSharedTransition"]
     end
 
     subgraph "Manager Layer"
@@ -253,7 +253,7 @@ stateDiagram-v2
     }
 
     Animating --> Idle : Animator finish → GetOffShuttle
-    Animating --> Idle : OnBackPressed → StopSharedTransition → StopPlayingEffect → Finish
+    Animating --> Idle : 页面清理 → StopSharedTransition → StopPlayingEffect → Finish（OnBackPressed 仅查询状态）
 ```
 
 ### 测试性设计
@@ -295,7 +295,7 @@ stateDiagram-v2
 
 ### Exchange 动画创建
 
-`SharedTransitionExchange::CreateAnimation()`（`shared_transition_effect.cpp:100-118`）依次创建三个维度动画：
+`SharedTransitionExchange::CreateAnimation()`（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.cpp:100-118`）依次创建三个维度动画：
 
 - **CreateTranslateAnimation**（`:121-170`）：
   - 计算 `diff = destOffset - srcOffset`（页面坐标系）
@@ -322,8 +322,8 @@ stateDiagram-v2
 
 ### 回退动画
 
-`SharedOverlayManager::OnBackPressed()`（`:38`）→ `StopSharedTransition()`（`:37`）：
-- 对每个 effect 调用 `StopPlayingEffect()`（`shared_transition_effect.h:63-69`）：`controller_->Finish()` 使动画跳到终点
+返回键流程分两段：① `SharedOverlayManager::OnBackPressed()`（`:38`）仅查询共享过渡运行状态并消费返回事件；② 页面清理流程显式调用 `StopSharedTransition()`（`:37`）触发停止与恢复：
+- 对每个 effect 调用 `StopPlayingEffect()`（`frameworks/core/components_ng/manager/shared_overlay/shared_transition_effect.h:63-69`）：`controller_->Finish()` 使动画跳到终点
 - 然后执行 `GetOffShuttle` 恢复 passenger
 
 ## 风险和开放问题

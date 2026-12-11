@@ -21,6 +21,7 @@ from pathlib import Path
 from ..domain.models import Job
 from ..settings import ServiceSettings
 from ..store.sqlite_store import utc_now
+from .history_context import HISTORY_DISPOSITIONS_FILENAME
 
 MANIFEST_SCHEMA_VERSION = 1
 
@@ -45,6 +46,7 @@ def write_archive(
     site_snapshot_path: Path | None = None,
     aggregation_contexts: dict[str, Path] | None = None,
     confidence_result_path: Path | None = None,
+    history_dispositions_path: Path | None = None,
 ) -> Path:
     """Atomically write the automated archive and return its directory."""
     target = archive_dir_for(settings, job)
@@ -74,6 +76,11 @@ def write_archive(
     # and the Markdown report can surface it. Missing (older runs) is tolerated.
     if confidence_result_path is not None:
         copied.append(("confidence-result.json", confidence_result_path))
+    # 0.2.1 S4: archive the selected run's history-dispositions sidecar so the
+    # projector can merge model dispositions into the Finding Ledger after the
+    # job tree is gone. Missing (older runs) is tolerated.
+    if history_dispositions_path is not None:
+        copied.append((HISTORY_DISPOSITIONS_FILENAME, history_dispositions_path))
 
     files_meta = []
     for rel, src in copied:

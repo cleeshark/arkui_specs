@@ -42,7 +42,7 @@
 | ace_engine | `interfaces/ets/ani/inspector/ets/@ohos.arkui.inspector.ets` | ArkTS 定义：`getInspectorTree`、`createComponentObserver`、`InspectorTreeSerializeTool` | ANI ArkTS 层 |
 | ace_engine | `frameworks/core/components_v2/inspector/*` | Legacy V2 Inspector（历史路径，新代码用 NG） | 仅兼容 |
 | sdk-js | `interface/sdk-js/api/@ohos.arkui.inspector.d.ts` | 动态 SDK 声明 | SDK 类型定义 |
-| sdk-js | `interface/sdk-js/api/arkui/inspector.static.d.ets` | 静态 SDK 声明 | SDK 类型定义 |
+| sdk-js | `interface/sdk-js/api/arkui/component/inspector.static.d.ets` | 静态 SDK 声明 | SDK 类型定义 |
 
 ### 调用链层级分析
 
@@ -51,7 +51,7 @@
 | SDK d.ts/d.ets | `@ohos.arkui.inspector.d.ts` / `inspector.static.d.ets` | 定义 getInspectorTree/getInspectorByKey/sendEventByKey/getFilteredInspectorTree* 与 createComponentObserver 签名 | 存量分析 |
 | ANI 桥接 | `interfaces/ets/ani/inspector/src/inspector.cpp` | 原生方法绑定：AniGetInspectorTree→`NG::Inspector::GetInspector(false)`、AniGetFilteredInspectorTree(ById)、AniGetInspectorByKey、AniSendEventByKey；`@ohos.arkui.inspector.ets` 的 InspectorTreeSerializeTool 做 JSON 序列化 | 存量分析 |
 | 动态 bridge | `frameworks/bridge/declarative_frontend/engine/jsi/jsi_view_register.cpp` | `NG::Inspector::GetInspector/GetInspectorNodeByKey/SendEventByKey`（含 V2 fallback） | 存量分析 |
-| Framework 核心 | `frameworks/core/components_ng/base/inspector.cpp` | 静态方法集；主入口 `GetInspector(isLayoutInspector, filter, needThrow)` 逐节点 `DumpInfo(json, filter)` | 存量分析 |
+| Framework 核心 | `frameworks/core/components_ng/base/inspector.cpp` | 静态方法集；主入口 `GetInspector(isLayoutInspector, filter, needThrow)` 经 `GetInspectorChildren` 逐节点 `ToJsonValue(jsonObject, filter)` | 存量分析 |
 | 属性过滤 | `InspectorFilter`（AceKit 头） | `CheckFixedAttr`/`CheckExtAttr`/`IsFastFilter`/`AddFilterAttr`/`SetFilterDepth`/`EnableFreeNodes` | 存量分析 |
 | 异步采集 | `SimplifiedInspector` + `InspectorTreeCollector` | GetInspectorAsync/GetInspectorBackgroundAsync；UICommand 执行；TestScrollToTarget | 存量分析 |
 | 平台调度 | `adapter/ohos/osal/layout_inspector.cpp` | `ProcessMessages` 解析 {windowId, method}；调用 `NG::Inspector::GetInspector(true)`；3D 快照与 RS profiler 钩子 | 存量分析 |
@@ -83,7 +83,7 @@
 
 | 决策 ID | 问题 | 推荐方案 | 探索过的替代方案 | 取舍理由 | 影响 |
 |---------|------|----------|------------------|----------|------|
-| ADR-1 | 树转储属性裁剪：全量 vs 逐属性过滤 | `InspectorFilter` 固定属性位（FixedAttrBit 位掩码）+ 扩展属性 + 深度/ID 过滤；逐节点 `DumpInfo(json, filter)` 查询位掩码 | A: 全量序列化后裁剪；B: 逐属性过滤 | 全量裁剪产生大量无效中间数据；逐属性过滤在序列化期按位裁剪，性能与体积双优 | 核心骨架 |
+| ADR-1 | 树转储属性裁剪：全量 vs 逐属性过滤 | `InspectorFilter` 固定属性位（FixedAttrBit 位掩码）+ 扩展属性 + 深度/ID 过滤；逐节点 `ToJsonValue(jsonObject, filter)` 查询位掩码 | A: 全量序列化后裁剪；B: 逐属性过滤 | 全量裁剪产生大量无效中间数据；逐属性过滤在序列化期按位裁剪，性能与体积双优 | 核心骨架 |
 | ADR-2 | InspectorFilter 归属：engine 内 vs AceKit inner-API | AceKit inner-API（`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h`），engine 内 `inspector_filter.h` 为 shim | A: 纯 engine 内 | InspectorFilter 需对 out-of-tree 客户端（无障碍/hidumper）暴露稳定 inner-API；AceKit 头为权威 | 边界与兼容 |
 | ADR-3 | 树转储触发模式：同步 vs 异步 | 双模共存：同步 `Inspector::GetInspector`（JS/ANI 推）/异步 `PipelineContext::GetInspectorTree`（后台线程 → UiSessionManager 回报） | A: 仅同步；B: 仅异步 | 同步供应用直接取值；异步供 DevEco/自动化避免阻塞 UI 线程 | 骨架与 Feat 拆分 |
 | ADR-4 | NAPI vs ANI 富 API 对称性 | NAPI 模块仅导出 `createComponentObserver`；富树 API（getInspectorTree 等）走 ANI/动态 bridge | A: NAPI 也导出富 API | 历史/运行时差异：动态前端经 jsi bridge，静态前端经 ANI；NAPI 模块定位为观察者入口 | API 矩阵 |
@@ -108,6 +108,37 @@
 | TASK-SKELETON-2 | Feat-02 公共 API 与过滤 | @ohos.arkui.inspector.*, ani inspector.cpp, simplified_inspector | AC-2.x（待 Feat 补齐） |
 | TASK-SKELETON-3 | Feat-03 异步采集与 UiSession | simplified_inspector, inspector_tree_collector, ui_session_manager | AC-3.x（待 Feat 补齐） |
 
+## 后续 Task 拆分
+
+| Task ID | 目标 | 受影响文件 | 依赖 |
+|---------|------|------------|------|
+| TASK-1 | 同步树转储与属性过滤（Feat-01） | `frameworks/core/components_ng/base/inspector.h/.cpp`、`interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h`、`frameworks/core/components_ng/base/inspector_filter.cpp` | 无（基线） |
+| TASK-2 | 公共 API（NAPI/ANI）与异步采集（Feat-02） | `interfaces/ets/ani/inspector/src/inspector.cpp`、`interfaces/napi/kits/inspector/js_inspector.h/.cpp`、`frameworks/core/components_ng/base/simplified_inspector.h/.cpp` | TASK-1 |
+
+## API 签名、Kit 与权限
+
+| API | 签名要点 | 版本 | Kit | 权限 |
+|-----|----------|------|-----|------|
+| getInspectorTree | `getInspectorTree(onlyNeedVisible?: boolean): string`（异步采集经 UiSession 回报） | API 10 | ArkUI | 无 |
+| getInspectorByKey | `getInspectorByKey(key: string): Object` | API 10 | ArkUI | 无 |
+| sendEventByKey | `sendEventByKey(key: string, action: number, params: string): boolean` | API 10 | ArkUI | 无 |
+| getFilteredInspectorTree / getFilteredInspectorTreeById | 按 `InspectorFilter` 裁剪的富树查询（ANI 富 API） | 随静态前端落地 | ArkUI | 无 |
+| createComponentObserver | 组件观察者入口（NAPI 模块 `arkui.inspector`，详见 04-11-03） | API 9 | ArkUI | 无 |
+
+声明位置：`interface/sdk-js/api/@ohos.arkui.inspector.d.ts`（动态 SDK）与 ANI ArkTS 层 `interfaces/ets/ani/inspector/ets/@ohos.arkui.inspector.ets`；过滤器为 AceKit inner-API `interfaces/inner_api/ace_kit/include/ui/base/inspector_filter.h`（系统内部，不对三方应用暴露）。
+
+## 构建系统影响
+
+无新增 BUILD target：`inspector_ani`（ANI 模块）与 `arkui.inspector`（NAPI 模块）均为存量 target；现有实现构建基线——`frameworks/core/components_ng/base/inspector.cpp`、`simplified_inspector.cpp`、`inspector_filter.cpp` 并入 `frameworks/core/BUILD.gn` 既有组件库源列表；`adapter/ohos/osal/layout_inspector.cpp` 计入 `adapter/ohos` 既有目标；NAPI 绑定 `interfaces/napi/kits/inspector/` 与 ANI 绑定 `interfaces/ets/ani/inspector/` 计入 `interfaces/native/BUILD.gn` / ANI 既有目标。无产物/装载/部署变化。
+
+## 可选设计扩展
+
+| 扩展项 | 触发条件 | 设计预期 |
+|--------|----------|----------|
+| NAPI 富 API 对齐 | 跨范式一致性诉求成立 | 评估在 NAPI 模块导出 getInspectorTree 等同名能力，复用 `NG::Inspector` 静态方法集 |
+| 3D 快照 / RS profiler 钩子扩展 | DevEco 需要更深渲染信息 | 经 `LayoutInspector` 既有钩子位扩展，不改变同步/异步双模边界 |
+| 游离节点登记自动化 | 离屏节点登记遗漏风险升级 | 审计 `InspectorOffscreenNodesMgr` 注册点并补自动登记 |
+
 ## 详细设计
 
 ### 运行时交互流程
@@ -115,7 +146,7 @@
 Inspector 按入口分为三条独立路径，在 UI 线程或后台线程中按需执行：
 
 **同步路径（JS/ANI 推模式）：**
-应用/工具 JS 层调用 `getInspectorTree()` → ANI 绑定 `AniGetInspectorTree` → `NG::Inspector::GetInspector(false, filter, needThrow)` → 从 `FrameNode` 树根节点开始递归 `DumpInfo(json, filter)`，逐节点通过 `InspectorFilter::CheckFixedAttr` / `CheckExtAttr` 过滤属性 → 返回 JSON 字符串。动态前端经 `jsi_view_register.cpp` bridge 同名入口走相同逻辑。`isLayoutInspector=true` 时额外嵌入布局偏移/尺寸信息。
+应用/工具 JS 层调用 `getInspectorTree()` → ANI 绑定 `AniGetInspectorTree` → `NG::Inspector::GetInspector(false, filter, needThrow)` → 从 `FrameNode` 树根节点开始递归 `ToJsonValue(jsonObject, filter)`（`GetInspectorChildren`），逐节点通过 `InspectorFilter::CheckFixedAttr` / `CheckExtAttr` 过滤属性 → 返回 JSON 字符串。动态前端经 `jsi_view_register.cpp` bridge 同名入口走相同逻辑。`isLayoutInspector=true` 时额外嵌入布局偏移/尺寸信息。
 
 **异步路径（UiSession 拉模式）：**
 `PipelineContext::GetInspectorTree(onlyNeedVisible, config)` 在后台线程构造 `SimplifiedInspector` → 逐节点 `DumpSimplifyTreeWithParamConfig` 构建轻量 JSON → `InspectorTreeCollector` 聚合 → 最终由 `UiSessionManager::ReportInspectorTreeValue` 回报给 DevEco/自动化端。`onlyNeedVisible=true` 时走 `DumpVisibleInspectorTree` 跳过不可见节点子树剪枝。
@@ -140,8 +171,8 @@ JS/ANI 调用层
 ANI 绑定 / jsi bridge
   ↓ NG::Inspector::GetInspector / GetInspectorNodeByKey
 NG::Inspector 静态方法
-  ↓ 遍历 FrameNode 树，逐节点 DumpInfo
-FrameNode::DumpInfo(json, InspectorFilter)
+  ↓ 遍历 FrameNode 树，逐节点 ToJsonValue
+FrameNode::ToJsonValue(jsonObject, InspectorFilter)
   ↓ InspectorFilter::CheckFixedAttr(bit) 按位掩码裁
      CheckExtAttr(name) 按扩展属性名匹配
   ↓ 序列化到 json 对象

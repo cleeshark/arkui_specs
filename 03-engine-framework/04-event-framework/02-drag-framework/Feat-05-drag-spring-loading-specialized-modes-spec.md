@@ -27,7 +27,9 @@
 
 ### US-1: 拖拽悬停监测
 
-作为拖拽目标开发者，我希望在悬停满足配置时接收 begin/update/end/cancel，并能终止或更新配置。
+**作为** 拖拽目标开发者
+**我想要** 在悬停满足配置时接收 begin/update/end/cancel，并能终止或更新配置
+**以便** 悬停反馈时序可控、可终止
 
 | AC编号 | 验收标准 | 类型 |
 |---|---|---|
@@ -36,11 +38,11 @@
 | AC-1.3 | WHEN 应用不提供配置，THEN 使用 still 500ms、update 100ms、3 次通知、finish 100ms。 | 正常 |
 | AC-1.4 | WHEN 回调 abort 或更新配置，THEN 后续状态推进遵循终止或新配置。 | 恢复 |
 
-## 验收追踪
+## 验收追溯
 
-| AC | 关联规则 | 关联Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |---|---|---|---|---|
-| AC-1.1~AC-1.4 | R-1~R-4 | Feat-05 | Host spring-loading 测试 | `drag_drop_spring_loading_test_ng.cpp:348` |
+| AC-1.1、AC-1.2、AC-1.3、AC-1.4 | R-1、R-2、R-3、R-4 | Feat-05 | Host spring-loading 测试 | `drag_drop_spring_loading_test_ng.cpp:348` |
 
 ## 规则定义
 
@@ -55,8 +57,8 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |---|---|---|---|
-| VM-1 | R-1~R-2 | Host 状态机测试 | begin/update/end/cancel |
-| VM-2 | R-3~R-4 | Host 配置/abort 测试 | 默认值、更新、终止 |
+| VM-1 | AC-1.1 | Host 状态机测试 | begin/update/end/cancel |
+| VM-2 | AC-1.3、AC-1.2、AC-1.4 | Host 配置/abort 测试 | 默认值、更新、终止 |
 
 ## API 变更分析
 
@@ -84,6 +86,11 @@
 - **数据存储格式变更:** 否。
 - **最低支持版本:** 以 SDK `@since` 为准。
 - **API 版本号策略:** 不将具体组件内部文本拖拽作为公共 API 能力。
+
+### SDK 注释语义差异
+
+SDK 声明（`interface/sdk-js/api/@ohos.arkui.dragController.d.ts:814-833`）将 `abort()` 与 `updateConfiguration(config)` 标注为 @since20，且注释声明 updateConfiguration "仅在悬停检测处于 BEGIN 状态时生效"。运行时实现的行为为：abort 后向应用通知 CANCEL，updateConfiguration 修改的配置在后续 UPDATE/END 推进中生效（与 AC-1.4/R-4 一致）。本规格以运行时实测行为为准，SDK 注释与运行时的差异已在跨前端合同测试建议（VM-2）中登记。
+
 
 ## 架构约束
 

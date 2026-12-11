@@ -34,7 +34,7 @@
 **我想要** 用手指拖动探测屏幕元素,
 **以便** 在触摸时听到对应内容
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-1.1 | WHEN Touch HOVER_ENTER/MOVE/EXIT/CANCEL 事件到达 THEN `HandleAccessibilityHoverEvent`(Touch 重载) 经 `HoverTestRecursive` 自顶向下命中 | 正常 |
 | AC-1.2 | WHEN 命中节点 shouldSearchSelf 且命中矩形 `IsInnerRegion` 且通过消费检查 THEN 节点加入命中 path | 正常 |
@@ -48,7 +48,7 @@
 **我想要**  level 与 disabled/HitTestMode 共同决定命中搜索策略,
 **以便** 正确表达"读屏把一组读成一个"等语义
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-2.1 | WHEN level=YES THEN shouldSearchSelf=true 定案（跳过 NodeState） | 正常 |
 | AC-2.2 | WHEN level=NO_HIDE_DESCENDANTS THEN shouldSearchSelf=false、shouldSearchChildren=false | 正常 |
@@ -63,7 +63,7 @@
 **我想要** 维护悬停状态机的 ENTER/MOVE/EXIT/CANCEL 流转并节流,
 **以便** 避免重复播报与抖动
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-3.1 | WHEN last 命中节点≠current THEN 对 last 发 HOVER_EXIT、对 current 发 HOVER_ENTER（受 IgnoreCurrentHoveringNode 门控） | 正常 |
 | AC-3.2 | WHEN eventType=CANCEL THEN 跳过命中测试，对 nodeTransparent 发 transparent exit 并 Reset 状态 | 边界 |
@@ -77,7 +77,7 @@
 **我想要** 悬停事件转发到子树,
 **以便** 自绘/跨进程内容参与触控浏览
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-4.1 | WHEN 命中节点经 SessionAdapter（Form/UIExtension/Isolated/XComponent/Web/Custom）THEN `NotifyHoverEventToNodeSession`→`TransferHoverEvent` 转发，标记 transformHover | 正常 |
 | AC-4.2 | WHEN 宿主 HasVirtualNodeTreeRoot THEN `NotifyHoverEventToVirtualNode`→`virtualRoot->OnAccessibilityHover` 转发 | 正常 |
@@ -89,7 +89,7 @@
 **我想要** 命中判定基于反变换坐标 + 未变换矩形,
 **以便** 支持旋转/缩放/变换下的正确命中
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-5.1 | WHEN 命中判定 THEN 使用 `GetPaintRectWithoutTransform()` 矩形 + `GetPointWithRevert` 点反变换（含 rotate/scale/skew/translate/perspective 逆矩阵） | 正常 |
 | AC-5.2 | WHEN 节点为 DISPLAY_NODE 且旋转 degree≠0 THEN 其旋转不参与悬停命中反变换（返回单位矩阵） | 边界 |
@@ -97,9 +97,9 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1 | R-1 | TASK-4 | 单测 | accessibility_manager_ng.cpp:403 |
+| AC-1.1 | R-1 | TASK-4 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:403 |
 | AC-1.2 | R-1, R-2 | TASK-4 | 单测 | accessibility_property.cpp:756 |
 | AC-1.3 | R-2 | TASK-4 | 单测 | accessibility_property.cpp:732 |
 | AC-1.4 | R-2 | TASK-4 | 单测 | accessibility_property.cpp:766 |
@@ -110,16 +110,16 @@
 | AC-2.4 | R-4 | TASK-4 | 单测 | accessibility_property.cpp:937 |
 | AC-2.5 | R-4 | TASK-4 | 单测 | accessibility_property.cpp:782 |
 | AC-2.6 | R-5 | TASK-4 | 单测 | accessibility_property.cpp:966 |
-| AC-3.1 | R-6 | TASK-4 | 单测 | accessibility_manager_ng.cpp:481 |
-| AC-3.2 | R-6 | TASK-4 | 单测 | accessibility_manager_ng.cpp:417 |
-| AC-3.3 | R-7 | TASK-4 | 单测 | accessibility_manager_ng.cpp:413 |
-| AC-3.4 | R-7 | TASK-4 | 单测 | accessibility_manager_ng.cpp:434 |
-| AC-3.5 | R-7 | TASK-4 | 单测 | accessibility_manager_ng.cpp:268 |
-| AC-4.1 | R-8 | TASK-4 | 单测 | accessibility_manager_ng.cpp:546 |
-| AC-4.2 | R-8 | TASK-4 | 单测 | accessibility_manager_ng.cpp:570 |
+| AC-3.1 | R-6 | TASK-4 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:481 |
+| AC-3.2 | R-6 | TASK-4 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:417 |
+| AC-3.3 | R-7 | TASK-4 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:413 |
+| AC-3.4 | R-7 | TASK-4 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:434 |
+| AC-3.5 | R-7 | TASK-4 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:268 |
+| AC-4.1 | R-8 | TASK-4 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:546 |
+| AC-4.2 | R-8 | TASK-4 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:570 |
 | AC-4.3 | R-9 | TASK-4 | 单测 | js_third_accessibility_hover_ng.cpp:217 |
 | AC-5.1 | R-10 | TASK-4 | 单测 | accessibility_property.cpp:752 |
-| AC-5.2 | R-10 | TASK-4 | 单测 | rosen_render_context.cpp:2958 |
+| AC-5.2 | R-10 | TASK-4 | 单测 | frameworks/core/components_ng/render/adapter/rosen_render_context.cpp:2958 |
 | AC-5.3 | R-11 | TASK-4 | 单测 | accessibility_property.cpp:858 |
 
 ## 规则定义
@@ -142,11 +142,11 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.x（命中链路） | 单测：`accessibility_manager_ng_test_ng.cpp` | HoverTest 命中 path、过滤、clip |
-| VM-2 | AC-2.x（搜索策略） | 单测：level/HitTestMode/group 策略 | 四态、disabled、BLOCK/NONE |
-| VM-3 | AC-3.x（状态机） | 单测 | ENTER/MOVE/EXIT/CANCEL、节流、源切换 |
-| VM-4 | AC-4.x（应用自绘组件/转发） | 单测：`js_third_accessibility_hover_ng_test.cpp` + SessionAdapter | virtualNode/session 转发、应用自绘组件命中 |
-| VM-5 | AC-5.x（命中几何） | 单测 + HoverTestDebug | 反变换坐标、DisplayNode 豁免、modal |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5 | 单测：`accessibility_manager_ng_test_ng.cpp` | HoverTest 命中 path、过滤、clip（命中链路） |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5、AC-2.6 | 单测：level/HitTestMode/group 策略 | 四态、disabled、BLOCK/NONE（搜索策略） |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5 | 单测 | ENTER/MOVE/EXIT/CANCEL、节流、源切换（状态机） |
+| VM-4 | AC-4.1、AC-4.2、AC-4.3 | 单测：`js_third_accessibility_hover_ng_test.cpp` + SessionAdapter | virtualNode/session 转发、应用自绘组件命中（应用自绘组件/转发） |
+| VM-5 | AC-5.1、AC-5.2、AC-5.3 | 单测 + HoverTestDebug | 反变换坐标、DisplayNode 豁免、modal（命中几何） |
 
 ## API 变更分析
 
@@ -186,9 +186,9 @@
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 性能 | 悬停命中在 UI 线程一帧内完成 | trace + HoverTestDebug | accessibility_manager_ng.cpp:602 |
-| 可靠性 | 10ms 节流避免抖动重复播报 | 单测 | accessibility_manager_ng.cpp:413 |
-| 自动化维测 | `hidumper --hover-test x y` 输出命中链与搜索明细 | hidumper | accessibility_manager_ng.cpp:602 |
+| 性能 | 悬停命中在 UI 线程一帧内完成 | trace + HoverTestDebug | frameworks/core/accessibility/accessibility_manager_ng.cpp:602 |
+| 可靠性 | 10ms 节流避免抖动重复播报 | 单测 | frameworks/core/accessibility/accessibility_manager_ng.cpp:413 |
+| 自动化维测 | `hidumper --hover-test x y` 输出命中链与搜索明细 | hidumper | frameworks/core/accessibility/accessibility_manager_ng.cpp:602 |
 
 ## 多设备适配声明
 

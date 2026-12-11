@@ -1,5 +1,4 @@
 # 特性规格
-
 ## 概述
 
 | 字段 | 内容 |
@@ -42,9 +41,9 @@
 
 ### US-1: 子窗创建路由
 
-**角色**: 框架开发者
-**期望**: 我想要通过 SubwindowType 路由到对应的子窗创建函数
-**价值**: 以便不同类型子窗有独立的创建/复用策略
+**作为** 框架开发者
+**我想要** 通过 SubwindowType 路由到对应的子窗创建函数
+**以便** 不同类型子窗有独立的创建/复用策略
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -57,9 +56,9 @@
 
 ### US-2: Menu 窗口状态机与复用重建
 
-**角色**: 终端用户 / 框架开发者
-**期望**: 我想要 Menu 子窗在 attach/detach 状态变化时正确管理窗口生命周期
-**价值**: 以便避免菜单关闭后窗口残留或状态不一致
+**作为** 终端用户 / 框架开发者
+**我想要** Menu 子窗在 attach/detach 状态变化时正确管理窗口生命周期
+**以便** 避免菜单关闭后窗口残留或状态不一致
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -72,9 +71,9 @@
 
 ### US-3: Toast 窗口类型映射
 
-**角色**: 框架开发者
-**期望**: 我想要根据容器类型将 ToastWindowType 正确映射到 Rosen::WindowType
-**价值**: 以便 Toast 在不同容器类型下有正确的 Z 序和触摸传递
+**作为** 框架开发者
+**我想要** 根据容器类型将 ToastWindowType 正确映射到 Rosen::WindowType
+**以便** Toast 在不同容器类型下有正确的 Z 序和触摸传递
 
 | AC编号 | 验收标准 | 类型 |
 |--------|---------|------|
@@ -90,9 +89,9 @@
 
 | AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |-------|----------|-----------|----------|------|
-| AC-1.1 ~ AC-1.6 | R-1, R-2, R-3, R-4 | TASK-SUBWINDOW-02 | UT | 子窗创建路由测试 |
-| AC-2.1 ~ AC-2.6 | R-5, R-6, R-7 | TASK-SUBWINDOW-02 | UT + 手工 | Menu 状态机测试 |
-| AC-3.1 ~ AC-3.7 | R-8, R-9 | TASK-SUBWINDOW-02 | UT | Toast 路由测试 |
+| AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5、AC-1.6 | R-1, R-2, R-3, R-4 | TASK-SUBWINDOW-02 | UT | 子窗创建路由测试 |
+| AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5、AC-2.6 | R-5, R-6, R-7 | TASK-SUBWINDOW-02 | UT + 手工 | Menu 状态机测试 |
+| AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5、AC-3.6、AC-3.7 | R-8, R-9 | TASK-SUBWINDOW-02 | UT | Toast 路由测试 |
 
 ## 规则定义
 
@@ -107,16 +106,16 @@
 | R-5 | 行为 | ShowMenuNG 调用 | MenuWindowState 从 DEFAULT 转为 ATTACHING | `subwindow.h:39-44` | AC-2.1 |
 | R-6 | 行为 | Rosen 回调 AfterAttached/AfterDetached | SetAttachState(ATTACHED)/SetDetachState(DETACHED) | `subwindow_ohos.h:381-395` | AC-2.2, AC-2.4 |
 | R-7 | 恢复 | GetOrCreateMenuSubWindow 检测 DETACHING 或 !reuse | 移除旧映射，异步 DestroyWindow，创建新 Subwindow | 旧窗已显示→SetDestroyInHide；未显示→PostTask DestroyWindow | AC-2.3, AC-2.5, AC-2.6 |
-| R-8 | 行为 | GetToastWindowType 按容器类型路由 | SubWindow/MainWindow/DialogWindow→APP_SUB_WINDOW；SceneBoard→SYSTEM_FLOAT；System→SYSTEM_SUB_WINDOW | `subwindow_manager.cpp:1161-1166` | AC-3.1 ~ AC-3.3 |
-| R-9 | 行为 | GetToastRosenType 按 ToastWindowType+SceneBoard+SelectOverlay 路由 | APP_SUB_WINDOW+!SceneBoard+!SelectOverlay→WINDOW_TYPE_TOAST；APP_SUB_WINDOW+SceneBoard/SelectOverlay→WINDOW_TYPE_APP_SUB_WINDOW；SYSTEM_FLOAT→WINDOW_TYPE_SYSTEM_FLOAT | `subwindow_ohos.cpp:137-153` | AC-3.4 ~ AC-3.7 |
+| R-8 | 行为 | GetToastWindowType 按容器类型路由 | SubWindow/MainWindow/DialogWindow→APP_SUB_WINDOW；SceneBoard→SYSTEM_FLOAT；System→SYSTEM_SUB_WINDOW | `subwindow_manager.cpp:1161-1166` | AC-3.1、AC-3.2、AC-3.3 |
+| R-9 | 行为 | GetToastRosenType 按 ToastWindowType+SceneBoard+SelectOverlay 路由 | APP_SUB_WINDOW+!SceneBoard+!SelectOverlay→WINDOW_TYPE_TOAST；APP_SUB_WINDOW+SceneBoard/SelectOverlay→WINDOW_TYPE_APP_SUB_WINDOW；SYSTEM_FLOAT→WINDOW_TYPE_SYSTEM_FLOAT | `subwindow_ohos.cpp:137-153` | AC-3.4、AC-3.5、AC-3.6、AC-3.7 |
 
 ## 验证映射
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.1 ~ AC-1.6 | UT | 七类子窗创建路由 |
-| VM-2 | AC-2.1 ~ AC-2.6 | UT + 手工 | MenuWindowState 状态机和重建逻辑 |
-| VM-3 | AC-3.1 ~ AC-3.7 | UT | Toast 窗口类型双层路由 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3、AC-1.4、AC-1.5、AC-1.6 | UT | 七类子窗创建路由 |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5、AC-2.6 | UT + 手工 | MenuWindowState 状态机和重建逻辑 |
+| VM-3 | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5、AC-3.6、AC-3.7 | UT | Toast 窗口类型双层路由 |
 
 ## API 变更分析
 
@@ -149,7 +148,7 @@
 | 返回值 | `RefPtr<Subwindow>` — 子窗实例或 nullptr |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-1.1 |
+| 关联AC | AC-1.1 |
 
 **参数约束**
 
@@ -174,7 +173,7 @@
 | 返回值 | `RefPtr<Subwindow>` — 菜单子窗实例或 nullptr |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-1.2, AC-2.3 |
+| 关联AC | AC-1.2, AC-2.3 |
 
 **参数约束**
 
@@ -199,7 +198,7 @@
 | 返回值 | `Rosen::WindowType` — Rosen 窗口类型 |
 | 开放范围 | InnerApi |
 | 错误码 | N/A |
-| 关联 AC | AC-3.4 ~ AC-3.7 |
+| 关联AC | AC-3.4、AC-3.5、AC-3.6、AC-3.7 |
 
 **参数约束**
 
@@ -232,12 +231,36 @@
 
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
-| Toast 双层路由 | GetToastWindowType（容器类型→ToastWindowType）+ GetToastRosenType（ToastWindowType→Rosen::WindowType） | AC-3.1 ~ AC-3.7 |
+| Toast 双层路由 | GetToastWindowType（容器类型→ToastWindowType）+ GetToastRosenType（ToastWindowType→Rosen::WindowType） | AC-3.1、AC-3.2、AC-3.3、AC-3.4、AC-3.5、AC-3.6、AC-3.7 |
 | Menu DETACHING 重建 | DETACHING 状态下不复用窗口，异步销毁并新建 | AC-2.3, AC-2.6 |
 | SubwindowType 统一映射 | TYPE_POPUP/TYPE_MENU 查找时统一映射为 TYPE_DIALOG | AC-1.6 |
 
 > 本节列出本特性 AC 验证必须满足的约束。架构规则适用性及设计方案见 design.md。
 
+## 非功能性需求
+
+| 类型 | 指标/阈值 | 验证方式 | 证据 |
+|------|-----------|----------|------|
+| 性能 | 子窗路由查找为 map 常数级；Menu 复用路径避免重复创建窗口 | 代码审查 + Trace | 打点对照 |
+| 可靠性 | Menu 状态机复用重建幂等，重复 Show/Hide 不泄漏窗口记录 | UT + 代码审查 | 规则定义 R 表 |
+| 安全 | 子窗路由不涉及新增权限 | N/A | — |
+| 可测试性 | 路由/状态机关键路径 hilog 覆盖（AceLogTag::ACE_SUB_WINDOW） | 代码审查 | — |
+| 问题定位 | 创建/路由/复用失败路径日志可定位到具体映射键 | hilog 检查 | — |
+
+## 多设备适配声明
+
+| 维度 | 声明 |
+|------|------|
+| 设备差异 | 创建路由与 Menu/Toast 状态机不区分设备形态；窗口类型映射沿用统一规则 |
+| 折叠屏 | 折叠展开不改变路由映射键（实例 ID/窗口 ID/持久化标记）语义 |
+| 窗口形态 | 主窗/子窗/悬浮窗场景共用同一路由表，不引入设备分支 |
+
+## 全局特性影响
+
+| 特性 | 影响 |
+|------|------|
+| 字体/主题/资源 | 路由与状态机不改变全局资源默认值 |
+| 全局弹窗/Toast 行为 | Toast 窗口类型映射仅决定承载窗口类型，不改变全局 Toast 生命周期语义 |
 ## 行为场景（Gherkin）
 
 ```gherkin

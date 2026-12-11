@@ -27,7 +27,7 @@ from spec_eval.kernel.errors import (
     TypedError,
     repairability_of,
 )
-from spec_eval.kernel.normalize import DEFECT_KEY
+from spec_eval.kernel.normalize import DEFECT_KEY, strip_dangling_finding_evidence
 
 
 _OBSERVATION_SET_FIELDS = frozenset({"criterion_ids", "check_ids", "claim_ids"})
@@ -70,6 +70,19 @@ def _canonical_outcome(value: Any) -> str | None:
         return None
     normalized = re.sub(r"[^A-Za-z]+", "_", value.strip()).upper().strip("_")
     return normalized if normalized in K.LOCAL_OUTCOMES else None
+
+
+def _backfilled_defect_key(row: dict[str, Any], index: int) -> str:
+    """Return a deterministic service key for one unnamed observation defect.
+
+    Unique per observation row so two unnamed defects never merge; the row's
+    own fact/evidence fields carry the semantics.  The ``service.`` prefix is
+    deliberately avoided — it is reserved for aggregation ownership fallbacks
+    and is rejected as SERVICE_DEFECT_KEY_RESERVED in model-authored keys.
+    """
+    raw = str(row.get("observation_id") or f"index-{index + 1}")
+    slug = re.sub(r"[^a-z0-9._-]+", "-", raw.lower()).strip("-")
+    return f"unresolved-observation-{slug or index + 1}"
 
 
 def _path_index(path: str, collection: str) -> int | None:
@@ -115,23 +128,120 @@ def _deduplicate_string_field(row: dict[str, Any], field: str) -> bool:
     return True
 
 
+def evidence_catalog_map(
+    raw: Any,
+) -> dict[str, dict[str, Any]]:
+    """Normalize an evidence catalog (list or id-keyed dict) to id → row."""
+    if isinstance(raw, dict):
+        return {
+            evidence_id: row for evidence_id, row in raw.items()
+            if isinstance(row, dict) and isinstance(row.get("evidence_id"), str)
+        }
+    if isinstance(raw, list):
+        return {
+            row["evidence_id"]: row for row in raw
+            if isinstance(row, dict) and isinstance(row.get("evidence_id"), str)
+        }
+    return {}
+
+
 def apply_deterministic_correction(
     document: dict[str, Any],
     errors: Iterable[TypedError | dict[str, Any]],
+    *,
+    evidence_catalog: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], list[str], list[TypedError]]:
     """Apply only safe structural repairs and return unresolved errors.
 
     A defect key is mapped only when the Claim's Observation ownership yields
-    one unambiguous key.  No semantic conclusion, reason, evidence or source
-    assertion is inferred here.
+    one unambiguous key.  Missing observation defect fields on adverse
+    outcomes are backfilled from the observation's own identity and declared
+    criteria (issue #97) so the SERVICE_NORMALIZATION contract — fix silently
+    and re-validate, no executor call — actually holds.  Malformed criterion
+    evidence rows are stripped (issue #99) so they never reach the final
+    schema gate; an emptied criterion falls through to the registered
+    EVIDENCE_REQUIRED_MISSING handling.  No semantic conclusion, reason,
+    evidence or source assertion is inferred here.
     """
     corrected = copy.deepcopy(document)
     changes: list[str] = []
     unresolved: list[TypedError] = []
+
+    # EVIDENCE_ROW_INVALID rows are stripped as a group before the per-error
+    # loop: the errors carry numeric indexes into shared evidence arrays, so
+    # every pointer is resolved against the unmodified document and removals
+    # are applied in descending index order (issue #99).
+    resolved_rows: list[tuple[TypedError, str]] = []
+    for raw_error in errors:
+        error = raw_error if isinstance(raw_error, TypedError) else TypedError.from_dict(raw_error)
+        if error.code != "EVIDENCE_ROW_INVALID":
+            continue
+        try:
+            pointer = resolve_typed_error_json_path(corrected, error)
+        except (ValueError, KeyError, TypeError, IndexError):
+            unresolved.append(error)
+            continue
+        resolved_rows.append((error, pointer))
+
+    def _row_removal_order(item: tuple[TypedError, str]) -> tuple[str, int]:
+        tokens = _decode_pointer(item[1])
+        try:
+            return ("/".join(tokens[:-1]), -int(tokens[-1]))
+        except ValueError:
+            return ("/".join(tokens), 0)
+
+    removed_evidence_rows = False
+    for _error, pointer in sorted(resolved_rows, key=_row_removal_order):
+        tokens = _decode_pointer(pointer)
+        parent: Any = corrected
+        try:
+            for token in tokens[:-1]:
+                parent = parent[int(token)] if isinstance(parent, list) else parent[token]
+            index = int(tokens[-1])
+            if not isinstance(parent, list) or index < 0 or index >= len(parent):
+                raise ValueError(pointer)
+            row = parent[index]
+            # Lossless repair first (issue #108, job 2e235c60): a row whose
+            # evidence_id exists in the canonical catalog — e.g. a hash
+            # transcription slip — is replaced with the catalog row instead
+            # of being stripped.
+            catalog_row = None
+            if evidence_catalog and isinstance(row, dict):
+                candidate_row = evidence_catalog.get(row.get("evidence_id"))
+                if (
+                    isinstance(candidate_row, dict)
+                    and candidate_row.get("evidence_id") == row.get("evidence_id")
+                ):
+                    catalog_row = candidate_row
+            if catalog_row is not None:
+                parent[index] = copy.deepcopy(catalog_row)
+                changes.append(
+                    f"{'/'.join(tokens[:-1])}[{index}]: evidence row repaired "
+                    "from catalog"
+                )
+                continue
+            del parent[index]
+            removed_evidence_rows = True
+        except (TypeError, KeyError, ValueError, IndexError):
+            unresolved.append(_error)
+            continue
+        changes.append(
+            f"{'/'.join(tokens[:-1])}: stripped malformed evidence row"
+        )
+
+    if removed_evidence_rows:
+        # Stripping an evidence row can orphan the findings that cited it;
+        # reconcile immediately so the dangling references never reach the
+        # assemble gate (issue #108 — the #104 reconciliation ran before the
+        # strip and could not see these).
+        changes.extend(strip_dangling_finding_evidence(corrected))
+
     for raw_error in errors:
         error = raw_error if isinstance(raw_error, TypedError) else TypedError.from_dict(raw_error)
         if not is_deterministic_error(error):
             continue
+        if error.code == "EVIDENCE_ROW_INVALID":
+            continue  # handled by the group pre-pass above
 
         if error.code == "SEVERITY_BELOW_FLOOR":
             located = _finding_by_identity(corrected, error.entity_id)
@@ -164,6 +274,44 @@ def apply_deterministic_correction(
             else:
                 rows[index]["local_outcome"] = canonical
                 changes.append(f"claim_reviews[{index}].local_outcome canonicalized")
+            continue
+
+        if error.code == "OBSERVATION_OUTCOME_INVALID":
+            # Mirror of the claim handler (issue #111): invented enum values
+            # that normalize to a legal local_outcome / breadth are fixed;
+            # semantic inventions (e.g. "PARTIAL") stay with the bounded
+            # Correction turn, whose contract discloses the value domain.
+            index = _path_index(error.path, "observations")
+            rows = _rows(corrected.get("observations"))
+            if index is None or index >= len(rows):
+                unresolved.append(error)
+                continue
+            row = rows[index]
+            field = error.path.rsplit(".", 1)[-1]
+            raw_value = row.get(field)
+            if field == "local_outcome":
+                canonical = _canonical_outcome(raw_value)
+                if canonical is None:
+                    unresolved.append(error)
+                else:
+                    row["local_outcome"] = canonical
+                    changes.append(
+                        f"observations[{index}].local_outcome canonicalized"
+                    )
+            elif field == "breadth":
+                normalized = (
+                    str(raw_value).strip().lower()
+                    if isinstance(raw_value, str) else None
+                )
+                if normalized in K.BREADTHS and normalized != raw_value:
+                    row["breadth"] = normalized
+                    changes.append(
+                        f"observations[{index}].breadth canonicalized"
+                    )
+                else:
+                    unresolved.append(error)
+            else:
+                unresolved.append(error)
             continue
 
         if error.code == "OBSERVATION_FIELD_INVALID":
@@ -238,35 +386,92 @@ def apply_deterministic_correction(
                 elif error.path.endswith(".primary_criterion_id"):
                     primary = rows[index].get("primary_criterion_id")
                     criterion_ids = rows[index].get("criterion_ids")
-                    if not isinstance(primary, str) or not isinstance(criterion_ids, list):
+                    if not isinstance(criterion_ids, list):
                         unresolved.append(error)
-                    elif primary not in criterion_ids:
-                        criterion_ids.append(primary)
+                    elif isinstance(primary, str) and primary:
+                        if primary not in criterion_ids:
+                            criterion_ids.append(primary)
+                            changes.append(
+                                f"observations[{index}].criterion_ids added primary criterion"
+                            )
+                        else:
+                            unresolved.append(error)
+                    elif criterion_ids:
+                        # Service-owned backfill (issue #97): the observation's
+                        # own declared criteria are the deterministic source;
+                        # aggregation reconciles the final primary (issue #53).
+                        rows[index]["primary_criterion_id"] = criterion_ids[0]
                         changes.append(
-                            f"observations[{index}].criterion_ids added primary criterion"
+                            f"observations[{index}].primary_criterion_id "
+                            f"backfilled from criterion_ids ({criterion_ids[0]})"
                         )
                     else:
                         unresolved.append(error)
                 else:
                     key = rows[index].get("defect_key")
-                    if isinstance(key, str) and DEFECT_KEY.fullmatch(key.strip().lower()):
+                    if (
+                        isinstance(key, str) and key.strip()
+                        and DEFECT_KEY.fullmatch(key.strip().lower())
+                    ):
                         rows[index]["defect_key"] = key.strip().lower()
                         changes.append(f"observations[{index}].defect_key canonicalized")
+                    elif not isinstance(key, str) or not key.strip():
+                        backfilled = _backfilled_defect_key(rows[index], index)
+                        rows[index]["defect_key"] = backfilled
+                        changes.append(
+                            f"observations[{index}].defect_key backfilled "
+                            f"({backfilled})"
+                        )
                     else:
                         unresolved.append(error)
             else:
                 unresolved.append(error)
             continue
 
-        if error.code != "DEFECT_KEY_UNDEFINED":
+        if error.code == "DEFECT_PRIMARY_MISSING":
+            index = _path_index(error.path, "defect_ownership")
+            rows = _rows(corrected.get("defect_ownership"))
+            if index is None or index >= len(rows):
+                unresolved.append(error)
+                continue
+            row = rows[index]
+            owned_ids = set(_strings(row.get("finding_ids")))
+            derived: set[str] = set()
+            for result in _rows(corrected.get("criterion_results")):
+                criterion_id = result.get("criterion_id")
+                if not isinstance(criterion_id, str) or not criterion_id:
+                    continue
+                for finding in _rows(result.get("findings")):
+                    identity = {finding.get("finding_id"), finding.get("key")}
+                    if owned_ids & identity:
+                        derived.add(criterion_id)
+                        break
+            if len(derived) == 1:
+                # Mirrors the aggregation normalizer's service-fallback owner
+                # derivation (normalize.py): the primary is the criterion that
+                # owns the defect's findings (issue #100).
+                row["primary_criterion_id"] = next(iter(derived))
+                changes.append(
+                    f"defect_ownership[{index}].primary_criterion_id backfilled "
+                    f"from owned findings ({row['primary_criterion_id']})"
+                )
+            else:
+                # Zero or several owning criteria: a semantic choice the
+                # bounded model turn makes (folded via the service-error
+                # reclassification in the correction flow).
+                unresolved.append(error)
+            continue
+
+        if error.code not in {"DEFECT_KEY_UNDEFINED", "DEFECT_KEYS_REQUIRED"}:
             # Structural field/mapping errors without a safe canonical repair
             # are terminal service errors; they are never delegated to a
             # semantic model correction.
             unresolved.append(error)
             continue
 
-        # DEFECT_KEY_UNDEFINED: bind a Claim to its owning Observation only
-        # when the relationship has exactly one possible defect key.
+        # DEFECT_KEY_UNDEFINED / DEFECT_KEYS_REQUIRED: bind a Claim to its
+        # owning Observation only when the relationship has exactly one
+        # possible defect key (issue #101 adds the missing-ownership half).
         index = _path_index(error.path, "claim_reviews")
         rows = _rows(corrected.get("claim_reviews"))
         if index is None or index >= len(rows):
@@ -615,6 +820,18 @@ def resolve_typed_error_json_paths(
     """
     typed = error if isinstance(error, TypedError) else TypedError.from_dict(error)
 
+    if typed.code in {
+        "MAPPING_CONCLUSION_FORBIDDEN",
+        "MAPPING_NV_REQUIRED",
+        "NOT_APPLICABLE_FORBIDDEN",
+    }:
+        # The validator path targets the Criterion row; the repairable field
+        # is its conclusion (issue #106).  Expose the row plus the conclusion
+        # field so the bounded turn can align the conclusion with the
+        # mapping constraints.
+        primary_path = resolve_typed_error_json_path(document, typed)
+        return list(dict.fromkeys([primary_path, primary_path + "/conclusion"]))
+
     if typed.code == "CHECK_COVERAGE_INCOMPLETE":
         # The validator path "observation.observations.check_ids" is document-level
         # and does not resolve to a traversable node via the generic resolver.
@@ -700,6 +917,52 @@ def resolve_typed_error_json_paths(
     return paths
 
 
+def _patch_covers_target(path: str, target: str) -> bool:
+    if path == target or path.startswith(target + "/"):
+        return True
+    if target.endswith("/-"):
+        # An append target is also covered by a whole-row add at any index.
+        stem = target[:-2]
+        remainder = path[len(stem):] if path.startswith(stem) else ""
+        return bool(re.fullmatch(r"/\d+", remainder))
+    return False
+
+
+def uncovered_correction_paths(
+    document: dict[str, Any],
+    errors: Iterable[TypedError | dict[str, Any]],
+    patches: Iterable[dict[str, Any]],
+) -> list[str]:
+    """Return Correction-requested targets no patch in *patches* addresses.
+
+    The bounded Correction turn is asked to fix a listed error set, but the
+    model may return patches that ignore part of it (issue #97: two jobs
+    received defect-key gaps alongside coverage errors and patched only the
+    latter).  The service still applies and revalidates whatever it receives;
+    the returned pointers only record the coverage gap for the job events.
+    """
+    patch_paths = [
+        patch["path"] for patch in patches
+        if isinstance(patch, dict) and isinstance(patch.get("path"), str)
+    ]
+    uncovered: list[str] = []
+    for raw_error in errors:
+        typed = (
+            raw_error if isinstance(raw_error, TypedError)
+            else TypedError.from_dict(raw_error)
+        )
+        try:
+            targets = resolve_typed_error_json_paths(document, typed)
+        except (ValueError, KeyError, TypeError, IndexError):
+            continue
+        for target in targets:
+            if any(_patch_covers_target(path, target) for path in patch_paths):
+                continue
+            if target not in uncovered:
+                uncovered.append(target)
+    return uncovered
+
+
 def validate_patch_scope(
     patches: Iterable[dict[str, Any]],
     *,
@@ -732,32 +995,121 @@ def validate_patch_scope(
     return violations
 
 
+def _allowed_values_entry(
+    entry: Any,
+) -> tuple[str, set[str]]:
+    """Normalize one allowed_values_by_path entry to (field_type, values).
+
+    Entries are ``{"field_type": "scalar"|"list", "values": [...]}``; raw id
+    lists are still accepted and treated as list-shaped for compatibility.
+    """
+    if isinstance(entry, dict):
+        field_type = str(entry.get("field_type", "list"))
+        values = {
+            value for value in entry.get("values", [])
+            if isinstance(value, str) and value
+        }
+        return (field_type if field_type in {"scalar", "list"} else "list",
+                values)
+    if isinstance(entry, (list, tuple, set)):
+        return "list", {value for value in entry if isinstance(value, str)}
+    return "list", set()
+
+
 def validate_patch_values(
     patches: Iterable[dict[str, Any]],
     *,
-    allowed_values_by_path: dict[str, Iterable[str]],
+    allowed_values_by_path: dict[str, Any],
 ) -> list[str]:
-    """Validate enum-constrained patch values before applying a correction."""
+    """Validate enum-constrained patch values before applying a correction.
+
+    The check is shape-aware (issue #100): a scalar contract field such as
+    ``defect_ownership[N].primary_criterion_id`` accepts the JSON-encoded id
+    string — a one-element array is also accepted and normalized after the
+    patch is applied — while list fields require an array of allowed ids.
+    Decoding mirrors :func:`apply_json_patch`, including the bare-word
+    fallback, so the validator never rejects a value the applier accepts.
+    """
     violations: list[str] = []
     allowed = {
-        path: set(values) for path, values in allowed_values_by_path.items()
+        path: _allowed_values_entry(entry)
+        for path, entry in (allowed_values_by_path or {}).items()
     }
     for patch in patches:
         path = patch.get("path") if isinstance(patch, dict) else None
         if path not in allowed:
             continue
+        field_type, allowed_ids = allowed[path]
         raw_value = patch.get("value")
-        try:
-            value = json.loads(raw_value) if isinstance(raw_value, str) else raw_value
-        except json.JSONDecodeError:
-            violations.append(f"{path}: patch value is not valid JSON")
+        if isinstance(raw_value, str):
+            try:
+                value = json.loads(raw_value)
+            except json.JSONDecodeError:
+                # The applier preserves bare-word transport strings; the
+                # validator must not reject values the applier accepts.
+                value = raw_value
+        else:
+            value = raw_value
+        if field_type == "scalar":
+            shape_ok = isinstance(value, str) and value in allowed_ids
+            if not shape_ok and isinstance(value, list) and len(value) == 1:
+                shape_ok = isinstance(value[0], str) and value[0] in allowed_ids
+            if not shape_ok:
+                violations.append(
+                    f"{path}: expected a JSON string naming one of "
+                    f"{sorted(allowed_ids)} (a single-element array is also "
+                    "accepted)"
+                )
             continue
         if not isinstance(value, list) or not value or any(
-            not isinstance(item, str) or item not in allowed[path]
+            not isinstance(item, str) or item not in allowed_ids
             for item in value
         ):
             violations.append(
-                f"{path}: every Criterion must be one of "
-                f"{sorted(allowed[path])}"
+                f"{path}: expected a JSON array of Criterion ids, "
+                f"each one of {sorted(allowed_ids)}"
             )
     return violations
+
+
+def coerce_allowed_value_shapes(
+    document: dict[str, Any],
+    allowed_values_by_path: dict[str, Any],
+) -> list[str]:
+    """Unwrap single-element arrays that scalar contract fields received.
+
+    A scalar field patched with a one-element array passes value validation
+    but would violate the field schema's ``type: string``; normalize it right
+    after the patch is applied (issue #100).
+    """
+    changes: list[str] = []
+    for path, entry in (allowed_values_by_path or {}).items():
+        field_type = (
+            entry.get("field_type") if isinstance(entry, dict) else "list"
+        )
+        if field_type != "scalar":
+            continue
+        try:
+            tokens = _decode_pointer(path)
+            parent: Any = document
+            for token in tokens[:-1]:
+                parent = (
+                    parent[int(token)] if isinstance(parent, list)
+                    else parent[token]
+                )
+            leaf = tokens[-1]
+            current = (
+                parent[leaf] if isinstance(parent, dict) else parent[int(leaf)]
+            )
+            if (
+                isinstance(current, list) and len(current) == 1
+                and isinstance(current[0], str)
+            ):
+                if isinstance(parent, dict):
+                    parent[leaf] = current[0]
+                else:
+                    parent[int(leaf)] = current[0]
+                changes.append(f"{path}: unwrapped single-element array")
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+    return changes

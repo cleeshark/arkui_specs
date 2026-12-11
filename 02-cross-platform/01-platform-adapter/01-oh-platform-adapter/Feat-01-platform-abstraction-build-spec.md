@@ -26,7 +26,9 @@
 
 ### US-1: Container 抽象基类与 AceContainer 适配
 
-作为一个 ACE 引擎开发者，我希望 Container 抽象基类定义完整的容器生命周期和查询接口，OHOS AceContainer 实现所有接口并集成 Rosen Window 和多实例管理。
+**作为** ACE 引擎开发者
+**我想要** Container 抽象基类定义完整的容器生命周期和查询接口，OHOS AceContainer 实现所有接口并集成 Rosen Window 和多实例管理
+**以便** 多运行模式容器行为可追溯、可验证
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -41,11 +43,13 @@
 | AC-1.9 | WHEN ContainerScope RAII 构造 THEN 设置当前实例 ID；析构恢复 | 正常 |
 | AC-1.10 | WHEN Container::Current() THEN 返回当前线程的 Container 实例 | 正常 |
 | AC-1.11 | WHEN ContainerType 枚举 THEN 非连续赋值：STAGE=1/FA=2/PA_SERVICE=3/PA_DATA=4/PA_FORM=5/FA_SUBWINDOW=6/DC=7/WINDOW_FREE=9(值8缺失)/COMPONENT_SUBWINDOW=10/PLUGIN_SUBCONTAINER=20，ID 范围分区每种 100000 个 ID | 边界 |
-| AC-1.12 | WHEN AceContainer::Dispatch THEN 异步派发 JS 消息；WHEN DispatchSync THEN 空函数体 no-op（不执行任何分发逻辑，resData/position 输出为零值） | 正常 |
+| AC-1.12 | WHEN AceContainer::Dispatch THEN 当前为空实现（保留 JsMessageDispatcher 接口占位，直接返回，不做任何分发）；WHEN DispatchSync THEN 空函数体 no-op（resData/position 输出为零值） | 正常 |
 
 ### US-2: AceApplicationInfo 适配
 
-作为一个 ACE 引擎开发者，我希望 AceApplicationInfoImpl 正确桥接 OHOS 应用信息管理。
+**作为** ACE 引擎开发者
+**我想要** AceApplicationInfoImpl 正确桥接 OHOS 应用信息管理
+**以便** Locale、API 版本判定和 RTL 行为可追溯
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -57,7 +61,9 @@
 
 ### US-3: PlatformWindow 抽象与工厂
 
-作为一个 ACE 引擎开发者，我希望 PlatformWindow 抽象基类定义 VSync 和根节点接口，PlatformWindow::Create 无条件返回 Platform::RSWindow，实际渲染后端选择在 AceContainer::SetView 中通过 ENABLE_ROSEN_BACKEND 宏决定。
+**作为** ACE 引擎开发者
+**我想要** PlatformWindow 抽象基类定义 VSync 和根节点接口，PlatformWindow::Create 无条件返回 Platform::RSWindow，实际渲染后端选择在 AceContainer::SetView 中通过 ENABLE_ROSEN_BACKEND 宏决定
+**以便** 渲染后端选择路径可定位、可验证
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -65,11 +71,13 @@
 | AC-3.2 | WHEN RequestFrame/RegisterVsyncCallback THEN 请求/注册 VSync | 正常 |
 | AC-3.3 | WHEN SetRootRenderNode THEN 设置根渲染节点 | 正常 |
 | AC-3.4 | WHEN PlatformResRegister::OnMethodCall THEN 处理平台方法调用 | 正常 |
-| AC-3.5 | WHEN JsMessageDispatcher::Dispatch THEN 异步派发 JS 消息；WHEN DispatchSync THEN 空函数体 no-op（不执行任何分发逻辑，与 AC-1.12 一致） | 正常 |
+| AC-3.5 | WHEN JsMessageDispatcher::Dispatch THEN OHOS AceContainer 实现当前为空（与 AC-1.12 一致，保留接口占位）；WHEN DispatchSync THEN 空函数体 no-op | 正常 |
 
 ### US-4: 构建系统适配（GN 宏体系）
 
-作为一个 ACE 引擎开发者，我希望 ace_config.gni + adapter/ohos/build/ 正确控制平台选择、宏定义和编译变体。
+**作为** ACE 引擎开发者
+**我想要** `adapter/ohos/build/` 的 platform/common/config/config_ng gni 与根目录 `ace_config.gni` 正确控制平台选择、宏定义和编译变体
+**以便** OHOS/ohos_ng/ArkUI-X/Preview 变体边界可定位、可复现
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -77,14 +85,16 @@
 | AC-4.2 | WHEN is_arkui_x=true THEN CROSS_PLATFORM 宏定义，禁用 OHOS 子系统调用 | 正常 |
 | AC-4.3 | WHEN enable_rosen_backend=true THEN ENABLE_ROSEN_BACKEND 宏 | 正常 |
 | AC-4.4 | WHEN ohos_ng 变体 THEN NG_BUILD 定义，禁用 form/plugin | 正常 |
-| AC-4.5 | WHEN platform.gni 迭代 THEN 每个适配器目录注册 platforms 列表 | 正常 |
+| AC-4.5 | WHEN 根 ace_config.gni 扫描 adapter/ THEN 每个适配器目录的 platform.gni 注册 platforms 列表 | 正常 |
 | AC-4.6 | WHEN #ifndef CROSS_PLATFORM THEN 排除 OHOS 子系统调用(~50+位置) | 边界 |
 | AC-4.7 | WHEN #ifdef ENABLE_ROSEN_BACKEND THEN 选择 Rosen 路径(~30+位置) | 边界 |
 | AC-4.8 | WHEN Preview 平台构建 THEN 使用 adapter/preview/ 实现 | 正常 |
 
 ### US-5: UIContentImpl 入口适配
 
-作为一个 ACE 引擎开发者，我希望 UIContentImpl 作为 OHOS 系统级入口委托到 AceContainer。
+**作为** ACE 引擎开发者
+**我想要** UIContentImpl 作为 OHOS 系统级入口委托到 AceContainer
+**以便** 系统入口与容器实现解耦、生命周期可追溯
 
 | AC编号 | 验收标准 | 类型 |
 |--------|----------|------|
@@ -96,13 +106,13 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
-| AC-1.1~1.12 | R-1~12 | TASK-F01-01 | 单测 | container.h, ace_container.h |
-| AC-2.1~2.5 | R-13~17 | TASK-F01-02 | 单测 | ace_application_info_impl.h |
-| AC-3.1~3.5 | R-18~22 | TASK-F01-03 | 单测 | platform_window.h |
-| AC-4.1~4.8 | R-23~30 | TASK-F01-04 | 编译检查 | ace_config.gni |
-| AC-5.1~5.5 | R-31~35 | TASK-F01-05 | 单测 | ui_content_impl.h |
+| AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, AC-1.9, AC-1.10, AC-1.11, AC-1.12 | R-1, R-2, R-3, R-4, R-5, R-6, R-7, R-8, R-9, R-10, R-11, R-12 | TASK-F01-01 | 源码审查、单测 | `adapter/ohos/entrance/ace_container.h:126`, `adapter/ohos/entrance/ace_container.h:365-367`, `adapter/ohos/entrance/ace_container.cpp:2547-2552`, `frameworks/core/common/js_message_dispatcher.h:26-44`, `frameworks/core/common/container_consts.h:22-38`, `adapter/ohos/entrance/dialog_container.h:35-42`, `adapter/ohos/entrance/pa_container.h:52`, `test/unittest/base/container_test.cpp`, `test/unittest/frameworks/core/common/container_scope_test.cpp` |
+| AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5 | R-13, R-14, R-15, R-16, R-17 | TASK-F01-02 | 源码审查、单测 | `adapter/ohos/entrance/ace_application_info.h:31-40`, `adapter/ohos/entrance/ace_application_info.cpp:40-85`, `frameworks/core/common/ace_application_info.h:123-176`, `adapter/preview/entrance/ace_application_info.h` |
+| AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5 | R-18, R-19, R-20, R-21, R-22 | TASK-F01-03 | 源码审查、单测 | `frameworks/core/common/platform_window.h:43-54`, `frameworks/core/common/platform_res_register.h:29-39`, `adapter/ohos/build/common.gni:195-197` |
+| AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7, AC-4.8 | R-23, R-24, R-25, R-26, R-27, R-28, R-29, R-30 | TASK-F01-04 | 编译检查、源码审查 | `adapter/ohos/build/platform.gni:17-38`, `adapter/ohos/build/common.gni:195-197`, `adapter/ohos/build/config_ng.gni:19`, `adapter/ohos/osal/BUILD.gn:37`, `ace_config.gni:351-376` |
+| AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5 | R-31, R-32, R-33, R-34, R-35 | TASK-F01-05 | 源码审查、集成测试 | `adapter/ohos/entrance/ui_content_impl.cpp:1404`, `adapter/ohos/entrance/ui_content_impl.cpp:1521`, `adapter/ohos/entrance/ui_content_impl.cpp:2455` |
 
 ## 规则定义
 
@@ -119,7 +129,7 @@
 | R-9 | 行为 | ContainerScope RAII | 设置/恢复实例ID | ContainerScope 不可拷贝 | AC-1.9 |
 | R-10 | 行为 | Container::Current() | 返回当前线程Container | 线程局部存储 | AC-1.10 |
 | R-11 | 边界 | ContainerType 枚举 | 非连续赋值，值8缺失，PLUGIN=20 | STAGE=1,FA=2,...,DC=7,WINDOW_FREE=9,COMPONENT_SUBWINDOW=10,PLUGIN=20 | AC-1.11 |
-| R-12 | 行为 | Dispatch/DispatchSync | Dispatch 异步派发；DispatchSync 空函数体 no-op | DispatchSync 不执行任何逻辑 | AC-1.12 |
+| R-12 | 行为 | Dispatch/DispatchSync | `AceContainer::Dispatch` 当前为空实现（保留 JsMessageDispatcher 接口占位，直接返回）；`DispatchSync` 空函数体 no-op | OHOS 侧无消息分发实现，接口契约见 js_message_dispatcher.h 纯虚声明 | AC-1.12 |
 | R-13 | 行为 | GetInstance() | 返回 OHOS AceApplicationInfoImpl | 静态工厂 | AC-2.1 |
 | R-14 | 行为 | SetLocale | ResourceManager+Localization | locale 格式: language-country | AC-2.2 |
 | R-15 | 行为 | ChangeLocale | OHOS ResourceManager locale 更新 | 同步更新 | AC-2.3 |
@@ -129,12 +139,12 @@
 | R-19 | 行为 | RequestFrame/RegisterVsyncCallback | 请求/注册VSync | 平台特定实现 | AC-3.2 |
 | R-20 | 行为 | SetRootRenderNode | 设置根节点 | 旧管线使用 | AC-3.3 |
 | R-21 | 行为 | PlatformResRegister::OnMethodCall | 处理平台方法 | Referenced 基类 | AC-3.4 |
-| R-22 | 行为 | JsMessageDispatcher::Dispatch/DispatchSync | Dispatch 异步派发；DispatchSync 空函数体 no-op | AceContainer 实现 Dispatch；DispatchSync 为空 no-op | AC-3.5 |
-| R-23 | 行为 | is_ohos_standard_system | 启用 OHOS 标准变体 | is_standard_system && !is_arkui_x | AC-4.1 |
-| R-24 | 行为 | is_arkui_x | CROSS_PLATFORM 宏 | 禁用50+OHOS子系统调用 | AC-4.2 |
-| R-25 | 行为 | enable_rosen_backend | ENABLE_ROSEN_BACKEND 宏 | 30+代码路径选择 | AC-4.3 |
-| R-26 | 行为 | ohos_ng 变体 | NG_BUILD+禁用form/plugin | !is_asan && ace_engine_feature_enable_libace | AC-4.4 |
-| R-27 | 行为 | platform.gni 迭代 | 注册 platforms 列表 | 搜索 adapter/ 子目录 | AC-4.5 |
+| R-22 | 行为 | JsMessageDispatcher::Dispatch/DispatchSync | `AceContainer::Dispatch` 当前为空实现（直接返回，接口占位）；`DispatchSync` 空函数体 no-op | 接口契约由 js_message_dispatcher.h 纯虚声明；OHOS 实现见 ace_container.cpp | AC-3.5 |
+| R-23 | 行为 | is_ohos_standard_system | 启用 OHOS 标准变体 | `adapter/ohos/build/platform.gni:19`：`is_standard_system && !is_arkui_x` | AC-4.1 |
+| R-24 | 行为 | is_arkui_x | CROSS_PLATFORM 宏 | `adapter/ohos/osal/BUILD.gn:37` 定义；禁用50+OHOS子系统调用 | AC-4.2 |
+| R-25 | 行为 | enable_rosen_backend | ENABLE_ROSEN_BACKEND 宏 | `adapter/ohos/build/common.gni:195-197` 定义；30+代码路径选择 | AC-4.3 |
+| R-26 | 行为 | ohos_ng 变体 | NG_BUILD+禁用form/plugin | NG_BUILD 见 `adapter/ohos/build/config_ng.gni:19`；变体条件 `!is_asan && ace_engine_feature_enable_libace` 见 `adapter/ohos/build/platform.gni:36-38` | AC-4.4 |
+| R-27 | 行为 | 平台发现迭代 | 注册 platforms 列表 | 根 `ace_config.gni:351-376` 扫描 `adapter/` 子目录并导入各 `build/platform.gni` | AC-4.5 |
 | R-28 | 边界 | #ifndef CROSS_PLATFORM | 排除 OHOS 子系统调用 | ~50+位置 | AC-4.6 |
 | R-29 | 边界 | #ifdef ENABLE_ROSEN_BACKEND | 选择 Rosen 路径 | ~30+位置 | AC-4.7 |
 | R-30 | 行为 | Preview 平台构建 | 使用 adapter/preview/ | mingw/mac/linux 条件 | AC-4.8 |
@@ -148,11 +158,11 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|------------|----------|----------|
-| VM-1 | AC-1.1~1.12 Container/AceContainer | 单测 | 生命周期、窗口类型、RAII、双继承 |
-| VM-2 | AC-2.1~2.5 AceApplicationInfo | 单测 | Locale、API版本、RTL |
-| VM-3 | AC-3.1~3.5 PlatformWindow/ResRegister | 单测 | 工厂、VSync、消息分发 |
-| VM-4 | AC-4.1~4.8 构建系统 | 编译检查 | 宏定义、变体、跨平台 |
-| VM-5 | AC-5.1~5.5 UIContentImpl | 单测+集成测试 | 入口委托、配置变更 |
+| VM-1 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, AC-1.9, AC-1.10, AC-1.11, AC-1.12 | 源码审查、单测 | 生命周期、窗口类型、RAII、双继承。断言：`AceContainer : public Container, public JsMessageDispatcher` 见 `adapter/ohos/entrance/ace_container.h:126`；`Dispatch` 空实现见 `adapter/ohos/entrance/ace_container.cpp:2547-2552`；`DispatchSync` 空函数体见 `adapter/ohos/entrance/ace_container.h:365-367`；ContainerType 枚举值与 ID 分区见 `frameworks/core/common/container_consts.h:22-38`。既有用例 `test/unittest/base/container_test.cpp`、`test/unittest/frameworks/core/common/container_scope_test.cpp` 可回归。 |
+| VM-2 | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5 | 源码审查、单测 | Locale、API版本、RTL。断言：`AceApplicationInfoImpl` 类声明见 `adapter/ohos/entrance/ace_application_info.h:31`，`ChangeLocale`/`SetLocale` 实现见 `adapter/ohos/entrance/ace_application_info.cpp:40-85`；`GreatOrEqualTargetAPIVersion`/`IsRightToLeft` 基类声明见 `frameworks/core/common/ace_application_info.h:123-176`；Preview 同名实现见 `adapter/preview/entrance/ace_application_info.h`。 |
+| VM-3 | AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5 | 源码审查、单测 | 工厂、VSync、根节点、消息分发。断言：`PlatformWindow::Create` 无条件分支见 `frameworks/core/common/platform_window.h:43`；`OnMethodCall` 纯虚见 `frameworks/core/common/platform_res_register.h:39`；Dispatch/DispatchSync 与 VM-1 断言一致。 |
+| VM-4 | AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7, AC-4.8 | 编译检查、源码审查 | 宏定义、变体、跨平台。可执行检查：`gn ls out/<product>/ "//!adapter/ohos/entrance:ace_ohos_standard_entrance_ohos(//build/toolchain/ohos:ohos_arm64)"` 能解析 entrance source_set（模板见 `adapter/ohos/entrance/BUILD.gn:18-30`、实例化 `adapter/ohos/entrance/BUILD.gn:243`）；宏定义位置断言：`adapter/ohos/build/platform.gni:17-38`（is_ohos_standard_system/ohos_ng 声明）、`adapter/ohos/build/common.gni:195-197`（ENABLE_ROSEN_BACKEND）、`adapter/ohos/build/config_ng.gni:19`（NG_BUILD）、`adapter/ohos/osal/BUILD.gn:37`（CROSS_PLATFORM）、`ace_config.gni:351-376`（平台发现）。 |
+| VM-5 | AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-5.5 | 源码审查、集成测试 | 入口委托、配置变更。断言：`UIContentImpl::InitializeInner`/`Initialize` 见 `adapter/ohos/entrance/ui_content_impl.cpp:1404`、`adapter/ohos/entrance/ui_content_impl.cpp:1521`；`CommonInitialize` 编排链入口见 `adapter/ohos/entrance/ui_content_impl.cpp:2455`。 |
 
 ## API 变更分析
 
@@ -196,18 +206,18 @@ N/A，框架内部适配层，无 SDK API 变更。
 
 | 关键约束 | 约束说明 | 影响 AC |
 |----------|----------|---------|
-| Container+JsMessageDispatcher 双继承 | AceContainer 实现两个抽象基类 | AC-1.1 |
-| ContainerType ID 范围分区 | 每种类型100000个ID | AC-1.11 |
-| OHOS/Preview 链接时选择 | 同类名不同实现(ace_application_info_impl.h) | AC-2.1 |
-| CROSS_PLATFORM 宏 ~50+位置 | 禁用 OHOS 子系统调用 | AC-4.6 |
-| ohos/ohos_ng 双变体 | 不同 feature flag 组合 | AC-4.4 |
+| Container+JsMessageDispatcher 双继承 | AceContainer 实现两个抽象基类，见 `adapter/ohos/entrance/ace_container.h:126` | AC-1.1 |
+| ContainerType ID 范围分区 | 每种类型100000个ID，见 `frameworks/core/common/container_consts.h:22-38` | AC-1.11 |
+| OHOS/Preview 链接时选择 | 同名 `AceApplicationInfoImpl` 分别位于 `adapter/ohos/entrance/ace_application_info.h` 与 `adapter/preview/entrance/ace_application_info.h`，链接时选择 | AC-2.1 |
+| CROSS_PLATFORM 宏 ~50+位置 | 定义于 `adapter/ohos/osal/BUILD.gn:37`，禁用 OHOS 子系统调用 | AC-4.6 |
+| ohos/ohos_ng 双变体 | 平台声明见 `adapter/ohos/build/platform.gni:17-38`，NG_BUILD 见 `adapter/ohos/build/config_ng.gni:19` | AC-4.4 |
 
 ## 非功能性需求
 
 | 类型 | 指标/阈值 | 验证方式 | 证据 |
 |------|-----------|----------|------|
-| 可测试性 | AceContainer 可通过 Mock Window/Frontend 测试 | 单测 | ace_container.h |
-| 构建验证 | ohos/ohos_ng 双变体均编译通过 | GN 构建 | ace_config.gni |
+| 可测试性 | AceContainer 可通过 Mock Window/Frontend 测试 | 单测 | `adapter/ohos/entrance/ace_container.h`、`test/unittest/base/container_test.cpp` |
+| 构建验证 | ohos/ohos_ng 双变体均编译通过 | GN 构建 | `adapter/ohos/build/platform.gni:17-38`、`adapter/ohos/build/config_ng.gni:19` |
 
 ## 多设备适配声明
 
@@ -242,7 +252,7 @@ context-queries:
   - repo: "openharmony/ace_engine"
     query: "OHOS/Preview 同类名 AceApplicationInfoImpl 链接时选择机制"
   - repo: "openharmony/ace_engine"
-    query: "ace_config.gni + adapter/ohos/build/ GN 宏体系和 ohos/ohos_ng 双变体构建"
+    query: "adapter/ohos/build platform.gni common.gni config_ng.gni GN 宏体系和 ohos/ohos_ng 双变体构建"
   - repo: "openharmony/ace_engine"
     query: "UIContentImpl 作为 OHOS 系统级入口委托到 AceContainer 的初始化和生命周期"
 ```

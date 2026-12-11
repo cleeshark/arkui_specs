@@ -36,7 +36,7 @@
 **我想要** 宿主节点忽略自身、将悬停事件转发给子树,
 **以便** 子进程参与触控浏览
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-1.1 | WHEN 命中跨进程组件宿主 THEN `IgnoreHostNode()` 返回 true，宿主不消费悬停 | 正常 |
 | AC-1.2 | WHEN 悬停事件需转发 THEN `TransferHoverEvent` 路由到对应 adapter 持有的委托（FormManagerDelegate/SessionWrapper/DynamicComponentRenderer/WebPattern/应用自绘组件 hover 管道） | 正常 |
@@ -48,7 +48,7 @@
 **我想要** 管理跨进程/自绘子树的注册、反注册与 childTreeId/belongTreeId 关系,
 **以便**  SA 按 (windowId, treeId) 路由查询/动作
 
-| AC 编号 | 验收标准 | 类型 |
+| AC编号 | 验收标准 | 类型 |
 |---------|----------|------|
 | AC-2.1 | WHEN 组件 attach 初始化无障碍 THEN 注册 `AccessibilityChildTreeCallback` 到父管理器（childTreeCallbackMap_） | 正常 |
 | AC-2.2 | WHEN 父级注册成功 THEN `NotifyChildTreeOnRegister` 广播 OnRegister(windowId, treeId) 给所有已挂 callback | 正常 |
@@ -58,16 +58,16 @@
 
 ## 验收追溯
 
-| AC | 关联规则 | 关联 Task | 验证方式 | 证据 |
+| AC编号 | 关联规则 | 关联 Task | 验证方式 | 证据 |
 |----|----------|-----------|----------|------|
 | AC-1.1 | R-1 | TASK-5 | 单测 | accessibility_session_adapter.cpp:21 |
 | AC-1.2 | R-1 | TASK-5 | 单测 | accessibility_session_adapter_*.cpp |
 | AC-1.3 | R-1 | TASK-5 | 单测 | accessibility_session_adapter_ui_extension.h:35 |
-| AC-2.1 | R-2 | TASK-5 | 单测 | js_accessibility_manager.cpp:9086 |
-| AC-2.2 | R-2 | TASK-5 | 单测 | js_accessibility_manager.cpp:9136 |
-| AC-2.3 | R-2 | TASK-5 | 单测 | js_accessibility_manager.cpp:9161 |
-| AC-2.4 | R-2 | TASK-5 | 单测 | js_accessibility_manager.cpp:1669 |
-| AC-2.5 | R-2 | TASK-5 | 单测 | js_accessibility_manager.cpp:9235 |
+| AC-2.1 | R-2 | TASK-5 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:9086 |
+| AC-2.2 | R-2 | TASK-5 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:9136 |
+| AC-2.3 | R-2 | TASK-5 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:9161 |
+| AC-2.4 | R-2 | TASK-5 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:1669 |
+| AC-2.5 | R-2 | TASK-5 | 单测 | adapter/ohos/osal/js_accessibility_manager.cpp:9235 |
 
 ## 规则定义
 
@@ -80,8 +80,8 @@
 
 | 编号 | 对应规格项 | 验证方式 | 验证重点 |
 |------|-----------|----------|----------|
-| VM-1 | AC-1.x（SessionAdapter） | 单测：各 adapter TransferHoverEvent/Ignore* | 6 类矩阵、IgnoreTransformMouseEvent 差异 |
-| VM-2 | AC-2.x（ChildTree） | 单测：注册/反注册/广播/上报 | childTreeCallbackMap、去重 |
+| VM-1 | AC-1.1、AC-1.2、AC-1.3 | 单测：各 adapter TransferHoverEvent/Ignore* | 6 类矩阵、IgnoreTransformMouseEvent 差异（SessionAdapter） |
+| VM-2 | AC-2.1、AC-2.2、AC-2.3、AC-2.4、AC-2.5 | 单测：注册/反注册/广播/上报 | childTreeCallbackMap、去重（ChildTree） |
 
 ## API 变更分析
 
