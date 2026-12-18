@@ -7,18 +7,18 @@ features:
 - func_id: 01-02-02
   id: Feat-01
   title: 视效属性内存优化（材质/渐变/光照）
-  spec: null
-  status: Draft
+  spec: 01-architecture/02-architecture-optimization/02-memory-compact/Feat-01-visual-effect-memory-opt-spec.md
+  status: Baselined
 - func_id: 01-02-02
   id: Feat-02
   title: FrameNode 低频成员懒分配内存优化
-  spec: null
-  status: Draft
+  spec: 01-architecture/02-architecture-optimization/02-memory-compact/Feat-02-framenode-lazy-member-spec.md
+  status: Baselined
 - func_id: 01-02-02
   id: Feat-03
   title: EventHub 事件槽位延迟分配优化
-  spec: null
-  status: Draft
+  spec: 01-architecture/02-architecture-optimization/02-memory-compact/Feat-03-eventhub-slot-deferred-spec.md
+  status: Baselined
 - func_id: 02-01-01
   id: Feat-01
   title: 平台抽象基类与构建适配
