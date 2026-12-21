@@ -1598,7 +1598,7 @@ functions:
     id: '01'
     title: 全局取色
   path: 04-common-capability/26-color-picking/01-global-color-picking/
-  design: null
+  design: 04-common-capability/26-color-picking/01-global-color-picking/design.md
   status: active
 - id: 05-01-01
   l1:
