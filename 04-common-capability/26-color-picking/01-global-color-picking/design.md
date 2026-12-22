@@ -115,13 +115,13 @@
 |----------|------|-----|-----------|----------|--------|
 | `pickForResult(x?: number, y?: number, showValue?: boolean): Promise<PickedColorInfo>` | Public | ArkUI（@kit.ArkUI） | interface/sdk-js/api/@ohos.arkui.colorPickerController.d.ts | 无 | SystemCapability.ArkUI.ArkUI.Full |
 | `ArkUI_ErrorCode OH_ArkUI_ColorPickerController_PickForResult(int32_t x, int32_t y, bool showValue, OH_ArkUI_PickForResultCallback callback)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `uint32_t OH_ArkUI_PickedColorInfo_GetAlpha(const OH_ArkUI_PickedColorInfo *info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `uint32_t OH_ArkUI_PickedColorInfo_GetRed(const OH_ArkUI_PickedColorInfo *info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `uint32_t OH_ArkUI_PickedColorInfo_GetGreen(const OH_ArkUI_PickedColorInfo *info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `uint32_t OH_ArkUI_PickedColorInfo_GetBlue(const OH_ArkUI_PickedColorInfo *info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `OH_ArkUI_ColorSpace OH_ArkUI_PickedColorInfo_GetColorSpace(const OH_ArkUI_PickedColorInfo *info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `uint64_t OH_ArkUI_PickedColorInfo_GetTimestamp(const OH_ArkUI_PickedColorInfo *info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
-| `float OH_ArkUI_PickedColorInfo_GetBrightness(const OH_ArkUI_PickedColorInfo *info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `uint32_t OH_ArkUI_PickedColorInfo_GetAlpha(const OH_ArkUI_PickedColorInfo* info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `uint32_t OH_ArkUI_PickedColorInfo_GetRed(const OH_ArkUI_PickedColorInfo* info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `uint32_t OH_ArkUI_PickedColorInfo_GetGreen(const OH_ArkUI_PickedColorInfo* info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `uint32_t OH_ArkUI_PickedColorInfo_GetBlue(const OH_ArkUI_PickedColorInfo* info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `OH_ArkUI_ColorSpace OH_ArkUI_PickedColorInfo_GetColorSpace(const OH_ArkUI_PickedColorInfo* info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `uint64_t OH_ArkUI_PickedColorInfo_GetTimestamp(const OH_ArkUI_PickedColorInfo* info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
+| `float OH_ArkUI_PickedColorInfo_GetBrightness(const OH_ArkUI_PickedColorInfo* info)` | Public | ArkUI NDK | interfaces/native/native_type.h | 无 | SystemCapability.ArkUI.ArkUI.Full |
 | `ErrCode UIServiceMgrClientIdl::PickColorForResult(int32_t x, int32_t y, bool showValue, const sptr<IColorPickerCallback>& colorCallback)` | InnerAPI | 无 | interfaces/inner_api/ui_service_manager/include/ui_service_mgr_client_idl.h | 无（SA 侧权限见 ui_service.cfg） | N/A |
 
 ### 变更/废弃 API
