@@ -2331,7 +2331,7 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | @ObservedV2/@Trace V2 可观察数据模型（UIPlugin 转换 MutableStateMeta） | *待补充* | Draft |
+| Feat-01 | @ObservedV2/@Trace V2 可观察数据模型（UIPlugin 转换 MutableStateMeta） | [Feat-01-observedv2-trace-mutable-state-meta-spec.md](07-frontend/02-state-management/12-static-v2-data-object-state/Feat-01-observedv2-trace-mutable-state-meta-spec.md) | Baselined |
 
 ### 07-02-13 静态V2应用内状态管理
 
