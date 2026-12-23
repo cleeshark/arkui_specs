@@ -2172,8 +2172,8 @@ features:
 - func_id: 07-02-12
   id: Feat-01
   title: '@ObservedV2/@Trace V2 可观察数据模型（UIPlugin 转换 MutableStateMeta）'
-  spec: null
-  status: Draft
+  spec: 07-frontend/02-state-management/12-static-v2-data-object-state/Feat-01-observedv2-trace-mutable-state-meta-spec.md
+  status: Baselined
 - func_id: 07-02-13
   id: Feat-01
   title: AppStorageV2 内存全局存储
