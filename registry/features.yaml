@@ -3968,8 +3968,8 @@ features:
 - func_id: 07-03-08
   id: Feat-01
   title: 自定义组件异步加载
-  spec: null
-  status: Draft
+  spec: 07-frontend/03-custom-components/08-async-component-load/Feat-01-custom-component-async-load-spec.md
+  status: Baselined
 - func_id: 07-01-17
   id: Feat-01
   title: SegmentButton 可配置拖拽交互模式

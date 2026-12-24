@@ -3600,7 +3600,7 @@ functions:
     id: '08'
     title: 自定义组件异步加载
   path: 07-frontend/03-custom-components/08-async-component-load/
-  design: null
+  design: 07-frontend/03-custom-components/08-async-component-load/design.md
   status: active
 - id: 07-04-01
   l1:
