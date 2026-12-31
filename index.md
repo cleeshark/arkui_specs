@@ -295,7 +295,7 @@
 | 07 前端层 | 03 自定义组件 | 04 自定义组件冻结 | `07-03-04` | `07-frontend/03-custom-components/04-component-freeze/` | [design.md](07-frontend/03-custom-components/04-component-freeze/design.md) | 1 |
 | 07 前端层 | 03 自定义组件 | 05 自定义测量/布局 | `07-03-05` | `07-frontend/03-custom-components/05-custom-measure-layout/` | [design.md](07-frontend/03-custom-components/05-custom-measure-layout/design.md) | 1 |
 | 07 前端层 | 03 自定义组件 | 06 组件扩展 | `07-03-06` | `07-frontend/03-custom-components/06-component-extension/` | *待补充* | 0 |
-| 07 前端层 | 03 自定义组件 | 07 静态自定义组件状态相关 | `07-03-07` | `07-frontend/03-custom-components/07-static-custom-component-state/` | [design.md](07-frontend/03-custom-components/07-static-custom-component-state/design.md) | 0 |
+| 07 前端层 | 03 自定义组件 | 07 静态自定义组件状态相关 | `07-03-07` | `07-frontend/03-custom-components/07-static-custom-component-state/` | [design.md](07-frontend/03-custom-components/07-static-custom-component-state/design.md) | 3 |
 | 07 前端层 | 03 自定义组件 | 08 自定义组件异步加载 | `07-03-08` | `07-frontend/03-custom-components/08-async-component-load/` | [design.md](07-frontend/03-custom-components/08-async-component-load/design.md) | 1 |
 | 07 前端层 | 04 生成式UI | 01 基础框架与消息模型 | `07-04-01` | `07-frontend/04-generative-ui/01-protocol-core-message-model/` | [design.md](07-frontend/04-generative-ui/01-protocol-core-message-model/design.md) | 7 |
 | 07 前端层 | 04 生成式UI | 02 标准协议布局组件 | `07-04-02` | `07-frontend/04-generative-ui/02-a2ui-standard-layout-components/` | [design.md](07-frontend/04-generative-ui/02-a2ui-standard-layout-components/design.md) | 3 |
@@ -2294,38 +2294,38 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | V1 核心机制与 IStateMgmtFactory 工厂 | *待补充* | Draft |
-| Feat-02 | @State/@Prop/@PropRef 组件内与父子单向同步 | *待补充* | Draft |
-| Feat-03 | @Link 父子双向同步 | *待补充* | Draft |
-| Feat-04 | @Provide/@Consume 跨层级同步 | *待补充* | Draft |
-| Feat-05 | @ObjectLink 嵌套对象共享引用 | *待补充* | Draft |
-| Feat-06 | @Watch 变更回调 | *待补充* | Draft |
+| Feat-01 | V1 核心机制与 IStateMgmtFactory 工厂 | [Feat-01-v1-core-istatemgmtfactory-spec.md](07-frontend/02-state-management/08-static-v1-component-state/Feat-01-v1-core-istatemgmtfactory-spec.md) | Baselined |
+| Feat-02 | @State/@Prop/@PropRef 组件内与父子单向同步 | [Feat-02-state-prop-propref-decorators-spec.md](07-frontend/02-state-management/08-static-v1-component-state/Feat-02-state-prop-propref-decorators-spec.md) | Baselined |
+| Feat-03 | @Link 父子双向同步 | [Feat-03-link-decorator-spec.md](07-frontend/02-state-management/08-static-v1-component-state/Feat-03-link-decorator-spec.md) | Baselined |
+| Feat-04 | @Provide/@Consume 跨层级同步 | [Feat-04-provide-consume-decorators-spec.md](07-frontend/02-state-management/08-static-v1-component-state/Feat-04-provide-consume-decorators-spec.md) | Baselined |
+| Feat-05 | @ObjectLink 嵌套对象共享引用 | [Feat-05-objectlink-decorator-spec.md](07-frontend/02-state-management/08-static-v1-component-state/Feat-05-objectlink-decorator-spec.md) | Baselined |
+| Feat-06 | @Watch 变更回调 | [Feat-06-watch-decorator-spec.md](07-frontend/02-state-management/08-static-v1-component-state/Feat-06-watch-decorator-spec.md) | Baselined |
 
 ### 07-02-09 静态V1数据对象内状态管理
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | @Observed InterfaceProxyHandler 代理与内置容器观测 | *待补充* | Draft |
-| Feat-02 | @Track 属性级精确追踪 | *待补充* | Draft |
+| Feat-01 | @Observed InterfaceProxyHandler 代理与内置容器观测 | [Feat-01-observed-interfaceproxy-builtin-containers-spec.md](07-frontend/02-state-management/09-static-v1-data-object-state/Feat-01-observed-interfaceproxy-builtin-containers-spec.md) | Baselined |
+| Feat-02 | @Track 属性级精确追踪 | [Feat-02-track-property-precise-tracking-spec.md](07-frontend/02-state-management/09-static-v1-data-object-state/Feat-02-track-property-precise-tracking-spec.md) | Baselined |
 
 ### 07-02-10 静态V1应用内状态管理
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | LocalStorage 页面级存储 | *待补充* | Draft |
-| Feat-02 | AppStorage 全局存储 | *待补充* | Draft |
-| Feat-03 | PersistentStorage 磁盘持久化 | *待补充* | Draft |
-| Feat-04 | Environment 设备环境变量 | *待补充* | Draft |
-| Feat-05 | 存储联动装饰器（@StorageLink/@StorageProp/@StoragePropRef/@LocalStorageLink/@LocalStoragePropRef） | *待补充* | Draft |
+| Feat-01 | LocalStorage 页面级存储 | [Feat-01-localstorage-page-storage-spec.md](07-frontend/02-state-management/10-static-v1-app-state/Feat-01-localstorage-page-storage-spec.md) | Baselined |
+| Feat-02 | AppStorage 全局存储 | [Feat-02-appstorage-global-storage-spec.md](07-frontend/02-state-management/10-static-v1-app-state/Feat-02-appstorage-global-storage-spec.md) | Baselined |
+| Feat-03 | PersistentStorage 磁盘持久化 | [Feat-03-persistentstorage-disk-persistence-spec.md](07-frontend/02-state-management/10-static-v1-app-state/Feat-03-persistentstorage-disk-persistence-spec.md) | Baselined |
+| Feat-04 | Environment 设备环境变量 | [Feat-04-environment-device-env-spec.md](07-frontend/02-state-management/10-static-v1-app-state/Feat-04-environment-device-env-spec.md) | Baselined |
+| Feat-05 | 存储联动装饰器（@StorageLink/@StorageProp/@StoragePropRef/@LocalStorageLink/@LocalStoragePropRef） | [Feat-05-storage-link-decorators-spec.md](07-frontend/02-state-management/10-static-v1-app-state/Feat-05-storage-link-decorators-spec.md) | Baselined |
 
 ### 07-02-11 静态V2组件内状态管理
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | V2 核心机制（DecoratedV2VariableBase + StateUpdateLoop + autoProxyObject） | *待补充* | Draft |
-| Feat-02 | @Local/@Param/@ParamOnce/@Provider/@Consumer 组件状态输入输出 | *待补充* | Draft |
-| Feat-03 | @Monitor/@SyncMonitor 路径感知监听 | *待补充* | Draft |
-| Feat-04 | @Computed 惰性计算属性 | *待补充* | Draft |
+| Feat-01 | V2 核心机制（DecoratedV2VariableBase + StateUpdateLoop + autoProxyObject） | [Feat-01-v2-core-stateupdateloop-autoproxy-spec.md](07-frontend/02-state-management/11-static-v2-component-state/Feat-01-v2-core-stateupdateloop-autoproxy-spec.md) | Baselined |
+| Feat-02 | @Local/@Param/@ParamOnce/@Provider/@Consumer 组件状态输入输出 | [Feat-02-local-param-provider-consumer-spec.md](07-frontend/02-state-management/11-static-v2-component-state/Feat-02-local-param-provider-consumer-spec.md) | Baselined |
+| Feat-03 | @Monitor/@SyncMonitor 路径感知监听 | [Feat-03-monitor-syncmonitor-spec.md](07-frontend/02-state-management/11-static-v2-component-state/Feat-03-monitor-syncmonitor-spec.md) | Baselined |
+| Feat-04 | @Computed 惰性计算属性 | [Feat-04-computed-lazy-property-spec.md](07-frontend/02-state-management/11-static-v2-component-state/Feat-04-computed-lazy-property-spec.md) | Baselined |
 
 ### 07-02-12 静态V2数据对象内状态管理
 
@@ -2337,18 +2337,18 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | AppStorageV2 内存全局存储 | *待补充* | Draft |
-| Feat-02 | PersistenceV2 磁盘持久化与 V2CollectionCoder | *待补充* | Draft |
+| Feat-01 | AppStorageV2 内存全局存储 | [Feat-01-appstoragev2-memory-global-storage-spec.md](07-frontend/02-state-management/13-static-v2-app-state/Feat-01-appstoragev2-memory-global-storage-spec.md) | Baselined |
+| Feat-02 | PersistenceV2 磁盘持久化与 V2CollectionCoder | [Feat-02-persistencev2-v2collectioncoder-spec.md](07-frontend/02-state-management/13-static-v2-app-state/Feat-02-persistencev2-v2collectioncoder-spec.md) | Baselined |
 
 ### 07-02-14 状态管理互操作
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
-| Feat-01 | 互操作核心机制（InteropState + openInterop + register 回调） | *待补充* | Draft |
-| Feat-02 | 跨前端存储互操作 | *待补充* | Draft |
-| Feat-03 | 跨前端组件互操作 | *待补充* | Draft |
-| Feat-04 | 跨前端状态代理 | *待补充* | Draft |
-| Feat-05 | Builder 与 Binding 互操作 | *待补充* | Draft |
+| Feat-01 | 互操作核心机制（InteropState + openInterop + register 回调） | [Feat-01-interop-core-openinterop-register-callbacks-spec.md](07-frontend/02-state-management/14-state-management-interop/Feat-01-interop-core-openinterop-register-callbacks-spec.md) | Baselined |
+| Feat-02 | 跨前端存储互操作 | [Feat-02-cross-frontend-storage-interop-spec.md](07-frontend/02-state-management/14-state-management-interop/Feat-02-cross-frontend-storage-interop-spec.md) | Baselined |
+| Feat-03 | 跨前端组件互操作 | [Feat-03-cross-frontend-component-interop-spec.md](07-frontend/02-state-management/14-state-management-interop/Feat-03-cross-frontend-component-interop-spec.md) | Baselined |
+| Feat-04 | 跨前端状态代理 | [Feat-04-cross-frontend-state-proxy-spec.md](07-frontend/02-state-management/14-state-management-interop/Feat-04-cross-frontend-state-proxy-spec.md) | Baselined |
+| Feat-05 | Builder 与 Binding 互操作 | [Feat-05-builder-binding-interop-spec.md](07-frontend/02-state-management/14-state-management-interop/Feat-05-builder-binding-interop-spec.md) | Baselined |
 
 ### 07-03-01 组件化
 
@@ -2389,6 +2389,9 @@
 
 | FeatID | 特性名称 | Spec 文件 | 状态 |
 |--------|----------|-----------|------|
+| Feat-01 | 静态自定义组件基类与状态初始化 | [Feat-01-static-component-base-state-init-spec.md](07-frontend/03-custom-components/07-static-custom-component-state/Feat-01-static-component-base-state-init-spec.md) | Baselined |
+| Feat-02 | 静态 V2 生命周期装饰器 | [Feat-02-v2-lifecycle-decorators-spec.md](07-frontend/03-custom-components/07-static-custom-component-state/Feat-02-v2-lifecycle-decorators-spec.md) | Baselined |
+| Feat-03 | 静态全局复用池 GlobalReusePool | [Feat-03-global-reuse-pool-spec.md](07-frontend/03-custom-components/07-static-custom-component-state/Feat-03-global-reuse-pool-spec.md) | Baselined |
 
 ### 07-03-08 自定义组件异步加载
 
